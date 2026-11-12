@@ -187,7 +187,7 @@ export function GroceryScreen() {
           { key: 'qty', label: 'Quantity', numeric: true, default: 1 },
         ]} />
       <FormSheet visible={!!editing} title="Edit item" submitLabel="Save changes" onClose={() => setEditing(null)}
-        onSubmit={(v) => { updateGroceryItem(editing, v); setEditing(null); }}
+        onSubmit={(v) => updateGroceryItem(editing, v)}
         fields={editing ? [
           { key: 'name', label: 'Item', default: editing.name },
           { key: 'est', label: 'Estimated price (₱)', numeric: true, default: editing.est },
@@ -209,7 +209,7 @@ export function GroceryScreen() {
           ...(accounts.length > 1 ? [{ key: 'accountId', label: 'Paid from', default: accounts[0]?.id, options: genOpts(accounts, (a) => a.id, (a) => a.name) }] : []),
         ]} />
       <FormSheet visible={!!renamingList} title="Rename list" submitLabel="Save" onClose={() => setRenamingList(null)}
-        onSubmit={(v) => { renameGroceryList(renamingList.id, v.name); setRenamingList(null); }}
+        onSubmit={(v) => renameGroceryList(renamingList.id, v.name)}
         fields={renamingList ? [{ key: 'name', label: 'List name', default: renamingList.name }] : []} />
     </Screen>
   );

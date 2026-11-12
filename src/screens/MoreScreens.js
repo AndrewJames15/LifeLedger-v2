@@ -14,15 +14,15 @@ import { Section, sum } from '../generic';
 
 /* ---------------- MORE HUB ---------------- */
 const TILES = [
-  ['Insights', '📈', 'Cash flow, spending & suggestions'],
-  ['Budget', '📊', 'Category limits vs. spend'], ['Subscriptions', '🔁', 'Renewals & monthly cost'],
-  ['Debts', '💳', 'Loans & installments'], ['Household', '🧴', 'Supplies & low stock'],
-  ['Checklists', '✅', 'Adulting checklists'], ['Apartment', '🏢', 'Lease & move-in'],
-  ['Planner', '📅', 'Everything on a calendar'], ['Assistant', '🤖', 'Ask about your data'],
-  ['Afford', '🧮', 'Can I afford this?'], ['LifeCost', '🏷️', 'Monthly cost of living'],
-  ['Savings', '🎯', 'Goals & progress'], ['Help', '❓', 'How to use every feature'],
-  ['Profile', '👤', 'Account details, preferences, and log out'],
-  ['Settings', '⚙️', 'Reminders, export, data'],
+  ['Money', '💰', 'Accounts and transactions'],
+  ['Budget', '📊', 'Spending limits'],
+  ['Savings', '🎯', 'Goals and progress'],
+  ['Insights', '📈', 'Income and expense trends'],
+  ['Afford', '🧮', 'Can I afford this?'],
+  ['LifeCost', '🏷️', 'Monthly living cost estimate'],
+  ['Help', '❓', 'Help and tutorials'],
+  ['Profile', '👤', 'Your account'],
+  ['Settings', '⚙️', 'Preferences and backup'],
 ];
 export function MoreScreen({ navigation }) {
   return (
@@ -132,7 +132,7 @@ export function DebtsScreen() {
       <FormSheet
         visible={!!paying} title={paying ? `Log payment — ${paying.name}` : ''} submitLabel="Confirm payment"
         onClose={() => setPaying(null)}
-        onSubmit={(v) => { payDebt(paying, v); setPaying(null); }}
+        onSubmit={(v) => payDebt(paying, v)}
         fields={paying ? [
           { key: 'amount', label: 'Amount (₱)', numeric: true, default: paying.monthly },
           { key: 'date', label: 'Date paid (YYYY-MM-DD)', default: todayISO() },
@@ -337,66 +337,67 @@ export function AssistantScreen() {
 
 /* ---------------- CAN I AFFORD THIS? ---------------- */
 export function AffordScreen() {
-  const { accounts, bills, subs, grocery } = useStore();
-  const groceryBudget = grocery.active?.budget || 0;
-  const [item, setItem] = useState(''), [price, setPrice] = useState('');
-  const avail = sum(accounts, (a) => a.balance), obligations = sum(bills.filter((b) => b.status !== 'paid'), (b) => b.amount);
-  const p = Number(price) || 0, after = avail - p, afterObl = after - obligations;
+  const { accounts } = useStore();
+  const [item, setItem] = useState(''), [price, setPrice] = useState(''), [reserve, setReserve] = useState('');
+  const avail = sum(accounts, (a) => Number(a.balance) || 0);
+  const p = Number(price), buffer = Number(reserve || 0);
+  const valid = Number.isFinite(p) && p > 0 && Number.isFinite(buffer) && buffer >= 0;
+  const after = avail - p, afterReserve = after - buffer;
   return (
-    <Screen title="Can I afford this?" subtitle="Shows the numbers. The decision is yours.">
+    <Screen title="Can I afford this?" subtitle="Personal estimate only; HOA balances are kept separate.">
       <TextInput style={m.input} value={item} onChangeText={setItem} placeholder="Item (e.g. New phone)" placeholderTextColor={C.muted} />
-      <View style={{ height: 8 }} />
-      <TextInput style={m.input} value={price} onChangeText={setPrice} keyboardType="numeric" placeholder="Price (₱)" placeholderTextColor={C.muted} />
-      {p > 0 && (
-        <View style={{ marginTop: SPACE.lg }}>
-          <Row title="Current available money" amount={peso(avail)} />
-          <Row title="Upcoming unpaid bills" amount={`-${peso(obligations)}`} />
-          <Row title={`${item || 'Purchase'} price`} amount={`-${peso(p)}`} />
-          <Row title="Available after purchase" amount={peso(after)} tone={after < 0 ? 'overdue' : null} />
-          <Row title="After purchase and unpaid bills" amount={peso(afterObl)} tone={afterObl < 0 ? 'overdue' : null} style={{ borderWidth: 2 }} />
-          <Text style={m.note}>Also upcoming: subscriptions {peso(sum(subs, (x) => (x.cycle === 'Yearly' ? 0 : x.amount)))}/mo and a grocery budget of {peso(groceryBudget)}.</Text>
-        </View>
-      )}
+      <View style={{ height: SPACE.sm }} />
+      <TextInput style={m.input} value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="Purchase price (₱)" placeholderTextColor={C.muted} />
+      <View style={{ height: SPACE.sm }} />
+      <TextInput style={m.input} value={reserve} onChangeText={setReserve} keyboardType="decimal-pad" placeholder="Safety reserve for essentials & HOA dues (₱)" placeholderTextColor={C.muted} />
+      {price.length>0&&!valid?<Text style={m.note}>Enter a positive purchase price and a reserve of zero or more.</Text>:null}
+      {valid && <View style={{ marginTop: SPACE.lg }}>
+        <Row title="Current personal balance" amount={peso(avail)} />
+        <Row title={`${item || 'Purchase'} price`} amount={`-${peso(p)}`} />
+        <Row title="Money reserved for essentials" amount={`-${peso(buffer)}`} />
+        <Row title="After purchase and reserve" amount={peso(afterReserve)} tone={afterReserve < 0 ? 'overdue' : null} />
+        <Text style={m.note}>This estimate uses balances you recorded and the safety reserve you entered. HOA dues are not automatically deducted. Check official HOA charges under HOA → Charges & dues.</Text>
+      </View>}
     </Screen>
   );
 }
 
 /* ---------------- LIFE COST ---------------- */
 export function LifeCostScreen() {
-  const { bills, subs, debts, grocery, apartment } = useStore();
-  const groceryBudget = grocery.active?.budget || 0;
-  const rent = bills.find((b) => /rent/i.test(b.name))?.amount ?? apartment.rent ?? 0;
-  const utilities = sum(bills.filter((b) => !/rent/i.test(b.name)), (b) => b.amount);
-  const lines = [['Rent', rent], ['Utilities & other bills', utilities], ['Groceries (budget)', groceryBudget], ['Subscriptions', sum(subs, (x) => (x.cycle === 'Yearly' ? x.amount / 12 : x.amount))], ['Debt payments', sum(debts.filter((d) => d.remaining > 0), (d) => d.monthly)]];
-  const total = sum(lines, (l) => l[1]);
+  const { txns=[] } = useStore();
+  const today=new Date();
+  const months=Array.from({length:3},(_,i)=>{
+    const d=new Date(today.getFullYear(),today.getMonth()-i-1,1);
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  });
+  const expenses=txns.filter(t=>t.type==='expense'&&months.includes(String(t.date||'').slice(0,7)));
+  const categories={};
+  expenses.forEach(t=>{const cat=String(t.cat||'Other').trim()||'Other';categories[cat]=(categories[cat]||0)+(Number(t.amount)||0);});
+  const recordedMonths=months.filter(month=>expenses.some(t=>String(t.date||'').startsWith(month))).length;
+  const monthlyTotal=expenses.reduce((total,t)=>total+(Number(t.amount)||0),0)/Math.max(1,recordedMonths);
+  const lines=Object.entries(categories).map(([k,v])=>[k,v/Math.max(1,recordedMonths)]).sort((a,b)=>b[1]-a[1]);
   return (
-    <Screen title="Life cost" subtitle="Your recorded monthly cost of living, calculated from your data.">
-      {lines.map(([k, v]) => <Row key={k} title={k} amount={peso(v)} />)}
-      <View style={[m.card, { backgroundColor: C.primary, borderColor: C.primary, marginTop: SPACE.sm }]}>
-        <Text style={{ color: C.onPrimaryMuted, fontSize: TYPE.xs }}>Estimated monthly cost</Text>
-        <Text style={{ color: C.onPrimary, fontSize: TYPE.display, fontWeight: '800' }}>{peso(total)}</Text>
-      </View>
+    <Screen title="Life cost" subtitle="Based on your recorded personal expenses, not HOA charges.">
+      {recordedMonths===0?<Text style={m.note}>There are no expenses in the last three completed months. Add personal transactions to see an estimate.</Text>:<>
+        <Text style={m.note}>Average of {recordedMonths} month{recordedMonths===1?'':'s'} with recorded expenses, within the last three completed calendar months.</Text>
+        {lines.map(([k,v])=><Row key={k} title={k} amount={peso(v)} />)}
+        <View style={[m.card,{backgroundColor:C.primary,borderColor:C.primary,marginTop:SPACE.sm}]}>
+          <Text style={{color:C.onPrimaryMuted,fontSize:TYPE.xs}}>Estimated monthly living cost</Text>
+          <Text style={{color:C.onPrimary,fontSize:TYPE.display,fontWeight:'800'}}>{peso(monthlyTotal)}</Text>
+        </View>
+        <Text style={m.note}>Only expenses entered in LifeLedger are counted. Unrecorded expenses and official HOA dues may increase your actual costs.</Text>
+      </>}
     </Screen>
   );
 }
 
 /* ---------------- SETTINGS ---------------- */
-const NOTIFY = [
-  ['bills', 'Bills', 'receipt-outline', C.primary],
-  ['rent', 'Tenant rent', 'home-outline', C.primary],
-  ['subscriptions', 'Subscriptions', 'repeat-outline', C.gold],
-  ['debts', 'Debt payments', 'card-outline', C.danger],
-  ['groceries', 'Low grocery supplies', 'cart-outline', C.gold],
-  ['inventory', 'Low business inventory', 'cube-outline', C.gold],
-  ['leases', 'Lease expiration', 'document-text-outline', C.primary],
-  ['goals', 'Savings goals', 'flag-outline', C.primary],
-  ['business', 'Business payments', 'briefcase-outline', C.primary],
-];
-const REMIND_OPTIONS = [1, 2, 3, 7];
+// The simplified resident app only schedules personal savings-goal reminders.
+const NOTIFY = [['goals', 'Savings goals', 'flag-outline', C.primary]];
 
 export function SettingsScreen({ navigation }) {
   const st = useStore();
-  const { settings, toggleNotify, setReminderDays, resetAllData } = st;
+  const { settings, toggleNotify } = st;
   const { user, signOut } = useAuth();
   const { replay } = useOnboarding();
 
@@ -404,7 +405,6 @@ export function SettingsScreen({ navigation }) {
     const { accounts, txns, bills, paymentHistory, goals, grocery, businesses, budgets, subs, debts, household, checklists, apartment } = st;
     Share.share({ title: 'LifeLedger backup', message: JSON.stringify({ accounts, txns, bills, paymentHistory, goals, grocery, businesses, budgets, subs, debts, household, checklists, apartment }, null, 2) });
   };
-  const wipe = () => Alert.alert('Reset all data?', 'This permanently clears everything you\'ve entered — personal and business. There\'s no undo, so export a backup first if you want to keep anything.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Reset everything', style: 'destructive', onPress: () => resetAllData(user?.id) }]);
 
   const initial = (user?.email || '?')[0]?.toUpperCase();
 
@@ -420,18 +420,6 @@ export function SettingsScreen({ navigation }) {
         </View>
       </Group>
       <SignOutControl />
-
-      <SectionTitle>Remind me, before things are due</SectionTitle>
-      <View style={m.segRow}>
-        {REMIND_OPTIONS.map((d) => {
-          const on = settings.days === d;
-          return (
-            <Pressable key={d} onPress={() => setReminderDays(d)} style={[m.seg, on && m.segOn]}>
-              <Text style={[m.segText, on && m.segTextOn]}>{d} day{d > 1 ? 's' : ''}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
 
       <SectionTitle>Notifications</SectionTitle>
       <Group>
@@ -452,11 +440,10 @@ export function SettingsScreen({ navigation }) {
 
       <SectionTitle>Your data</SectionTitle>
       <Group>
-        <GroupRow icon="download-outline" title="Export a backup" subtitle="Everything, as a JSON file you can keep" onPress={exportData} />
-        <GroupRow icon="trash-outline" title="Reset all data" subtitle="Permanently clear everything and start over" destructive onPress={wipe} />
+        <GroupRow icon="download-outline" title="Share personal-data backup" subtitle="Includes archived records from hidden modules as JSON text" onPress={exportData} />
       </Group>
 
-      <Text style={m.footer}>LifeLedger — one place for your money, your home, and your hustle.{'\n'}Made with care. Version 1.0.0</Text>
+      <Text style={m.footer}>LifeLedger — HOA services and focused personal money tools.{'\n'}Made with care. Version 1.0.0</Text>
     </Screen>
   );
 }

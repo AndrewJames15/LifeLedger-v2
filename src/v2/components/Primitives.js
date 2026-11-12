@@ -3,13 +3,15 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useV2Theme } from '../design/ThemeProvider';
 import { Button } from './Button';
+import {openTutorial} from '../tutorial/navigation';
 
-export function Header({title,subtitle,onBack,right}) {
+export function Header({title,subtitle,onBack,right,help=true}) {
   const {colors,typography,spacing,sizing}=useV2Theme();
   return <View style={{minHeight:sizing.headerHeight,flexDirection:'row',alignItems:'center',gap:spacing.sm}}>
     {onBack?<Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back" hitSlop={8} style={{minWidth:48,minHeight:48,justifyContent:'center'}}><Ionicons name="arrow-back" size={24} color={colors.brand}/></Pressable>:null}
     <View style={{flex:1}}><Text accessibilityRole="header" style={[typography.pageTitle,{color:colors.text}]} numberOfLines={2}>{title}</Text>{subtitle?<Text style={[typography.caption,{color:colors.textSecondary}]}>{subtitle}</Text>:null}</View>
     {right}
+    {help?<Pressable accessibilityRole="button" accessibilityLabel={`Explain ${title} buttons and module`} accessibilityHint="Opens a safe interactive tutorial" hitSlop={6} onPress={()=>openTutorial(title)} style={{width:48,height:48,alignItems:'center',justifyContent:'center'}}><Ionicons name="help-circle-outline" size={24} color={colors.brand}/></Pressable>:null}
   </View>;
 }
 export function Card({children,style}) {

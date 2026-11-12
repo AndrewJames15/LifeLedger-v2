@@ -45,7 +45,7 @@ export function SignOutControl({ label = 'Log out' }) {
   return <View style={{marginTop:SPACE.xl,marginBottom:SPACE.xl}}>
     <ReliableActionButton label={label} variant="danger" disabled={busy} loading={busy} onPress={ask} />
     <Text style={{color:C.muted,fontSize:TYPE.xs,marginTop:SPACE.sm}}>
-      You can sign in again at any time. Signing out does not delete your saved finance or business records.
+      You can sign in again at any time. Signing out does not delete your saved personal finance records.
     </Text>
   </View>;
 }

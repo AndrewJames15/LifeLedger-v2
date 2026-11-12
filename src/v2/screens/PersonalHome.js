@@ -5,7 +5,7 @@ import {useStore} from '../../store';
 import {useAuth} from '../../auth';
 import {useV2Theme} from '../design/ThemeProvider';
 import {Screen,Header,Card,Badge,SectionHeader,QuickActionTile,OfflineBanner} from '../components';
-const TASKS=[['Add transaction','add-circle-outline','Money'],['Add bill','receipt-outline','Bills'],['Grocery list','cart-outline','Grocery'],['Budget','pie-chart-outline','Budget']];
+const TASKS=[['Add transaction','add-circle-outline','Money'],['Budget','pie-chart-outline','Budget'],['Savings goals','flag-outline','Savings'],['Spending insights','analytics-outline','Insights']];
 export function PersonalHome({navigation}){
  const {colors,typography,spacing}=useV2Theme();
  const {accounts=[],txns=[],bills=[],goals=[]}=useStore();
@@ -17,12 +17,12 @@ export function PersonalHome({navigation}){
  const display=user?.user_metadata?.full_name||user?.email?.split('@')[0]||'there';
  return <Screen><Header title={'Hi, '+display} subtitle="Your money, clearly organized"/>
   <OfflineBanner/><QuickStartCard context="v2-personal-home" title="Welcome to LifeLedger"
-  steps={['Add your first account and transaction.', 'Set upcoming bills and a simple budget.', 'Track your goals and Business Manager tools.']}/>
+  steps={['Add your first account and transaction.', 'Set a personal budget and savings goal.', 'Review spending insights. HOA payments remain in the HOA tab.']}/>
   <Card><Text style={[typography.caption,{color:colors.textSecondary}]}>All accounts</Text><Text style={[typography.display,{color:colors.text,marginVertical:spacing.xs}]}>{'₱'+balance.toLocaleString('en-PH',{maximumFractionDigits:2})}</Text>
    <View style={{flexDirection:'row',gap:spacing.md,flexWrap:'wrap'}}><Badge label={'₱'+spending.toLocaleString('en-PH')+' spent this month'} tone="neutral"/><Badge label={due.length+' bills to review'} tone={due.length?'pending':'success'}/></View></Card>
   <SectionHeader title="Quick actions"/>
   <View style={{flexDirection:'row',flexWrap:'wrap',gap:spacing.md}}>{TASKS.map(([title,icon,route])=><QuickActionTile key={route} icon={icon} title={title} onPress={()=>navigation.navigate(route)}/>)}</View>
   <SectionHeader title="Your next steps"/>
-  <Card><Text style={[typography.body,{color:colors.text}]}>Track transactions, manage bills, and keep your goals on course.</Text><Text style={[typography.caption,{color:colors.textSecondary,marginTop:spacing.sm}]}>{goals.length||0} savings goals · Finance and Business stay available offline.</Text></Card>
+  <Card><Text style={[typography.body,{color:colors.text}]}>Track transactions, manage bills, and keep your goals on course.</Text><Text style={[typography.caption,{color:colors.textSecondary,marginTop:spacing.sm}]}>{goals.length||0} savings goals · Personal finance remains available offline.</Text></Card>
  </Screen>;
 }

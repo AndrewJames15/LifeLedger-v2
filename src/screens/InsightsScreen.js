@@ -4,7 +4,6 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore } from '../store';
-import { bizSummary } from '../workspaces';
 import { C, R, peso, todayISO } from '../theme';
 import { Screen, SectionTitle, Stat, StatGrid } from '../ui';
 import { sum } from '../generic';
@@ -31,76 +30,23 @@ function swatch(i) {
   return bases[i % 2] + alphas[Math.floor(i / 2) % alphas.length];
 }
 
-function buildSuggestions({ txns, bills, subs, debts, goals, businesses, budgets, income, expenses, net, avail, month }) {
-  const out = [];
-  const spentOf = (c) => sum(txns.filter((t) => t.type === 'expense' && t.date.startsWith(month) && (t.cat || '').toLowerCase() === c.toLowerCase()), (t) => t.amount);
-
-  budgets.forEach((b) => {
-    const spent = spentOf(b.category);
-    const pct = b.limit ? spent / b.limit : 0;
-    if (pct >= 1) out.push({ icon: 'alert-circle-outline', tone: C.danger, sev: 'high', title: `${b.category} budget is over`, detail: `${peso(spent)} spent of ${peso(b.limit)} — ${peso(spent - b.limit)} over so far.` });
-    else if (pct >= 0.85) out.push({ icon: 'speedometer-outline', tone: C.gold, sev: 'medium', title: `${b.category} budget is close`, detail: `${Math.round(pct * 100)}% used — ${peso(b.limit - spent)} left for the rest of the month.` });
+function buildSuggestions({txns,goals,budgets,income,expenses,net,month}) {
+  const out=[];
+  const spentOf=c=>sum(txns.filter(t=>t.type==='expense'&&String(t.date||'').startsWith(month)&&String(t.cat||'').toLowerCase()===c.toLowerCase()),t=>Number(t.amount)||0);
+  budgets.forEach(b=>{
+    const limit=Number(b.limit)||0;if(limit<=0)return;
+    const spent=spentOf(b.category||'');const pct=spent/limit;
+    if(pct>=1)out.push({icon:'alert-circle-outline',tone:C.danger,sev:'high',title:`${b.category} budget exceeded`,detail:`${peso(spent)} spent of ${peso(limit)} this month.`});
+    else if(pct>=0.85)out.push({icon:'speedometer-outline',tone:C.gold,sev:'medium',title:`${b.category} budget nearly used`,detail:`${Math.round(pct*100)}% used, ${peso(limit-spent)} left.`});
   });
-
-  const overdue = bills.filter((b) => b.status === 'overdue');
-  if (overdue.length) {
-    const oldest = [...overdue].sort((a, b) => a.due.localeCompare(b.due))[0];
-    out.push({ icon: 'receipt-outline', tone: C.danger, sev: 'high', title: `${overdue.length} overdue bill${overdue.length > 1 ? 's' : ''}`, detail: `${peso(sum(overdue, (b) => b.amount))} total — oldest is ${oldest.name}, due ${oldest.due}.` });
-  }
-
-  if (net < 0 && income > 0) {
-    out.push({ icon: 'trending-down-outline', tone: C.danger, sev: 'high', title: 'Spending is ahead of income', detail: `${peso(Math.abs(net))} more has gone out than come in so far this month.` });
-  }
-
-  const weekAhead = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
-  const dueThisWeek = sum(bills.filter((b) => b.status !== 'paid' && b.due <= weekAhead), (b) => b.amount)
-    + sum(subs.filter((x) => x.renew <= weekAhead), (x) => x.amount)
-    + sum(debts.filter((d) => d.remaining > 0 && d.due && d.due <= weekAhead), (d) => d.monthly);
-  if (dueThisWeek > avail) {
-    out.push({ icon: 'calendar-outline', tone: C.danger, sev: 'high', title: 'This week adds up to more than what\'s available', detail: `${peso(dueThisWeek)} due in the next 7 days vs. ${peso(avail)} on hand.` });
-  }
-
-  const subMonthly = sum(subs, (x) => (x.cycle === 'Yearly' ? x.amount / 12 : x.amount));
-  if (income > 0 && subMonthly / income > 0.08) {
-    out.push({ icon: 'repeat-outline', tone: C.gold, sev: 'medium', title: 'Subscriptions are a decent slice of income', detail: `${peso(subMonthly)}/month is about ${Math.round((subMonthly / income) * 100)}% of this month's income so far.` });
-  }
-
-  const emergencyGoal = goals.find((g) => /emergency/i.test(g.name));
-  const avgMonthlyExpense = (() => {
-    const months = lastNMonths(3).map((m) => m.key);
-    const totals = months.map((k) => sum(txns.filter((t) => t.type === 'expense' && t.date.startsWith(k)), (t) => t.amount));
-    const nonZero = totals.filter((x) => x > 0);
-    return nonZero.length ? sum(nonZero, (x) => x) / nonZero.length : expenses;
-  })();
-  if (emergencyGoal && avgMonthlyExpense > 0 && emergencyGoal.current < avgMonthlyExpense * 3) {
-    out.push({ icon: 'shield-outline', tone: C.gold, sev: 'medium', title: 'Emergency fund is under 3 months of expenses', detail: `${peso(emergencyGoal.current)} saved vs. roughly ${peso(avgMonthlyExpense * 3)} for 3 months of typical spending.` });
-  }
-
-  businesses.forEach((b) => {
-    const f = bizSummary(b);
-    if (f.revenue + f.expenses > 0 && f.revenue - f.expenses < 0) {
-      out.push({ icon: 'briefcase-outline', tone: C.gold, sev: 'medium', title: `${b.name} is net negative`, detail: `${peso(f.revenue)} revenue against ${peso(f.expenses)} expenses recorded so far.` });
-    }
-  });
-
-  if (net > 0) {
-    const activeDebts = debts.filter((d) => d.remaining > 0).sort((a, b) => a.remaining - b.remaining);
-    if (activeDebts.length) {
-      const d = activeDebts[0];
-      out.push({ icon: 'card-outline', tone: C.primary, sev: 'low', title: `${d.name} is close to paid off`, detail: `${peso(d.remaining)} remaining — some of this month's ${peso(net)} surplus could speed that up.` });
-    }
-    const openGoal = goals.find((g) => g.current < g.target);
-    if (openGoal) {
-      const pct = Math.round((openGoal.current / openGoal.target) * 100);
-      out.push({ icon: 'flag-outline', tone: C.primary, sev: 'low', title: `${openGoal.name} is at ${pct}%`, detail: `This month's ${peso(net)} surplus is an option to put toward it.` });
-    }
-  }
-
-  return out.sort((a, b) => SEVERITY[a.sev] - SEVERITY[b.sev]).slice(0, 6);
+  if(net<0&&income>0)out.push({icon:'trending-down-outline',tone:C.danger,sev:'high',title:'Spending is higher than income',detail:`Your recorded spending exceeds income by ${peso(Math.abs(net))} this month.`});
+  const open=goals.find(g=>Number(g.target)>Number(g.current));
+  if(open&&net>0)out.push({icon:'flag-outline',tone:C.primary,sev:'low',title:`Keep saving toward ${open.name}`,detail:`You recorded ${peso(net)} more income than spending this month.`});
+  return out.sort((a,b)=>SEVERITY[a.sev]-SEVERITY[b.sev]).slice(0,6);
 }
 
 export function InsightsScreen() {
-  const { accounts, txns, bills, subs, debts, goals, businesses, budgets, household } = useStore();
+  const { accounts=[], txns=[], goals=[], budgets=[] } = useStore();
   const avail = sum(accounts, (a) => a.balance);
   const month = todayISO().slice(0, 7);
   const monthTxns = txns.filter((t) => t.date.startsWith(month));
@@ -125,7 +71,7 @@ export function InsightsScreen() {
   }
   const catTotal = sum(catList, (c) => c.amount) || 1;
 
-  const suggestions = buildSuggestions({ txns, bills, subs, debts, goals, businesses, budgets, household, income, expenses, net, avail, month });
+  const suggestions = buildSuggestions({txns,goals,budgets,income,expenses,net,month});
 
   return (
     <Screen title="Insights" subtitle="How this month looks, and a few things worth a glance.">

@@ -5,10 +5,10 @@ import {useMembership} from '../services/MembershipProvider';
 import {Screen,Header,SectionHeader,Card,QuickActionTile,OnlineOnlyNotice,EmptyState,Skeleton,ErrorState,Button} from '../components';
 import {HOAResidentScreen} from '../../hoa/HOAScreens';
 const GROUPS=[
- {name:'Community',items:[['Announcements','megaphone-outline','announcements'],['Notifications','notifications-outline','notifications'],['Garbage collection','trash-outline','garbage'],['Election notices','people-outline','elections'],['HOA officers','id-card-outline','officers']]},
- {name:'Facilities & Scheduling',items:[['Facility bookings','calendar-outline','bookings'],['Service requests','construct-outline','requests'],['Documents','document-text-outline','documents']]},
+ {name:'Community',items:[['Announcements','megaphone-outline','announcements'],['Notifications','notifications-outline','notifications'],['My Property','home-outline','myproperty'],['Garbage collection','trash-outline','garbage'],['Election notices','people-outline','elections'],['HOA officers','id-card-outline','officers']]},
+ {name:'Facilities & Scheduling',items:[['Facility bookings','calendar-outline','bookings'],['Service requests','construct-outline','requests'],['Report tracking','clipboard-outline','reports'],['Documents','document-text-outline','documents']]},
  {name:'Finance',items:[['Charges & dues','wallet-outline','dues'],['Payment receipts','receipt-outline','receipts']]},
- {name:'Operations',items:[['Visitor Pass','qr-code-outline','visitor'],['Delivery & Gate Pass','car-outline','delivery'],['Vehicle stickers','pricetag-outline','vehicles']]},
+ {name:'Operations',items:[['Visitor Pass','qr-code-outline','visitor'],['Delivery & Gate Pass','car-outline','delivery'],['Vehicle stickers','pricetag-outline','vehicles'],['HOA contacts','call-outline','contacts']]},
 ];
 export function HOAModules({navigation}){
  const [query,setQuery]=useState('');
@@ -24,7 +24,7 @@ export function HOAModules({navigation}){
   </View>
   {!groups.length?<EmptyState title="No matching modules" description="Try another search term."/>:groups.map(g=><View key={g.name}>
    <SectionHeader title={g.name}/><View style={{flexDirection:'row',flexWrap:'wrap',gap:spacing.md}}>
-   {g.items.map(([title,icon,section])=><QuickActionTile key={section} title={title} icon={icon} onPress={()=>navigation.navigate('HOAService',{section})}/>)}</View>
+   {g.items.map(([title,icon,section])=><QuickActionTile key={section} title={title} icon={icon} onPress={()=>section==='reports'?navigation.navigate('Reports'):section==='contacts'?navigation.navigate('Contacts'):section==='myproperty'?navigation.navigate('MyProperty'):navigation.navigate('HOAService',{section})}/>)}</View>
   </View>)}
  </Screen>;
 }

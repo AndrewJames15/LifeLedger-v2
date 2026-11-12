@@ -164,27 +164,54 @@ export const GroupSwitch = (props) => {
 /** Bottom-sheet form. fields: [{key,label,numeric,placeholder,default,options}] */
 export const FormSheet = ({ visible, title, fields, submitLabel = 'Save', onSubmit, onClose }) => {
   const [vals, setVals] = useState({});
+  const [submitting, setSubmitting] = useState(false);
+  const [validationError, setValidationError] = useState('');
+  const lock = React.useRef(false);
   React.useEffect(() => {
-    if (visible) setVals(Object.fromEntries(fields.map((f) => [f.key, f.default != null ? String(f.default) : ''])));
+    if (visible) {
+      setVals(Object.fromEntries(fields.map((f) => [f.key, f.default != null ? String(f.default) : ''])));
+      setValidationError('');
+    }
   }, [visible]);
-  const submit = () => {
+  const close = () => { if (!lock.current) onClose?.(); };
+  const submit = async () => {
+    if (lock.current) return;
     const out = {};
     for (const f of fields) {
       const v = vals[f.key];
-      if (f.required !== false && (v === '' || v == null)) return;
-      out[f.key] = f.numeric ? Number(v) : v;
+      if (f.required !== false && (v == null || !String(v).trim())) {
+        setValidationError(`Complete the ${f.label || f.key} field.`);
+        return;
+      }
+      if (f.numeric && v != null && String(v).trim() && !Number.isFinite(Number(v))) {
+        setValidationError(`Enter a valid number for ${f.label || f.key}.`);
+        return;
+      }
+      out[f.key] = f.numeric && v != null && String(v).trim() ? Number(v) : v;
     }
-    onSubmit(out);
-    onClose();
+    lock.current = true;
+    setSubmitting(true);
+    setValidationError('');
+    try {
+      const result = await onSubmit(out);
+      if (result === false) throw new Error('The action was not saved. Please review your details and retry.');
+      onClose?.();
+    } catch (e) {
+      // Preserve typed values and keep the form visible if saving fails.
+      setValidationError(e?.message || 'Could not save your changes. Please try again.');
+    } finally {
+      lock.current = false;
+      setSubmitting(false);
+    }
   };
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.backdrop}>
-        <Pressable style={{ flex: 1 }} onPress={onClose} />
+        <Pressable style={{ flex: 1 }} disabled={submitting} onPress={close} />
         <View style={s.sheet}>
           <View style={s.sheetHead}>
             <Text style={s.sheetTitle}>{title}</Text>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close form"
+            <Pressable onPress={close} disabled={submitting} accessibilityRole="button" accessibilityLabel="Close form"
               style={s.sheetClose} hitSlop={8}><Ionicons name="close" size={23} color={C.muted} /></Pressable>
           </View>
           <ScrollView style={s.sheetScroll} keyboardShouldPersistTaps="handled"
@@ -195,7 +222,9 @@ export const FormSheet = ({ visible, title, fields, submitLabel = 'Save', onSubm
               {f.options ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm }}>
                   {f.options.map((o) => (
-                    <Pressable key={o.value} onPress={() => setVals({ ...vals, [f.key]: o.value })}
+                    <Pressable key={o.value} disabled={submitting} accessibilityRole="button"
+                      accessibilityLabel={o.label} accessibilityState={{ selected: vals[f.key] === o.value }}
+                      onPress={() => setVals(old => ({ ...old, [f.key]: o.value }))}
                       style={[s.opt, vals[f.key] === o.value && s.optOn]}>
                       <Text style={[s.optText, vals[f.key] === o.value && { color: C.onPrimary }]}>{o.label}</Text>
                     </Pressable>
@@ -205,17 +234,19 @@ export const FormSheet = ({ visible, title, fields, submitLabel = 'Save', onSubm
                 <TextInput
                   style={s.input}
                   value={vals[f.key]}
+                  editable={!submitting}
                   placeholder={f.placeholder || `Enter ${String(f.label || f.key).toLowerCase()}`}
                   placeholderTextColor={C.muted}
                   accessibilityLabel={f.label || f.key}
                   keyboardType={f.numeric ? 'numeric' : 'default'}
-                  onChangeText={(t) => setVals({ ...vals, [f.key]: t })}
+                  onChangeText={(t) => setVals(old => ({ ...old, [f.key]: t }))}
                 />
               )}
               {f.help ? <Text style={s.fieldHint}>{f.help}</Text> : null}
             </View>
           ))}
-          <Btn label={submitLabel} onPress={submit} />
+          {validationError ? <Text accessibilityRole="alert" style={{ color: C.danger, marginBottom: SPACE.md }}>{validationError}</Text> : null}
+          <Btn label={submitLabel} onPress={submit} disabled={submitting} loading={submitting} />
           </ScrollView>
         </View>
       </KeyboardAvoidingView>

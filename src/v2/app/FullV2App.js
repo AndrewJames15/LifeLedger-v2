@@ -11,21 +11,20 @@ import {useStore,watchExtras,stopWatchingExtras} from '../../store';
 import {startSyncListeners} from '../../db/sync';
 import {rescheduleAllReminders,watchForReminders,stopWatchingReminders} from '../../notifications';
 import {useAuthDeepLinks} from '../../deepLinks';
-import {LoginScreen,SignupScreen,ForgotPasswordScreen,NewPasswordScreen} from '../../screens/AuthScreens';
+import {ForgotPasswordScreen,NewPasswordScreen} from '../../screens/AuthScreens';
 import {PortalSelectionScreen,HOALoginScreen,HOASignupScreen} from '../../hoa/HOAAuthScreens';
 import {useV2Theme} from '../design/ThemeProvider';
 import {Screen,Header,Button,Card} from '../components';
 import {MembershipProvider} from '../services/MembershipProvider';
 import {verifyFinanceDeviceOwner} from '../services/DeviceFinanceOwner';
 import {SignedInNavigation} from '../navigation/RoleNavigation';
+import {tutorialNavigationRef} from '../tutorial/navigation';
 import {SignOutControl} from '../../components/SignOutControl';
 import {authTrace} from '../debug/authTapTrace';
 import {withAppearanceRefresh} from '../design/withAppearanceRefresh';
 const AuthStack=createNativeStackNavigator();
 // Stable screen identities: a theme change re-renders instead of remounting the form.
 const ThemedPortalSelection = withAppearanceRefresh(PortalSelectionScreen);
-const ThemedPersonalLogin = withAppearanceRefresh(LoginScreen);
-const ThemedPersonalSignup = withAppearanceRefresh(SignupScreen);
 const ThemedHOALogin = withAppearanceRefresh(HOALoginScreen);
 const ThemedHOASignup = withAppearanceRefresh(HOASignupScreen);
 const ThemedForgotPassword = withAppearanceRefresh(ForgotPasswordScreen);
@@ -50,9 +49,7 @@ function AuthNavigation({mode}){
   authTrace('Root navigator','auth stack mounted',mode);
   return ()=>authTrace('Root navigator','auth stack unmounted',mode);
  },[mode]);
- return <AuthStack.Navigator initialRouteName={mode==='personal'?'Login':'HOALogin'} screenOptions={{headerShown:false}}>
-  <AuthStack.Screen name="Login" component={ThemedPersonalLogin}/>
-  <AuthStack.Screen name="Signup" component={ThemedPersonalSignup}/>
+ return <AuthStack.Navigator initialRouteName="HOALogin" screenOptions={{headerShown:false}}>
   <AuthStack.Screen name="HOALogin" component={ThemedHOALogin}/>
   <AuthStack.Screen name="HOASignup" component={ThemedHOASignup}/>
   <AuthStack.Screen name="ForgotPassword" component={ThemedForgotPassword}/>
@@ -60,7 +57,7 @@ function AuthNavigation({mode}){
 }
 function FinanceOwnerBlock(){
  const {colors,typography,spacing}=useV2Theme();
- return <Screen><Header title="Protected local finance data"/><Card>
+ return <Screen><Header title="Protected local finance data" help={false}/><Card>
  <Text style={[typography.sectionTitle,{color:colors.text}]}>Another account owns this device's offline finance records.</Text>
  <Text style={[typography.body,{color:colors.textSecondary,marginVertical:spacing.md}]}>For your privacy, LifeLedger will not open those records under a different account. Sign in with the original account. This app will not delete unsynced data automatically.</Text>
  <SignOutControl/></Card></Screen>;
@@ -70,7 +67,7 @@ function AppRouter(){
  const {colors,mode:themeMode}=useV2Theme();
  const [financeAccess,setFinanceAccess]=useState({userId:null,status:'checking'});
  const {hydrated,loadLocal,refreshCore}=useStore();
- const financeMode=portal.mode==='personal'||portal.mode==='resident';
+ const financeMode=portal.mode==='resident';
  useAuthDeepLinks(()=>useAuth.getState().setRecovering(true));
  useEffect(()=>{const unsubscribe=useAuth.getState().init();return unsubscribe;},[]);
  useEffect(()=>{usePortalMode.getState().hydrate();},[]);
@@ -106,7 +103,7 @@ function AppRouter(){
  // A portal change is a ROOT transition, not a request to change a stack's initialRouteName.
  // Render the chooser without any auth-stack navigator whenever no portal is selected.
  // The explicit key resets login/signup/reset navigation when the role changes.
- if(!portal.mode)return <PortalChoiceRoot/>;
+ if(!['resident','guard'].includes(portal.mode))return <PortalChoiceRoot/>;
  if(!auth.session)return <AuthNavigation key={`login:${portal.mode}`} mode={portal.mode}/>;
  if(financeMode){
   if(financeAccess.userId!==auth.session.user.id||financeAccess.status==='checking')return <Spinner label="Loading your offline workspace…"/>;
@@ -122,7 +119,7 @@ export default function FullV2App(){
  // The theme provider owns the resolved mode and synchronizes legacy color tokens.
  const {colors,mode:resolved}=useV2Theme();
  return <SafeAreaProvider>
-   <NavigationContainer theme={{...DefaultTheme,dark:resolved==='dark',colors:{...DefaultTheme.colors,background:colors.background,card:colors.surface,text:colors.text,primary:colors.brand,border:colors.border,notification:colors.danger}}}>
+   <NavigationContainer ref={tutorialNavigationRef} theme={{...DefaultTheme,dark:resolved==='dark',colors:{...DefaultTheme.colors,background:colors.background,card:colors.surface,text:colors.text,primary:colors.brand,border:colors.border,notification:colors.danger}}}>
     <StatusBar style={resolved==='dark'?'light':'dark'}/><AppRouter/>
    </NavigationContainer>
  </SafeAreaProvider>;

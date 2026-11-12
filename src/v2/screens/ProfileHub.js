@@ -16,9 +16,10 @@ function MembershipLine({role}){
   <Badge label={online===false?'Offline':membership?.status||'Not applied'} tone={allowed?'success':membership?.status==='pending'?'pending':'neutral'}/>
  </View>;
 }
-export function ProfileHub({navigation,mode='personal'}){
+export function ProfileHub({navigation,mode='resident'}){
  const user=useAuth(s=>s.user);const {colors,typography,spacing}=useV2Theme();
  const switchPortal=usePortalMode(s=>s.switchPortal);
+ const member=useMembership();
  const route=key=>navigation.navigate(key);
  return <Screen><Header title="Profile" subtitle="Account and preferences"/>
   <Card><View style={{flexDirection:'row',alignItems:'center',gap:spacing.md}}>
@@ -27,14 +28,19 @@ export function ProfileHub({navigation,mode='personal'}){
      <Text numberOfLines={1} style={[typography.caption,{color:colors.textSecondary}]}>{user?.email||'No email available'}</Text>
     </View></View>
    <View style={{marginTop:spacing.md}}><Badge tone={user?.email_confirmed_at?'success':'pending'} label={user?.email_confirmed_at?'Email verified':'Email not confirmed'}/></View>
-   {mode!=='personal'?<View style={{marginTop:spacing.md}}><MembershipLine role={mode}/></View>:null}
+   <View style={{marginTop:spacing.md}}><MembershipLine role={mode}/></View>
   </Card>
   <SectionHeader title="Preferences"/>
   <Card><ThemeToggle/><ListItem title="Settings" subtitle="Manage your app preferences" icon="settings-outline" onPress={()=>route('Settings')}/>
     <ListItem title="Account security" subtitle="Change password and recovery" icon="shield-checkmark-outline" onPress={()=>route('AccountSecurity')}/>
+    {mode==='resident'?<ListItem title="My Property" subtitle="View your linked property record" icon="home-outline" onPress={()=>route('MyProperty')}/>:null}
+    {mode==='guard'&&member.activeRole==='guard'?<ListItem title="Property Lookup" subtitle="Look up a property by its short code" icon="search-outline" onPress={()=>route('PropertyLookup')}/>:null}
     {mode==='resident'?<ListItem title="HOA account status" icon="home-outline" onPress={()=>navigation.navigate('HOA')}/>:null}
+    {mode==='guard'&&member.dualRole?<ListItem title={member.activeRole==='guard'?'Switch to Maintenance Staff':'Switch to Security Guard'} subtitle="Choose one active role; backend authorization remains separate" icon="swap-horizontal-outline" onPress={()=>member.chooseFieldRole(member.activeRole==='guard'?'maintenance':'guard')}/>:null}
+    <ListItem title="HOA contact directory" icon="call-outline" onPress={()=>route('Contacts')}/>
     <ListItem title="Privacy information" icon="lock-closed-outline" onPress={()=>route('Privacy')}/>
-    <ListItem title="Help & tutorials" icon="help-circle-outline" onPress={()=>route('Help')}/>
+    <ListItem title="Interactive tutorial" subtitle="Practice buttons and explore every module" icon="school-outline" onPress={()=>route('Tutorial')}/>
+    <ListItem title="Help articles" icon="help-circle-outline" onPress={()=>route('Help')}/>
     <ListItem title="About LifeLedger" icon="information-circle-outline" onPress={()=>route('About')}/>
     <ListItem title="Choose a different portal" icon="swap-horizontal-outline" onPress={()=>switchPortal()}/>
    </Card>

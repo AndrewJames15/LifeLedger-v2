@@ -54,7 +54,7 @@ export function Section({ title, items, fields, onAdd, onUpdate, onDelete, rowPr
       {onUpdate && (
         <FormSheet
           visible={!!editing} title={`Edit — ${title}`} fields={editFields} submitLabel="Save changes"
-          onSubmit={(v) => { onUpdate(editing, v); setEditing(null); }} onClose={() => setEditing(null)}
+          onSubmit={(v) => onUpdate(editing, v)} onClose={() => setEditing(null)}
         />
       )}
     </>

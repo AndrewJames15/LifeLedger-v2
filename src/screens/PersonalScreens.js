@@ -265,7 +265,7 @@ export function MoneyScreen() {
   const accName = (id) => accounts.find((a) => a.id === id)?.name || '—';
 
   return (
-    <Screen title="Money" subtitle="Personal income & expenses, kept separate from your businesses. Long-press a row to edit or delete.">
+    <Screen title="Money" subtitle="Personal income & expenses, kept separate from HOA accounts. Long-press a row to edit or delete.">
       <Section
         title="Accounts" items={accounts} addLabel="+ account"
         fields={[
@@ -343,7 +343,7 @@ export function BillsScreen() {
       <FormSheet
         visible={!!paying} title={paying ? `Pay — ${paying.name}` : ''} submitLabel="Confirm payment"
         onClose={() => setPaying(null)}
-        onSubmit={(v) => { payBill(paying, v); setPaying(null); }}
+        onSubmit={(v) => payBill(paying, v)}
         fields={paying ? [
           { key: 'amount', label: 'Amount (₱)', numeric: true, default: paying.amount },
           { key: 'date', label: 'Date paid (YYYY-MM-DD)', default: todayISO() },

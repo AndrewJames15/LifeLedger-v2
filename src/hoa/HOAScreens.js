@@ -792,7 +792,7 @@ export function HOAResidentScreen({section='all'}){
    {charges.length?charges.map(c=><View key={c.id} style={styles.line}>
     <StrongText>{feeTypes.find(f=>f.id===c.fee_type_id)?.name||'HOA Fee'} · {peso(c.amount)}</StrongText>
     <Text>Due {shortDate(c.due_date)} · {c.status.replace('_',' ')}{c.status==='unpaid'&&c.due_date<todayLocal()?' · OVERDUE':''}</Text>
-    {c.status==='unpaid'?<><Input placeholder="Payment reference after paying the HOA" value={paymentRefs[c.id]||''} onChangeText={v=>setPaymentRefs(prev=>({...prev,[c.id]:v}))}/><Button title="Submit payment for staff verification" disabled={working} onPress={()=>submitPayment(c)}/></>:null}
+    {c.status==='unpaid'?<><Muted>Already paid in person or through another authorized channel? Submit the reference below. This option does not upload a receipt. For bank or QR screenshots and PDFs, use Pay Now below.</Muted><Input placeholder="Payment reference after paying the HOA" value={paymentRefs[c.id]||''} onChangeText={v=>setPaymentRefs(prev=>({...prev,[c.id]:v}))}/><Button title="Submit reference only — no receipt" disabled={working} onPress={()=>submitPayment(c)}/></>:null}
     {(c.status==='unpaid'||c.status==='pending_verification')&&membership?.status==='active'?<HOAOnlinePayNow charge={c} membership={membership} onRefresh={load}/>:null}
    </View>):<HOAEmpty message="No dues assigned to this lot." onAction={load}/>}
    <Button title="Share / Save my HOA account statement" onPress={()=>Share.share({message:[
@@ -946,7 +946,7 @@ export function HOAResidentScreen({section='all'}){
  </ScrollView>;
 }
 
-export function HOAGuardScreen({section='all'}){
+export function HOAGuardScreen({section='all',onInviteClaimed}){
  const [member,setMember]=useState(null),[guardMemberships,setGuardMemberships]=useState([]),[selectedGuardId,setSelectedGuardId]=useState(null);
  const [loading,setLoading]=useState(true),[signedIn,setSignedIn]=useState(false),[working,setWorking]=useState(false);
  const [invite,setInvite]=useState(''),[token,setToken]=useState(''),[vehicle,setVehicle]=useState(null),[scanOpen,setScanOpen]=useState(false);
@@ -991,7 +991,7 @@ export function HOAGuardScreen({section='all'}){
  async function claim(){await run(async()=>{
   if(!invite.trim())throw new Error('Enter your one-time invitation code.');
   const data=await callHoa('hoa_claim_staff_invitation',{p_code:invite.trim()});
-  setInvite('');Alert.alert('Invitation activated',data.role==='guard'?'Your guard account is now active.':'This invitation grants secretary access. Use the admin website instead of the guard portal.');
+  setInvite('');onInviteClaimed?.();Alert.alert('Invitation activated',data.role==='guard'?'Your guard account is now active.':data.role==='maintenance'?'Your maintenance staff account is now active. Open Assigned Work.':'Secretary access is provided through the admin website.');
  });}
  async function validate(){await run(async()=>{
   const data=await callHoa('hoa_lookup_truck',{p_token:token.trim()});

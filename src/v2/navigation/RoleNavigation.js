@@ -1,73 +1,81 @@
 import React from 'react';
-import {Text,View} from 'react-native';
-import {NavigationContainer,DefaultTheme} from '@react-navigation/native';
+import {View} from 'react-native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {useV2Theme} from '../design/ThemeProvider';
 import {withAppearanceRefresh} from '../design/withAppearanceRefresh';
 import {V2TabBar} from './V2TabBar';
 import {useMembership} from '../services/MembershipProvider';
-import {Screen,Header,Button,OnlineOnlyNotice,Skeleton,ErrorState} from '../components';
-import {PersonalHome} from '../screens/PersonalHome';
+import {Screen,Header,OnlineOnlyNotice,Skeleton,ErrorState} from '../components';
+import {ReportsScreen} from '../screens/ReportsScreen';
+import {ContactsScreen} from '../screens/ContactsScreen';
+import {MyPropertyScreen} from '../screens/MyPropertyScreen';
+import {FieldPropertyLookupScreen} from '../screens/FieldPropertyLookupScreen';
+import {StaffTasksScreen} from '../screens/StaffTasksScreen';
 import {ResidentHome} from '../screens/ResidentHome';
 import {HOAModules,HOA_SECTIONS} from '../screens/HOAModules';
 import {FinanceHub} from '../screens/FinanceHub';
+import {FieldSettingsScreen} from '../screens/FieldSettingsScreen';
 import {ProfileHub} from '../screens/ProfileHub';
+import {FirstUseTourGate} from '../tutorial/FirstUseTourGate';
+import {InteractiveTutorialScreen} from '../tutorial/InteractiveTutorialScreen';
 import {PrivacyScreen,AboutScreen} from '../screens/PrivacyAbout';
 import {HOAResidentScreen,HOAGuardScreen} from '../../hoa/HOAScreens';
-import {BusinessScreen,GroceryScreen} from '../../screens/GroceryBusiness';
-import {MoneyScreen,BillsScreen,SavingsScreen} from '../../screens/PersonalScreens';
-import {BudgetScreen,SubscriptionsScreen,DebtsScreen,HouseholdScreen,ChecklistsScreen,ApartmentScreen,PlannerScreen,AssistantScreen,AffordScreen,LifeCostScreen,SettingsScreen} from '../../screens/MoreScreens';
+import {MoneyScreen,SavingsScreen} from '../../screens/PersonalScreens';
+import {BudgetScreen,AffordScreen,LifeCostScreen,SettingsScreen} from '../../screens/MoreScreens';
 import {InsightsScreen} from '../../screens/InsightsScreen';
-import {HelpScreen} from '../../screens/HelpScreen';
+import {HOAHelpScreen} from '../screens/HOAHelpScreen';
 import {AccountSecurityScreen} from '../../screens/AccountSecurityScreen';
 import {ProfileScreen} from '../../screens/ProfileScreen';
 import {SignOutControl} from '../../components/SignOutControl';
+
 const Tab=createBottomTabNavigator();
 const Stack=createNativeStackNavigator();
+// Removing routes from navigation does NOT delete saved personal financial records.
 const DETAIL=[
- ['Money',MoneyScreen,'Accounts & transactions'],['Bills',BillsScreen,'Bills & payments'],
- ['Savings',SavingsScreen,'Goals & savings'],['Grocery',GroceryScreen,'Grocery lists'],
- ['Budget',BudgetScreen,'Budgets'],['Subscriptions',SubscriptionsScreen,'Subscriptions'],
- ['Debts',DebtsScreen,'Debts & loans'],['Household',HouseholdScreen,'Household'],
- ['Checklists',ChecklistsScreen,'Checklists'],['Apartment',ApartmentScreen,'Apartment'],
- ['Planner',PlannerScreen,'Planner'],['Assistant',AssistantScreen,'Life assistant'],
- ['Afford',AffordScreen,'Can I afford this?'],['LifeCost',LifeCostScreen,'Life cost'],
- ['Insights',InsightsScreen,'Insights'],['Settings',SettingsScreen,'Settings'],
- ['AccountSecurity',AccountSecurityScreen,'Account security'],['Help',HelpScreen,'Help & tutorials'],
- ['Privacy',PrivacyScreen,'Privacy'],['About',AboutScreen,'About LifeLedger'],
+ ['Money',MoneyScreen,'Accounts & transactions'],
+ ['Budget',BudgetScreen,'Budgets'],
+ ['Savings',SavingsScreen,'Savings goals'],
+ ['Insights',InsightsScreen,'Spending insights'],
+ ['Afford',AffordScreen,'Can I afford this?'],
+ ['LifeCost',LifeCostScreen,'Life cost'],
+ ['Settings',SettingsScreen,'Settings'],
+ ['AccountSecurity',AccountSecurityScreen,'Account security'],
+ ['Help',HOAHelpScreen,'Help & tutorials'],
+ ['Privacy',PrivacyScreen,'Privacy'],
+ ['About',AboutScreen,'About LifeLedger'],
  ['Profile',ProfileScreen,'My profile'],
 ];
-// React Navigation retains tab/stack screens between tab changes. Each stable
-// wrapper subscribes legacy screens to appearance, preserving their local state.
-const THEMED_DETAIL = DETAIL.map(([name,Component,title]) =>
-  [name,withAppearanceRefresh(Component),title]);
-const ThemedPersonalHome = withAppearanceRefresh(PersonalHome);
-const ThemedResidentHome = withAppearanceRefresh(ResidentHome);
-const ThemedHOAModules = withAppearanceRefresh(HOAModules);
-const ThemedFinanceHub = withAppearanceRefresh(FinanceHub);
-const ThemedBusiness = withAppearanceRefresh(BusinessScreen);
-const ThemedResidentServices = withAppearanceRefresh(ResidentServices);
-const ThemedGuardScan = withAppearanceRefresh(GuardScan);
-const ThemedGuardInside = withAppearanceRefresh(GuardInside);
-const ThemedGuardPasses = withAppearanceRefresh(GuardPasses);
-const ThemedGuardIncidents = withAppearanceRefresh(GuardIncidents);
-const ThemedGuardProfile = withAppearanceRefresh(GuardProfile);
-const ThemedResidentProfile = withAppearanceRefresh(ResidentProfile);
-const ThemedPersonalProfile = withAppearanceRefresh(PersonalProfile);
-const ThemedAccountSecurity = withAppearanceRefresh(AccountSecurityScreen);
-const ThemedPrivacy = withAppearanceRefresh(PrivacyScreen);
-const ThemedAbout = withAppearanceRefresh(AboutScreen);
-const ThemedHelp = withAppearanceRefresh(HelpScreen);
-const ThemedSettings = withAppearanceRefresh(SettingsScreen);
-function GuardWorkTab({section}) {return <HOAGuardScreen section={section}/>;}
+// Stable component identities preserve form state and refresh legacy themes when appearance changes.
+const THEMED_DETAIL=DETAIL.map(([name,Component,title])=>[name,withAppearanceRefresh(Component),title]);
+const ThemedResidentHome=withAppearanceRefresh(ResidentHome);
+const ThemedHOAModules=withAppearanceRefresh(HOAModules);
+const ThemedFinanceHub=withAppearanceRefresh(FinanceHub);
+const ThemedResidentServices=withAppearanceRefresh(ResidentServices);
+const ThemedGuardScan=withAppearanceRefresh(GuardScan);
+const ThemedGuardInside=withAppearanceRefresh(GuardInside);
+const ThemedGuardPasses=withAppearanceRefresh(GuardPasses);
+const ThemedGuardIncidents=withAppearanceRefresh(GuardIncidents);
+const ThemedGuardProfile=withAppearanceRefresh(GuardProfile);
+const ThemedResidentProfile=withAppearanceRefresh(ResidentProfile);
+const ThemedStaffTasks=withAppearanceRefresh(StaffTasksScreen);
+const ThemedContacts=withAppearanceRefresh(ContactsScreen);
+const ThemedMyProperty=withAppearanceRefresh(MyPropertyScreen);
+const ThemedPropertyLookup=withAppearanceRefresh(FieldPropertyLookupScreen);
+const ThemedReports=withAppearanceRefresh(ReportsScreen);
+const ThemedFieldSettings=withAppearanceRefresh(FieldSettingsScreen);
+const ThemedResidentAccountSecurity=withAppearanceRefresh(AccountSecurityScreen);
+const ThemedPrivacy=withAppearanceRefresh(PrivacyScreen);
+const ThemedAbout=withAppearanceRefresh(AboutScreen);
+const ThemedHelp=withAppearanceRefresh(HOAHelpScreen);
+
+function GuardWorkTab({section}){return <HOAGuardScreen section={section}/>;}
 function GuardScan(){return <GuardWorkTab section="scan"/>;}
 function GuardInside(){return <GuardWorkTab section="inside"/>;}
 function GuardPasses(){return <GuardWorkTab section="passes"/>;}
 function GuardIncidents(){return <GuardWorkTab section="incidents"/>;}
 function GuardProfile({navigation}){return <ProfileHub navigation={navigation} mode="guard"/>;}
 function ResidentProfile({navigation}){return <ProfileHub navigation={navigation} mode="resident"/>;}
-function PersonalProfile({navigation}){return <ProfileHub navigation={navigation} mode="personal"/>;}
 function ResidentServices({route}){
  const {allowed,online,loading,error,refresh}=useMembership();
  const section=route.params?.section||'all';
@@ -80,19 +88,24 @@ function ResidentServices({route}){
 function GuardAccessCheck(){
  const {colors}=useV2Theme();
  const {online,loading,allowed,error,refresh}=useMembership();
- if(online!==true)return <Screen><Header title="Guard account"/><OnlineOnlyNotice onRetry={refresh}/><SignOutControl/></Screen>;
- if(loading)return <Screen><Header title="Guard account"/><Skeleton label="Checking staff invitation…"/></Screen>;
+ if(online!==true)return <Screen><Header title="Field staff account"/><OnlineOnlyNotice onRetry={refresh}/><SignOutControl/></Screen>;
+ if(loading)return <Screen><Header title="Field staff account"/><Skeleton label="Checking staff invitation…"/></Screen>;
  if(!allowed)return <View style={{flex:1}}>
-   <View style={{flex:1}}><HOAGuardScreen section="all"/></View>
-   <View style={{paddingHorizontal:16,paddingBottom:12,backgroundColor:colors.background}}><SignOutControl/></View>
-  </View>;
+  <View style={{flex:1}}><HOAGuardScreen section="all" onInviteClaimed={refresh}/></View>
+  <View style={{paddingHorizontal:16,paddingBottom:12,backgroundColor:colors.background}}><SignOutControl/></View>
+ </View>;
  return null;
 }
 function VerifiedGuardTabs(){
- const {allowed}=useMembership();
+ const {allowed,activeRole}=useMembership();
  const {colors}=useV2Theme();
  if(!allowed)return <GuardAccessCheck/>;
- return <Tab.Navigator initialRouteName="Scan" tabBar={props=><V2TabBar {...props}/>} screenOptions={{headerShown:false,lazy:true,tabBarHideOnKeyboard:true,animation:'fade',sceneStyle:{backgroundColor:colors.background}}}>
+ if(activeRole==='maintenance')return <Tab.Navigator key="maintenance" initialRouteName="Tasks" tabBar={props=><V2TabBar {...props}/>} screenOptions={{headerShown:false,lazy:true,tabBarHideOnKeyboard:true,animation:'fade',sceneStyle:{backgroundColor:colors.background}}}>
+  <Tab.Screen name="Tasks" component={ThemedStaffTasks}/>
+  <Tab.Screen name="Contacts" component={ThemedContacts}/>
+  <Tab.Screen name="Profile" component={ThemedGuardProfile}/>
+ </Tab.Navigator>;
+ return <Tab.Navigator key="guard" initialRouteName="Scan" tabBar={props=><V2TabBar {...props}/>} screenOptions={{headerShown:false,lazy:true,tabBarHideOnKeyboard:true,animation:'fade',sceneStyle:{backgroundColor:colors.background}}}>
   <Tab.Screen name="Scan" component={ThemedGuardScan}/>
   <Tab.Screen name="Inside" component={ThemedGuardInside}/>
   <Tab.Screen name="Passes" component={ThemedGuardPasses}/>
@@ -103,27 +116,34 @@ function VerifiedGuardTabs(){
 export function RoleTabs({mode}){
  const {colors}=useV2Theme();
  if(mode==='guard')return <VerifiedGuardTabs/>;
- return <Tab.Navigator key={mode} initialRouteName="Home" tabBar={props=><V2TabBar {...props}/>} screenOptions={{headerShown:false,lazy:true,tabBarHideOnKeyboard:true,animation:'fade',sceneStyle:{backgroundColor:colors.background}}}>
-  <Tab.Screen name="Home" component={mode==='resident'?ThemedResidentHome:ThemedPersonalHome}/>
-  {mode==='resident'?<Tab.Screen name="HOA" component={ThemedHOAModules}/>:null}
+ return <Tab.Navigator key="resident" initialRouteName="Home" tabBar={props=><V2TabBar {...props}/>} screenOptions={{headerShown:false,lazy:true,tabBarHideOnKeyboard:true,animation:'fade',sceneStyle:{backgroundColor:colors.background}}}>
+  <Tab.Screen name="Home" component={ThemedResidentHome}/>
+  <Tab.Screen name="HOA" component={ThemedHOAModules}/>
   <Tab.Screen name="Finance" component={ThemedFinanceHub}/>
-  <Tab.Screen name="Business" component={ThemedBusiness}/>
-  <Tab.Screen name="Profile" component={mode==='resident'?ThemedResidentProfile:ThemedPersonalProfile}/>
+  <Tab.Screen name="Profile" component={ThemedResidentProfile}/>
  </Tab.Navigator>;
 }
-function TabsForRole({mode}) {return <RoleTabs mode={mode}/>;}
+function TabsForRole({mode,navigation}){return <><RoleTabs mode={mode}/><FirstUseTourGate navigation={navigation} mode={mode}/></>;}
 export function SignedInNavigation({mode}){
  const {colors}=useV2Theme();
  return <Stack.Navigator key={mode} screenOptions={{headerTintColor:colors.brand,headerStyle:{backgroundColor:colors.background},headerTitleStyle:{color:colors.text,fontSize:18,fontWeight:'700'},headerShadowVisible:false}}>
-   <Stack.Screen name="Tabs" options={{headerShown:false}}>{()=> <TabsForRole mode={mode}/>}</Stack.Screen>
-   {! (mode==='guard') ?THEMED_DETAIL.map(([name,Comp,title])=><Stack.Screen key={name} name={name} options={{title}} component={Comp}/>):null}
-   {mode==='resident'?<Stack.Screen name="HOAService" component={ThemedResidentServices} options={{title:'HOA Service'}}/>:null}
-   {mode==='guard'?<>
-     <Stack.Screen name="AccountSecurity" component={ThemedAccountSecurity} options={{title:'Account security'}}/>
-     <Stack.Screen name="Privacy" component={ThemedPrivacy} options={{title:'Privacy information'}}/>
-     <Stack.Screen name="About" component={ThemedAbout} options={{title:'About LifeLedger'}}/>
-     <Stack.Screen name="Help" component={ThemedHelp} options={{title:'Help'}}/>
-     <Stack.Screen name="Settings" component={ThemedSettings} options={{title:'Settings'}}/>
-    </>:null}
-  </Stack.Navigator>;
+  <Stack.Screen name="Tabs" options={{headerShown:false}}>{({navigation})=><TabsForRole mode={mode} navigation={navigation}/>}</Stack.Screen>
+  <Stack.Screen name="Tutorial" options={{headerShown:false}} component={InteractiveTutorialScreen}/>
+  {mode==='resident'?<>
+   {THEMED_DETAIL.map(([name,Comp,title])=><Stack.Screen key={name} name={name} options={{title}} component={Comp}/>)}
+   <Stack.Screen name="MyProperty" component={ThemedMyProperty} options={{title:'My Property'}}/>
+   <Stack.Screen name="Reports" component={ThemedReports} options={{title:'Report tracking'}}/>
+   <Stack.Screen name="Contacts" component={ThemedContacts} options={{title:'HOA contacts'}}/>
+   <Stack.Screen name="HOAService" component={ThemedResidentServices} options={{title:'HOA Service'}}/>
+  </>:null}
+  {mode==='guard'?<>
+   <Stack.Screen name="PropertyLookup" component={ThemedPropertyLookup} options={{title:'Property Lookup'}}/>
+   <Stack.Screen name="Contacts" component={ThemedContacts} options={{title:'HOA contacts'}}/>
+   <Stack.Screen name="AccountSecurity" component={ThemedResidentAccountSecurity} options={{title:'Account security'}}/>
+   <Stack.Screen name="Privacy" component={ThemedPrivacy} options={{title:'Privacy information'}}/>
+   <Stack.Screen name="About" component={ThemedAbout} options={{title:'About LifeLedger'}}/>
+   <Stack.Screen name="Help" component={ThemedHelp} options={{title:'Help'}}/>
+   <Stack.Screen name="Settings" component={ThemedFieldSettings} options={{title:'Field staff settings'}}/>
+  </>:null}
+ </Stack.Navigator>;
 }

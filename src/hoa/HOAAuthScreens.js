@@ -9,7 +9,7 @@ import { AuthPressable } from '../v2/components/AuthPressable';
 import { authTrace, authWithDeadline } from '../v2/debug/authTapTrace';
 import { AdminAuthPrimaryButton } from '../components/AdminAuthChrome';
 import {
-  KeyboardAvoidingView, Platform, ScrollView,
+  KeyboardAvoidingView, Platform, Pressable, ScrollView,
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -22,7 +22,7 @@ import { AdminAuthHeader, getAdminAuthColors } from '../components/AdminAuthChro
 import { AuthTextAction, AuthLinkGroup, AuthInfoNote } from '../components/AuthActionSpacing';
 import { adminColors, adminRadii, adminSpacing, adminTypography, adminShadows } from '../design/adminDesignTokens';
 
-const LABELS = { resident: 'Subdivision resident', guard: 'Security guard' };
+const LABELS = { resident: 'Subdivision resident', guard: 'Guard / field staff' };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const s = liveStyleSheet(() => {
@@ -76,6 +76,28 @@ function PortalCard({ icon, title, description, onPress }) {
   </AuthPressable>;
 }
 
+function AuthButtonGuide({kind='select'}) {
+ const [open,setOpen]=useState(false);
+ const [detail,setDetail]=useState(-1);
+ const buttons=kind==='select'
+  ?[['Subdivision resident','Choose the resident login and apply for a verified HOA property.'],['Guard / field staff','Choose the shared security and maintenance staff login. Only approved invitations grant staff access.']]
+  :kind==='signup'
+   ?[['Create account','Creates a sign-in account after field validation. HOA membership must be approved separately.'],['Continue with Google','Uses an existing Google account to start authentication. It never grants HOA privileges.'],['Already registered? Sign in','Returns to the login form.'],['Choose a different portal','Returns to the Resident or Guard/Staff selector.']]
+   :[['Sign in','Checks your email and password, then verifies your assigned HOA role.'],['Show / Hide password','Changes whether typed password characters are visible.'],['Continue with Google','Uses Google to authenticate. HOA approval or staff invitation is still required.'],['Create an account','Opens registration for new users.'],['Forgot password?','Opens the password reset process.'],['Choose a different portal','Returns to the two login choices.']];
+ return <View style={{marginTop:SPACE.md}}>
+  <Pressable onPress={()=>{setOpen(v=>!v);setDetail(-1);}} accessibilityRole="button" accessibilityLabel="Learn what these login buttons do" style={[s.link,{flexDirection:'row',gap:SPACE.sm}]}>
+    <Ionicons name="help-circle-outline" size={19} color={C.primary}/><Text style={s.linkText}>{open?'Hide button guide':'What do these buttons do?'}</Text>
+  </Pressable>
+  {open?<View style={{padding:SPACE.md,borderWidth:1,borderColor:getAdminAuthColors().border,borderRadius:RADII.md}}>
+    <Text style={s.helper}>Practice by tapping a button name. These examples will not sign you in or send data.</Text>
+    {buttons.map(([name,explanation],i)=><Pressable key={name} accessibilityRole="button" onPress={()=>setDetail(i)} style={{minHeight:44,justifyContent:'center'}}>
+      <Text style={s.linkText}>{detail===i?'● ':'○ '}{name}</Text>
+      {detail===i?<Text style={s.cardBody}>{explanation}</Text>:null}
+    </Pressable>)}
+  </View>:null}
+ </View>;
+}
+
 /** Choosing a screen does not grant a role: each HOA service checks live server permissions. */
 export function PortalSelectionScreen() {
   const choose = usePortalMode(s => s.choose);
@@ -90,10 +112,10 @@ export function PortalSelectionScreen() {
   return <SafeAreaView style={s.page}><AdminAuthHeader subtitle="Choose a portal"/><ScrollView contentContainerStyle={s.body}>
     <Text style={s.heading}>Choose your LifeLedger portal</Text>
     <Text style={s.lead}>Select the services you need. You can switch portals later using the same account.</Text>
-    <PortalCard icon="wallet-outline" title="Personal LifeLedger" description="Manage your finances, budgets, household records, and business activities." onPress={() => select('personal')} />
     <PortalCard icon="home-outline" title="Subdivision resident" description="View dues, request services and documents, and manage visitor passes after HOA approval." onPress={() => select('resident')} />
-    <PortalCard icon="shield-checkmark-outline" title="Security personnel" description="Verify gate passes and record arrivals and departures with approved staff access." onPress={() => select('guard')} />
+    <PortalCard icon="shield-checkmark-outline" title="Guard / field staff" description="Verify gate passes or complete assigned maintenance work using an approved staff invitation." onPress={() => select('guard')} />
     {!!error && <Text style={[s.message, s.error]}>{error}</Text>}
+    <AuthButtonGuide kind="select"/>
   </ScrollView></SafeAreaView>;
 }
 
@@ -101,7 +123,7 @@ function Header({ mode, action = 'Sign in' }) {
   return <>
     <Text style={s.heading}>{action} — {LABELS[mode] || 'HOA'}</Text>
     <Text style={s.lead}>{mode === 'guard'
-      ? 'Sign in with the email associated with your HOA staff invitation. Security access requires an active staff assignment.'
+      ? 'Sign in with the email associated with your HOA staff invitation. Field access requires an active staff assignment.'
       : 'Sign in with your LifeLedger account. Resident services become available after the HOA approves your address.'}</Text>
   </>;
 }
@@ -121,7 +143,7 @@ export function HOALoginScreen({ navigation }) {
     try { await authWithDeadline('HOA Sign in', () => signIn(email, password)); }
     finally { authTrace('HOA Sign in', 'state reset'); }
   }, error => setNotice(error?.message || 'Sign-in failed. Try again.'));
-  return <SafeAreaView style={s.page}><AdminAuthHeader subtitle={mode === 'guard' ? 'Security guard' : 'Subdivision resident'}/><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
+  return <SafeAreaView style={s.page}><AdminAuthHeader subtitle={mode === 'guard' ? 'Guard / field staff' : 'Subdivision resident'}/><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
       <View style={s.authCard}>
       <Header mode={mode}/>
@@ -149,6 +171,7 @@ export function HOALoginScreen({ navigation }) {
       <AuthInfoNote>{mode === 'guard'
         ? 'Sign in with the Google account associated with your invitation, if applicable. Gate access is enabled only after staff authorization is verified.'
         : 'Signing in, including with Google, does not automatically grant HOA access. Your address must be approved before resident services are available.'}</AuthInfoNote>
+      <AuthButtonGuide kind="signin"/>
       </View>
     </ScrollView>
   </KeyboardAvoidingView></SafeAreaView>;
@@ -173,7 +196,7 @@ export function HOASignupScreen({ navigation }) {
       if (ok) setNotice('Account created. Check your email for a confirmation link if required, then sign in to complete your HOA verification.');
     } finally { authTrace('HOA Sign up', 'state reset'); }
   }, error => setNotice(error?.message || 'Account creation failed. Try again.'));
-  return <SafeAreaView style={s.page}><AdminAuthHeader subtitle={mode === 'guard' ? 'Security guard' : 'Subdivision resident'}/><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
+  return <SafeAreaView style={s.page}><AdminAuthHeader subtitle={mode === 'guard' ? 'Guard / field staff' : 'Subdivision resident'}/><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
       <View style={s.authCard}>
       <Header mode={mode} action="Create account" />
@@ -197,6 +220,7 @@ export function HOASignupScreen({ navigation }) {
       <AuthInfoNote>{mode === 'guard'
         ? 'Your account email must match your HOA invitation. After signing in, verify your staff invitation before accessing security functions.'
         : 'After creating an account, submit your subdivision address for verification. Resident services are available once your HOA approves the application.'}</AuthInfoNote>
+      <AuthButtonGuide kind="signup"/>
       </View>
     </ScrollView>
   </KeyboardAvoidingView></SafeAreaView>;
