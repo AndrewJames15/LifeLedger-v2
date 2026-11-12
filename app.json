@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "LifeLedger V2 (Dev)",
+    "slug": "lifeledger-v2-dev",
+    "version": "1.0.0",
+    "scheme": "lifeledger-v2",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.lifeledger.app.v2dev"
+    },
+    "android": {
+      "package": "com.lifeledger.app.v2dev",
+      "adaptiveIcon": {
+        "backgroundColor": "#F7FAF8",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-notifications",
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow LifeLedger to scan authorized HOA truck and visitor QR codes.",
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      "expo-secure-store"
+    ],
+    "extra": {
+      "eas": {}
+    }
+  }
+}

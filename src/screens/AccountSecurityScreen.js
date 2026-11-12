@@ -1,0 +1,102 @@
+import { SPACE, TYPE } from '../theme';
+import React, { useState } from 'react';
+import { View, Text, TextInput, Pressable, Alert, ActivityIndicator } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Screen, Group, GroupRow } from '../ui';
+import { C } from '../theme';
+import { supabase } from '../lib/supabase';
+import { redirectTo } from '../oauth';
+import { useAuth } from '../auth';
+import { SignOutControl } from '../components/SignOutControl';
+import { useAppearance } from '../appearance';
+
+export function AppearancePicker() {
+  const { choice, select } = useAppearance();
+  const [error,setError]=useState('');
+  return <View style={{gap: SPACE.sm}}>
+    <Text style={{color:C.muted,fontSize: TYPE.xs}}>Display mode</Text>
+    <View style={{flexDirection:'row',gap: SPACE.sm}}>
+      {[['light','Light'],['dark','Dark']].map(([mode,label])=><Pressable
+        key={mode} accessibilityRole="button" accessibilityState={{selected:choice===mode}}
+        onPress={()=>select(mode).catch(e=>setError(e.message))}
+        style={{flex:1,alignItems:'center',borderWidth:1,borderColor:choice===mode?C.primary:C.line,
+          backgroundColor:choice===mode?C.primaryDim:C.card,borderRadius:10,paddingVertical: SPACE.md}}>
+        <Text style={{color:choice===mode?C.primary:C.ink,fontWeight:'700'}}>{label}</Text>
+      </Pressable>)}
+    </View>
+    {!!error&&<Text accessibilityRole="alert" style={{color:C.danger}}>{error}</Text>}
+    <Text style={{color:C.muted,fontSize: TYPE.xs,lineHeight:17}}>First launch follows your device. Your Light/Dark choice is saved here.</Text>
+  </View>;
+}
+
+function SecretField({title,value,onChangeText,autoComplete}) {
+  const [visible,setVisible]=useState(false);
+  return <View style={{marginTop: SPACE.md}}>
+    <Text style={{color:C.ink,fontWeight:'600',marginBottom: SPACE.xs}}>{title}</Text>
+    <View style={{flexDirection:'row',alignItems:'center',backgroundColor:C.card,borderColor:C.line,borderWidth:1,borderRadius:11}}>
+      <TextInput accessibilityLabel={title} autoCapitalize="none" autoCorrect={false} autoComplete={autoComplete}
+        secureTextEntry={!visible} value={value} onChangeText={onChangeText}
+        placeholder="Enter password" placeholderTextColor={C.muted}
+        style={{flex:1,color:C.ink,padding: SPACE.md,fontSize: TYPE.sm}}/>
+      <Pressable accessibilityRole="button" accessibilityLabel={visible?`Hide ${title}`:`Show ${title}`}
+        onPress={()=>setVisible(v=>!v)} style={{padding: SPACE.md}}><Ionicons name={visible?'eye-off-outline':'eye-outline'} size={19} color={C.muted}/></Pressable>
+    </View>
+  </View>;
+}
+
+export function AccountSecurityScreen() {
+  const {user,signOut}=useAuth();
+  const [current,setCurrent]=useState('');
+  const [password,setPassword]=useState('');
+  const [confirmation,setConfirmation]=useState('');
+  const [saving,setSaving]=useState(false);
+  const [notice,setNotice]=useState('');
+  const [problem,setProblem]=useState('');
+  const changePassword=async()=>{
+    setProblem('');setNotice('');
+    if(!current) return setProblem('Enter your current password.');
+    if(password.length<12) return setProblem('Use at least 12 characters for the new password.');
+    if(password===current) return setProblem('Choose a new password different from the current one.');
+    if(password!==confirmation) return setProblem('New passwords do not match.');
+    setSaving(true);
+    try {
+      // IMPORTANT: enforce "Require current password" on Supabase Auth server settings.
+      const {error}=await supabase.auth.updateUser({current_password:current,password});
+      if(error) throw error;
+      setCurrent('');setPassword('');setConfirmation('');setNotice('Password changed successfully.');
+    } catch(e) { setProblem(e?.message||'Unable to change password.'); }
+    finally { setSaving(false); }
+  };
+  const sendRecovery=async()=>{
+    if(!user?.email) return;
+    setSaving(true);setProblem('');setNotice('');
+    try {
+      const {error}=await supabase.auth.resetPasswordForEmail(user.email,{redirectTo});
+      if(error)throw error;
+      setNotice('If this email is eligible, a recovery link has been sent. Check your inbox.');
+    }catch(e){setProblem(e?.message||'Unable to send recovery link.');}
+    finally{setSaving(false);}
+  };
+  return <Screen maxWidth={540} title="Account security" subtitle="Manage access to your LifeLedger account.">
+    <View style={{backgroundColor:C.card,borderWidth:1,borderColor:C.line,borderRadius:13,padding: SPACE.lg,marginTop: SPACE.md,marginBottom: SPACE.lg}}>
+      <Text style={{color:C.muted,fontSize: TYPE.xs}}>Signed in as</Text>
+      <Text selectable style={{fontSize: TYPE.md,fontWeight:'700',color:C.ink,marginTop: SPACE.xs}}>{user?.email||'Unknown account'}</Text>
+      <Text style={{color:user?.email_confirmed_at?C.primary:C.danger,fontSize: TYPE.xs,marginTop: SPACE.sm}}>{user?.email_confirmed_at?'Email verified':'Email verification not confirmed'}</Text>
+    </View>
+    <Text style={{fontSize: TYPE.md,fontWeight:'800',color:C.ink}}>Change password</Text>
+    <Text style={{color:C.muted,fontSize: TYPE.xs,lineHeight:18,marginTop: SPACE.xs}}>Use a unique password with at least 12 characters. This request must be verified against your current password by Supabase.</Text>
+    <SecretField title="Current password" value={current} onChangeText={setCurrent} autoComplete="current-password" />
+    <SecretField title="New password" value={password} onChangeText={setPassword} autoComplete="new-password" />
+    <SecretField title="Confirm new password" value={confirmation} onChangeText={setConfirmation} autoComplete="new-password" />
+    {!!problem&&<Text accessibilityRole="alert" style={{marginTop: SPACE.md,color:C.danger}}>{problem}</Text>}
+    {!!notice&&<Text accessibilityRole="alert" style={{marginTop: SPACE.md,color:C.primary}}>{notice}</Text>}
+    <Pressable onPress={changePassword} disabled={saving} accessibilityRole="button" style={{backgroundColor:C.primary,padding: SPACE.md,alignItems:'center',borderRadius:12,marginTop: SPACE.md,opacity:saving?0.6:1}}>
+      {saving?<ActivityIndicator color={C.bg}/>:<Text style={{fontWeight:'800',color:C.bg}}>Change password</Text>}
+    </Pressable>
+    <Text style={{color:C.muted,fontSize: TYPE.xs,marginTop: SPACE.xl,marginBottom: SPACE.sm}}>Account recovery</Text>
+    <Group><GroupRow icon="mail-outline" title="Email a password reset link" subtitle="Send a recovery link to the email above" onPress={sendRecovery}/>
+</Group>
+    <SignOutControl />
+    <Text style={{color:C.muted,lineHeight:18,fontSize: TYPE.xs,marginBottom: SPACE.xl}}>For additional protection, enable stronger password requirements, leaked-password checks where available, email confirmation and MFA for staff in Supabase Auth. Client-side validation alone cannot enforce account security.</Text>
+  </Screen>;
+}
