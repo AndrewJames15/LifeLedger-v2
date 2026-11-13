@@ -10,7 +10,7 @@ import {
   HOAChoice as Choice, HOAEmpty, HOAStat, HOAOnlineOnlyNotice, useHOAConnectivity,
 } from '../components/HOAAdminPrimitives';
 import React, { useEffect, useState } from 'react';
-import { View, Text as NativeText, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Alert, StyleSheet, Share, Platform, Linking, Image } from 'react-native';
+import { View, Text as NativeText, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Alert, StyleSheet, Share, Platform, Linking, Image, AppState } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useIsFocused } from '@react-navigation/native';
 import * as DocumentPicker from 'expo-document-picker';
@@ -561,7 +561,20 @@ export function HOAResidentScreen({section='all'}){
   const available=(t.data||[]).filter(x=>x.active);
   setDocType(old=>available.some(x=>x.id===old)?old:(available[0]?.id||''));
  }catch(e){if(String(e.message).includes('Sign in'))setSignedIn(false);report(e,'Unable to load resident services');}finally{setLoading(false);}}
- useEffect(()=>{if(hoaOnline === true) load()},[selectedId,hoaOnline]);
+ const residentScreenFocused=useIsFocused();
+ useEffect(()=>{
+  if(hoaOnline!==true||!residentScreenFocused)return;
+  // Refreshes image links on screen focus; avoids storing signed URLs on disk.
+  load();
+ },[selectedId,hoaOnline,residentScreenFocused]);
+ useEffect(()=>{
+  if(hoaOnline!==true||!residentScreenFocused)return;
+  const subscription=AppState.addEventListener('change',state=>{
+   if(state==='active')load().catch(error=>report(error,'Unable to refresh HOA photos'));
+  });
+  return ()=>subscription.remove();
+ },[selectedId,hoaOnline,residentScreenFocused]);
+
  async function run(fn){if(working)return;setWorking(true);try{await fn();await load();}catch(e){report(e);}finally{setWorking(false);}}
  function updateAddress(field,value){setAddress(prev=>({...prev,[field]:value}));setProperty('');setMatchedAddress(null);}
  async function findAddress(){
