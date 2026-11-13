@@ -26,7 +26,12 @@ export const RESIDENT_MODULES=[
   ['Refresh','Requests current collection data from the server.','Truck entry alone does not mean collection has started in your phase.']],hoa('garbage')),
  entry('elections','Election notices','Read election notices, eligible activities and candidate information.','HOA → Community',[
   ['Election notices','Opens the currently published HOA election information.'],
-  ['Eligibility','Displays available eligibility information where enabled.','Binding online voting is not enabled.']],hoa('elections')),
+  ['Eligibility','Displays available eligibility information where enabled.','This informational preview never records a vote. Online Voting is a separate, independently authorized module.']],hoa('elections')),
+ entry('onlinevoting','Online Voting','Check election eligibility, verify your second factor and submit one confidential ballot only when legally authorized and enabled.','HOA → Community',[
+  ['View eligibility and ballot','Checks your own reviewed eligibility and the server-controlled voting window.'],
+  ['Verify authenticator','Verifies a second-factor code; do not share the code with another person.'],
+  ['Review and submit ballot','Shows your choices and requests final confirmation before submitting.','A successful official ballot cannot be changed or cast again.'],
+  ['Check receipt','Checks the inclusion of the saved receipt code without showing selections.']],route('OnlineVoting')),
  entry('officers','HOA officers','See the published directory and history of HOA officials.','HOA → Community',[
   ['HOA officers','Opens the published HOA officer records.']],hoa('officers')),
  entry('bookings','Facility bookings','View amenities and request an available schedule.','HOA → Facilities',[

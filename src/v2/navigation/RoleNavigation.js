@@ -8,6 +8,11 @@ import {V2TabBar} from './V2TabBar';
 import {useMembership} from '../services/MembershipProvider';
 import {Screen,Header,OnlineOnlyNotice,Skeleton,ErrorState} from '../components';
 import {ReportsScreen} from '../screens/ReportsScreen';
+import {OnlineVotingScreen} from '../screens/OnlineVotingScreen';
+import {AmenityRentalsScreen} from '../screens/AmenityRentalsScreen';
+import {AnnouncementFeedScreen} from '../screens/AnnouncementFeedScreen';
+import {VehicleQuickCheckScreen} from '../screens/VehicleQuickCheckScreen';
+import {ProfilePhotoScreen} from '../screens/ProfilePhotoScreen';
 import {ContactsScreen} from '../screens/ContactsScreen';
 import {MyPropertyScreen} from '../screens/MyPropertyScreen';
 import {FieldPropertyLookupScreen} from '../screens/FieldPropertyLookupScreen';
@@ -63,6 +68,11 @@ const ThemedContacts=withAppearanceRefresh(ContactsScreen);
 const ThemedMyProperty=withAppearanceRefresh(MyPropertyScreen);
 const ThemedPropertyLookup=withAppearanceRefresh(FieldPropertyLookupScreen);
 const ThemedReports=withAppearanceRefresh(ReportsScreen);
+const ThemedOnlineVoting=withAppearanceRefresh(OnlineVotingScreen);
+const ThemedAmenityRentals=withAppearanceRefresh(AmenityRentalsScreen);
+const ThemedAnnouncements=withAppearanceRefresh(AnnouncementFeedScreen);
+const ThemedVehicleQuickCheck=withAppearanceRefresh(VehicleQuickCheckScreen);
+const ThemedProfilePhoto=withAppearanceRefresh(ProfilePhotoScreen);
 const ThemedFieldSettings=withAppearanceRefresh(FieldSettingsScreen);
 const ThemedResidentAccountSecurity=withAppearanceRefresh(AccountSecurityScreen);
 const ThemedPrivacy=withAppearanceRefresh(PrivacyScreen);
@@ -133,11 +143,17 @@ export function SignedInNavigation({mode}){
    {THEMED_DETAIL.map(([name,Comp,title])=><Stack.Screen key={name} name={name} options={{title}} component={Comp}/>)}
    <Stack.Screen name="MyProperty" component={ThemedMyProperty} options={{title:'My Property'}}/>
    <Stack.Screen name="Reports" component={ThemedReports} options={{title:'Report tracking'}}/>
+   <Stack.Screen name="OnlineVoting" component={ThemedOnlineVoting} options={{title:'Online voting'}}/>
+   <Stack.Screen name="AmenityRentals" component={ThemedAmenityRentals} options={{title:'Amenity Rentals'}}/>
+   <Stack.Screen name="Announcements" component={ThemedAnnouncements} options={{title:'HOA Announcements'}}/>
+   <Stack.Screen name="ProfilePhoto" component={ThemedProfilePhoto} options={{title:'Profile Photo'}}/>
    <Stack.Screen name="Contacts" component={ThemedContacts} options={{title:'HOA contacts'}}/>
    <Stack.Screen name="HOAService" component={ThemedResidentServices} options={{title:'HOA Service'}}/>
   </>:null}
   {mode==='guard'?<>
    <Stack.Screen name="PropertyLookup" component={ThemedPropertyLookup} options={{title:'Property Lookup'}}/>
+   <Stack.Screen name="VehicleQuickCheck" component={ThemedVehicleQuickCheck} options={{title:'Vehicle Quick Check'}}/>
+   <Stack.Screen name="ProfilePhoto" component={ThemedProfilePhoto} options={{title:'Profile Photo'}}/>
    <Stack.Screen name="Contacts" component={ThemedContacts} options={{title:'HOA contacts'}}/>
    <Stack.Screen name="AccountSecurity" component={ThemedResidentAccountSecurity} options={{title:'Account security'}}/>
    <Stack.Screen name="Privacy" component={ThemedPrivacy} options={{title:'Privacy information'}}/>

@@ -31,10 +31,11 @@ export function ProfileHub({navigation,mode='resident'}){
    <View style={{marginTop:spacing.md}}><MembershipLine role={mode}/></View>
   </Card>
   <SectionHeader title="Preferences"/>
-  <Card><ThemeToggle/><ListItem title="Settings" subtitle="Manage your app preferences" icon="settings-outline" onPress={()=>route('Settings')}/>
+  <Card><ThemeToggle/><ListItem title="Profile Photo" subtitle="Verified picture and privacy controls" icon="person-circle-outline" onPress={()=>route('ProfilePhoto')}/><ListItem title="Settings" subtitle="Manage your app preferences" icon="settings-outline" onPress={()=>route('Settings')}/>
     <ListItem title="Account security" subtitle="Change password and recovery" icon="shield-checkmark-outline" onPress={()=>route('AccountSecurity')}/>
     {mode==='resident'?<ListItem title="My Property" subtitle="View your linked property record" icon="home-outline" onPress={()=>route('MyProperty')}/>:null}
     {mode==='guard'&&member.activeRole==='guard'?<ListItem title="Property Lookup" subtitle="Look up a property by its short code" icon="search-outline" onPress={()=>route('PropertyLookup')}/>:null}
+    {mode==='guard'&&member.activeRole==='guard'?<ListItem title="Vehicle Quick Check" subtitle="Check plate and sticker registration" icon="car-outline" onPress={()=>route('VehicleQuickCheck')}/>:null}
     {mode==='resident'?<ListItem title="HOA account status" icon="home-outline" onPress={()=>navigation.navigate('HOA')}/>:null}
     {mode==='guard'&&member.dualRole?<ListItem title={member.activeRole==='guard'?'Switch to Maintenance Staff':'Switch to Security Guard'} subtitle="Choose one active role; backend authorization remains separate" icon="swap-horizontal-outline" onPress={()=>member.chooseFieldRole(member.activeRole==='guard'?'maintenance':'guard')}/>:null}
     <ListItem title="HOA contact directory" icon="call-outline" onPress={()=>route('Contacts')}/>

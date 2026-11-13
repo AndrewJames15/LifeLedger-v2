@@ -732,7 +732,7 @@ export function HOAResidentScreen({section='all'}){
    </View>
    <Muted>Collection and HOA updates appear in the app. You may also opt into device push alerts below.</Muted></Card>)}
   {(section==='all' || section==='elections') && (<Card title="HOA elections & candidate information">
-   <Muted>Election announcements and candidates are for information only. Official electronic voting is not activated; follow your HOA's authorized election process and notices.</Muted>
+   <Muted>This is the informational election-notice page. Any authorized electronic ballot is accessed separately through HOA → Online Voting; the practice preview below never casts votes.</Muted>
    {electionNotices.length?electionNotices.map(e=><View key={e.id} style={styles.line}>
     <StrongText>{e.title} · {shortDate(e.scheduled_on)}</StrongText>
     {e.description?<Muted>{e.description}</Muted>:null}
@@ -754,7 +754,7 @@ export function HOAResidentScreen({section='all'}){
         </Choice>)}
      </View>)}
      <Button title="Clear practice selections" onPress={()=>setPracticeChoices(old=>Object.fromEntries(Object.entries(old).filter(([key])=>!key.startsWith(`${e.id}:`))))}/>
-     <Muted>Official electronic voting is disabled. No ballot submission, vote recording, tallying or winner declaration occurs here.</Muted>
+     <Muted>This practice preview does not cast or count votes. For authorized electronic ballot casting, open HOA → Online Voting instead.</Muted>
     </View>
    </View>):<HOAEmpty message="No HOA election announcement is currently published." onAction={load}/>}
   </Card>)}
