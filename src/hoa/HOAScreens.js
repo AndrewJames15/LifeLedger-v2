@@ -455,6 +455,7 @@ export function HOAResidentScreen({section='all'}){
  const { online: hoaOnline, retry: retryHOAConnection } = useHOAConnectivity();
  const [loading,setLoading]=useState(true),[signedIn,setSignedIn]=useState(true),[working,setWorking]=useState(false),[members,setMembers]=useState([]),[selectedId,setSelectedId]=useState(null);
  const [properties,setProperties]=useState([]),[property,setProperty]=useState(''),[matchedAddress,setMatchedAddress]=useState(null),[address,setAddress]=useState({subdivision:'',phase:'',block:'',lot:''}),[name,setName]=useState(''),[phone,setPhone]=useState('');
+ const [residentImages,setResidentImages]=useState({});
  const [announcements,setAnnouncements]=useState([]),[alerts,setAlerts]=useState([]),[schedules,setSchedules]=useState([]),[charges,setCharges]=useState([]),[feeTypes,setFeeTypes]=useState([]),[documents,setDocuments]=useState([]);
  const [requests,setRequests]=useState([]),[docType,setDocType]=useState(''),[purpose,setPurpose]=useState(''),[paymentRefs,setPaymentRefs]=useState({});
  const [attachments,setAttachments]=useState([]),[promptText,setPromptText]=useState({});
@@ -476,6 +477,7 @@ export function HOAResidentScreen({section='all'}){
  const membership=members.find(m=>m.id===selectedId)||members[0]||null;
  const prop=properties.find(p=>p.id===membership?.property_id);
  function clearProtectedResidentData(){
+  setResidentImages({});
   setIssuedDocuments([]);setMyVehicles([]);setMyStickers([]);
   setElectionNotices([]);setElectionCandidates([]);setPastOfficers([]);
   setElectionEligibility({});setPracticeChoices({});
@@ -535,6 +537,26 @@ export function HOAResidentScreen({section='all'}){
   for(const x of [rec,tickets,facilityRows,bookingRows,notificationRows,pref])if(x.error)throw x.error;
   setReceipts(rec.data||[]);setServiceTickets(tickets.data||[]);setFacilities(facilityRows.data||[]);setBookings(bookingRows.data||[]);
   setInbox(notificationRows.data||[]);setNotificationPreferences(pref.data||{announcement_enabled:true,collection_enabled:true,payment_enabled:true});
+  // Media is optional: existing resident screens remain functional before the staged migration is applied.
+  const mediaTargets=[...(a.data||[]).map(row=>row.id),...(facilityRows.data||[]).map(row=>row.id)];
+  const nextImages={};
+  if(mediaTargets.length){
+   const {data:assets,error:assetError}=await supabase.from('hoa_visual_assets')
+    .select('id,target_id,target_type,object_path,caption,created_at')
+    .eq('subdivision_id',m.subdivision_id).in('target_id',mediaTargets)
+    .order('created_at',{ascending:false}).limit(150);
+   if(!assetError){
+    // Signed URLs are short-lived and never persisted in AsyncStorage or other device storage.
+    const imageResults=await Promise.all((assets||[]).map(async media=>{
+     const {data,error}=await supabase.storage.from('hoa-visual-assets').createSignedUrl(media.object_path,300);
+     return error||!data?.signedUrl?null:{...media,url:data.signedUrl};
+    }));
+    for(const photo of imageResults.filter(Boolean)){
+     (nextImages[photo.target_id]??=[]).push(photo);
+    }
+   }
+  }
+  setResidentImages(nextImages);
   setBookingFacility(old=>facilityRows.data?.some(f=>f.id===old)?old:facilityRows.data?.[0]?.id||'');
   const available=(t.data||[]).filter(x=>x.active);
   setDocType(old=>available.some(x=>x.id===old)?old:(available[0]?.id||''));
@@ -780,7 +802,15 @@ export function HOAResidentScreen({section='all'}){
    <Button title={pushToken?'Disable push on this device':'Enable HOA push notifications'} disabled={working} onPress={pushToken?disablePush:enablePush}/>
   </Card>)}
   {(section==='all' || section==='announcements') && (<Card title="Announcements">
-   {announcements.filter(a=>!a.phase_id||a.phase_id===prop?.phase_id).length?announcements.filter(a=>!a.phase_id||a.phase_id===prop?.phase_id).map(a=><View key={a.id} style={styles.line}><StrongText>{a.title}</StrongText><Text>{a.body}</Text><Muted>{shortDate(a.published_at)}</Muted></View>):<HOAEmpty message="No announcements." onAction={load}/>}
+   {announcements.filter(a=>!a.phase_id||a.phase_id===prop?.phase_id).length?announcements.filter(a=>!a.phase_id||a.phase_id===prop?.phase_id).map(a=><View key={a.id} style={styles.line}>
+    <StrongText>{a.title}</StrongText>
+    {(residentImages[a.id]||[]).map(photo=><View key={photo.id} style={{marginVertical:SPACE.sm}}>
+     <Image source={{uri:photo.url}} accessibilityLabel={photo.caption||'HOA announcement photo'}
+      resizeMode="cover" style={{width:'100%',height:190,borderRadius:adminRadii.md,backgroundColor:adminColors.light.surface}}/>
+     {photo.caption?<Muted>{photo.caption}</Muted>:null}
+    </View>)}
+    <Text>{a.body}</Text><Muted>{shortDate(a.published_at)}</Muted>
+   </View>):<HOAEmpty message="No announcements." onAction={load}/>}
   </Card>)}
   {(section==='all' || section==='garbage') && (<Card title="Scheduled garbage collection">
    {schedules.filter(s=>s.phase_id===prop?.phase_id).length?schedules.filter(s=>s.phase_id===prop?.phase_id).map(s=><Text key={s.id} style={styles.line}>{["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][s.day_of_week]} · {s.scheduled_time.slice(0,5)}</Text>):<HOAEmpty message="No collection schedule has been published for your phase." onAction={load}/>}
@@ -833,7 +863,18 @@ export function HOAResidentScreen({section='all'}){
   {(section==='all' || section==='bookings') && (<Card title="Facility & amenity reservations">
    <Muted>Requests are not confirmed until HOA staff approve them. Bookable facilities and fees are maintained by the administrator.</Muted>
    {!facilities.length?<HOAEmpty message="No bookable facilities published by your HOA." onAction={load}/>:null}
-   {facilities.map(f=><Choice key={f.id} selected={bookingFacility===f.id} onPress={()=>setBookingFacility(f.id)}>{f.name} · {peso(f.booking_fee)}{f.description?' · '+f.description:''}</Choice>)}
+   {facilities.map(f=><View key={f.id} style={styles.line}>
+    <Choice selected={bookingFacility===f.id} onPress={()=>setBookingFacility(f.id)}>
+     {f.name} · {peso(f.booking_fee)}
+    </Choice>
+    {(residentImages[f.id]||[]).map(photo=><View key={photo.id} style={{marginTop:SPACE.sm}}>
+     <Image source={{uri:photo.url}} accessibilityLabel={photo.caption||f.name+' facility photo'}
+      resizeMode="cover" style={{width:'100%',height:180,borderRadius:adminRadii.md,backgroundColor:adminColors.light.surface}}/>
+     {photo.caption?<Muted>{photo.caption}</Muted>:null}
+    </View>)}
+    <Muted>{f.description||'Contact the HOA office for facility details.'}</Muted>
+    <Muted>{bookingFacility===f.id?'Selected for reservation':'Tap the facility above to select it for booking.'}</Muted>
+   </View>)}
    <Input placeholder="Start: YYYY-MM-DD HH:mm" value={bookingStart} onChangeText={setBookingStart}/>
    <Input placeholder="End: YYYY-MM-DD HH:mm" value={bookingEnd} onChangeText={setBookingEnd}/>
    <Input placeholder="Purpose (5+ characters)" value={bookingPurpose} onChangeText={setBookingPurpose} maxLength={400}/>
