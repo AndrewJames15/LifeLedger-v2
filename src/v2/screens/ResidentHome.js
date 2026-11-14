@@ -9,7 +9,7 @@ import {useMembership} from '../services/MembershipProvider';
 import {Screen,Header,Card,Badge,SectionHeader,Skeleton,EmptyState,OfflineBanner,OnlineOnlyNotice,Button} from '../components';
 import { CompactQuickActions } from '../components/CompactQuickActions';
 import { useManagedRefresh, RefreshFailureNotice } from '../hooks/useManagedRefresh';
-const ACTIONS=[['Pay Dues','card-outline','dues'],['Visitor Pass','qr-code-outline','visitor'],['Gate Pass','car-outline','delivery'],['Book Facility','calendar-outline','bookings'],['Service Request','construct-outline','requests'],['Documents','document-text-outline','documents']];
+const ACTIONS=[['Pay Dues','card-outline','dues'],['Visitor Pass','qr-code-outline','visitor'],['Gate Pass','car-outline','delivery'],['Book Facility','calendar-outline','bookings'],['Service Request','construct-outline','requests'],['Report Tracking','clipboard-outline','reports'],['Documents','document-text-outline','documents']];
 export function ResidentHome({navigation}){
  const {colors,typography,spacing}=useV2Theme();
  const {active,allowed,online,loading:checking,refresh,error:verifyError,membership}=useMembership();
@@ -51,7 +51,7 @@ export function ResidentHome({navigation}){
  },[loadHome]);
  const homeRefresh = useManagedRefresh(()=>loadHome({silent:true}),
   {enabled:allowed&&online===true&&!checking&&!content.loading});
- const open=(section)=>navigation.navigate('HOAService',{section});
+ const open=(section)=>section==='reports'?navigation.navigate('Reports'):navigation.navigate('HOAService',{section});
  const dues=content.charges.filter(c=>!['paid','verified'].includes(c.status));
  const total=dues.reduce((n,c)=>n+Math.max(0,Number(c.balance??c.amount)||0),0);
  const next=dues.filter(x=>x.due_date).sort((a,b)=>a.due_date.localeCompare(b.due_date))[0];
@@ -65,14 +65,14 @@ export function ResidentHome({navigation}){
    <OfflineBanner/>
    <RefreshFailureNotice message={homeRefresh.error} onRetry={homeRefresh.refresh}/>
    <QuickStartCard context="v2-resident-home" title="Get started with LifeLedger HOA"
-  steps={['Verify your subdivision address.', 'View your dues and request HOA services.', 'Use your Personal Finance and Business tools offline.']}/>
+  steps={['Verify your subdivision address.', 'View your dues and request HOA services.', 'Use your six focused personal finance tools offline.']}/>
    {online===false?<OnlineOnlyNotice/>:checking?<Skeleton label="Checking your HOA membership…"/>:!allowed?<Card>
      <Badge tone={membership?.status==='pending'?'pending':'neutral'} label={membership?.status||'Not verified'}/>
      <Text style={[typography.sectionTitle,{color:colors.text,marginTop:spacing.md}]}>HOA access requires approval</Text>
      <Text style={[typography.body,{color:colors.textSecondary,marginVertical:spacing.sm}]}>{verifyError||'Open the HOA tab to verify your address or check approval status.'}</Text>
      <Button title="Open HOA verification" onPress={()=>navigation.navigate('HOA')}/>
    </Card>:<>
-    <Card><View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><Text style={[typography.label,{color:colors.textSecondary}]}>Dues</Text><Badge tone={dues.length?'pending':'success'} label={dues.length?'Payment due':'Up to date'}/></View>
+    <Card>{content.error?<RefreshFailureNotice message={'HOA summary unavailable: '+content.error} onRetry={()=>loadHome()}/>:null}<View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><Text style={[typography.label,{color:colors.textSecondary}]}>Dues</Text><Badge tone={dues.length?'pending':'success'} label={dues.length?'Payment due':'Up to date'}/></View>
      {content.loading?<Skeleton/>:<><Text style={[typography.display,{color:colors.text,marginVertical:spacing.xs}]}>{'₱'+total.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2})}</Text>
        <Text style={[typography.caption,{color:colors.textSecondary,marginBottom:spacing.md}]}>{next?.due_date?'Next due '+next.due_date:'No unpaid due date recorded'}</Text>
        <Button title="Pay Now" onPress={()=>open('dues')}/></>}
@@ -83,7 +83,7 @@ export function ResidentHome({navigation}){
     {content.error?<RefreshFailureNotice message={content.error} onRetry={()=>loadHome()}/>:content.announcements.length?content.announcements.map(x=><Card key={x.id} style={{marginBottom:spacing.sm}}><Text style={[typography.body,{fontWeight:'600',color:colors.text}]}>{x.title}</Text><Text numberOfLines={2} style={[typography.caption,{color:colors.textSecondary}]}>{x.body}</Text></Card>):<EmptyState title="No announcements" description="HOA updates will appear here."/>}
     {homeRefresh.lastUpdated ? <Text style={{fontSize:14,lineHeight:20,color:colors.textSecondary,marginTop:spacing.sm}}>Updated Just Now</Text> : null}
     <SectionHeader title="Garbage Collection" action="View schedule" onAction={()=>open('garbage')}/>
-    <Card><Text style={[typography.body,{color:colors.text}]}>{content.schedules.length?content.schedules.map(x=>`${x.day_of_week||'Scheduled'} · ${x.scheduled_time||'Time TBA'}`).join('\n'):'No active collection schedule published.'}</Text></Card>
+    <Card><Text style={[typography.body,{color:colors.text}]}>{content.error?'Collection schedule unavailable until dashboard refresh succeeds.':content.schedules.length?content.schedules.map(x=>`${x.day_of_week||'Scheduled'} · ${x.scheduled_time||'Time TBA'}`).join('\n'):'No active collection schedule published.'}</Text></Card>
    </>}
    <SectionHeader title="Your Personal Finance" action="Open Finance" onAction={()=>navigation.navigate('Finance')}/>
    <Card><Text style={[typography.pageTitle,{color:colors.text}]}>₱{money.toLocaleString('en-PH',{maximumFractionDigits:2})}</Text><Text style={[typography.caption,{color:colors.textSecondary}]}>Available offline, even when HOA services are not.</Text></Card>
