@@ -1,0 +1,111 @@
+/**
+ * Read-only defense audit: route targets and UI control handlers.
+ * Run: node scripts/audit-defense-controls.cjs
+ *
+ * Static evidence only. This cannot prove live Supabase, admin-side updates,
+ * role access, navigation at runtime or device button behavior.
+ */
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const ts = require('typescript');
+const root = path.resolve(__dirname, '..');
+const srcRoot = path.join(root, 'src');
+const files = [];
+function walk(dir) {
+  if (!fs.existsSync(dir)) return;
+  for (const ent of fs.readdirSync(dir, {withFileTypes:true})) {
+    if (ent.name === 'node_modules' || ent.name === '.git') continue;
+    const p = path.join(dir,ent.name);
+    if (ent.isDirectory()) walk(p);
+    else if (/\.(jsx?|tsx?)$/.test(ent.name)) files.push(p);
+  }
+}
+walk(srcRoot);
+const parseFailures = [];
+const screens = new Set();
+const routes = [];
+const controls = [];
+const navigationCalls = [];
+const modules = new Map();
+const details = [];
+const relative = p => path.relative(root,p).replace(/\\/g,'/');
+function attr(node, name) {
+  if (!node?.attributes?.properties) return;
+  return node.attributes.properties.find(x =>
+    ts.isJsxAttribute(x) && x.name.text === name);
+}
+function literal(node) {
+  if (!node) return null;
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
+  if (ts.isJsxAttribute(node)) return literal(node.initializer);
+  if (ts.isJsxExpression(node)) return literal(node.expression);
+  return null;
+}
+function addDeclaredRoutes(source, file) {
+  // React Navigation screens, including nested Tab and Stack navigators.
+  const routeRegex = /<(?:Stack|Tab)\.Screen\s+name=['"]([^'"]+)['"]/g;
+  for (const m of source.matchAll(routeRegex)) {
+    screens.add(m[1]);
+    details.push({name:m[1],file:relative(file)});
+  }
+  // DETAIL/route registry arrays: ['Money', Component, 'Title'], etc.
+  if (relative(file).includes('/navigation/')) {
+    for (const m of source.matchAll(/\[\s*['"]([A-Za-z][A-Za-z\d]*)['"]\s*,\s*[A-Za-z_$][A-Za-z\d_$]*\s*,\s*['"][^'"]+['"]\s*\]/g)) {
+      screens.add(m[1]);
+    }
+  }
+}
+for(const file of files) {
+  const source = fs.readFileSync(file,'utf8');
+  modules.set(relative(file),source);
+  addDeclaredRoutes(source,file);
+  const sf = ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,
+    file.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.JSX);
+  for(const e of sf.parseDiagnostics)parseFailures.push(relative(file)+': '+ts.flattenDiagnosticMessageText(e.messageText,' '));
+  function visit(node) {
+    if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node))) {
+      const tag = node.tagName.getText(sf).split('.').pop();
+      if (['Button','Pressable','TouchableOpacity','TouchableHighlight','TouchableWithoutFeedback',
+        'CleanButton','CleanIconButton','Choice','QuickActionTile'].includes(tag)) {
+        const p = attr(node,'onPress') || attr(node,'onClick');
+        const disabled = attr(node,'disabled');
+        const pos = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line+1;
+        const title = literal(attr(node,'title')) || literal(attr(node,'accessibilityLabel')) || tag;
+        const candidate = {file:relative(file),line:pos,tag,title,
+          hasHandler:!!p,disabled:!!disabled};
+        controls.push(candidate);
+      }
+    }
+    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
+      && ['navigate','push','replace'].includes(node.expression.name.text)
+      && node.arguments.length) {
+      const first = node.arguments[0];
+      if (ts.isStringLiteral(first) || ts.isNoSubstitutionTemplateLiteral(first)) {
+        navigationCalls.push({file:relative(file),line:sf.getLineAndCharacterOfPosition(node.getStart(sf)).line+1,
+          target:first.text,method:node.expression.name.text});
+      }
+    }
+    ts.forEachChild(node,visit);
+  }
+  visit(sf);
+}
+const missingHandlers = controls.filter(c=>!c.hasHandler && !c.disabled);
+const routesToReview = navigationCalls.filter(n=>!screens.has(n.target));
+console.log('LifeLedger Defense Readiness — READ-ONLY source audit');
+console.log('Scanned '+files.length+' source files; '+controls.length+' touch controls; '+navigationCalls.length+' literal navigation calls.');
+console.log('Registered route candidates: '+[...screens].sort().join(', '));
+console.log('\nControls with no direct onPress and no disabled prop ('+missingHandlers.length+'):');
+for(const c of missingHandlers.slice(0,80))console.log('  REVIEW '+c.file+':'+c.line+' '+c.tag+' '+c.title);
+if(missingHandlers.length>80)console.log('  ... '+(missingHandlers.length-80)+' more');
+console.log('\nLiteral navigation targets not found in scanned registration patterns ('+routesToReview.length+'):');
+for(const n of routesToReview)console.log('  REVIEW '+n.file+':'+n.line+' '+n.method+'(\''+n.target+'\')');
+console.log('\nCRITICAL: A missing route can make a button fail at runtime.');
+console.log('LIMITATION: JSX HOCs, nested navigators, dynamic targets, manually registered routes and conditional rendering require human review.');
+console.log('LIVE TESTS REQUIRED: authenticated Resident, Field Staff, and HOA Admin workflows on a shared staging Supabase project.');
+if(parseFailures.length) {
+  console.error('\nSYNTAX ERRORS:\n'+parseFailures.join('\n'));
+  process.exitCode=1;
+} else {
+  console.log('\nPASS: Parsed source without syntax errors (NOT a functional pass).');
+}
