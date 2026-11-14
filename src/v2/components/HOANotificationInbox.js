@@ -98,7 +98,7 @@ export function HOANotificationInbox({
             <Text numberOfLines={1} style={secondary}>{n.body}</Text>
           </View>
           <View style={{alignItems:'flex-end',gap:7}}>
-            <Text style={[secondary,{fontSize:12}]}>{timeLabel(n.created_at)}</Text>
+            <Text style={secondary}>{timeLabel(n.created_at)}</Text>
             {!n.read_at?<View accessibilityLabel="Unread" style={{width:8,height:8,borderRadius:4,backgroundColor:colors.brand}}/>:null}
           </View>
         </Pressable>
