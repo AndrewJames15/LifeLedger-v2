@@ -35,7 +35,7 @@ export function useManagedRefresh(load, { enabled = true } = {}) {
       await loadRef.current();
       if (mounted.current) setLastUpdated(new Date());
     } catch (_) {
-      if (mounted.current) setError('Could not update. Try Again');
+      if (mounted.current) setError('Could not update.');
     } finally {
       busy.current = false;
       if (mounted.current) setRefreshing(false);
@@ -67,7 +67,7 @@ export function RefreshFailureNotice({ message, onRetry }) {
   return <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap',
     paddingHorizontal: 4, marginVertical: 8, gap: 8 }}>
     <Text style={{ fontSize: 14, lineHeight: 20, color: colors.textSecondary }}>
-      {String(message).replace(/\\s*Try Again\\s*$/, '')}
+      {String(message)}
     </Text>
     <Pressable accessibilityRole="button" accessibilityLabel="Try Again"
       onPress={onRetry} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}>
