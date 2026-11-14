@@ -11,6 +11,7 @@ import {
 } from '../components/HOAAdminPrimitives';
 import React, { useEffect, useState } from 'react';
 import { View, Text as NativeText, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Alert, StyleSheet, Share, Platform, Linking, Image } from 'react-native';
+import { useManagedRefresh } from '../v2/hooks/useManagedRefresh';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useIsFocused } from '@react-navigation/native';
 import * as DocumentPicker from 'expo-document-picker';
@@ -96,7 +97,7 @@ async function privateUpload(kind,subdivisionId,userId,referenceId){
 
 // Delivery/construction gate passes extend the existing visitor/vehicle system;
 // all mutations are revalidated by audited Supabase RPCs (migration 027).
-function HOADeliveryResidentPanel({membership}){
+function HOADeliveryResidentPanel({membership, refreshSignal}){
  const [classes,setClasses]=useState([]),[materials,setMaterials]=useState([]),[passes,setPasses]=useState([]),[invoices,setInvoices]=useState([]);
  const [working,setWorking]=useState(false),[issued,setIssued]=useState(null),[form,setForm]=useState({
   purpose:'construction',plate_number:'',contractor_name:'',contact_person:'',contractor_contact:'',
@@ -118,7 +119,7 @@ function HOADeliveryResidentPanel({membership}){
   for(const x of [c,m,p,i])if(x.error)throw x.error;
   setClasses(c.data||[]);setMaterials(m.data||[]);setPasses(p.data||[]);setInvoices(i.data||[]);
  }
- useEffect(()=>{load().catch(e=>report(e,'Delivery passes unavailable'))},[membership?.id]);
+ useEffect(()=>{load().catch(e=>report(e,'Delivery passes unavailable'))},[membership?.id,refreshSignal]);
  async function run(fn){if(working)return;setWorking(true);try{await fn();await load();}catch(e){report(e,'Delivery gate pass');}finally{setWorking(false);}}
  function editLine(i,key,value){setLines(prev=>prev.map((x,j)=>j===i?{...x,[key]:value}:x));}
  const allowed=classes.filter(x=>x.active&&x.allowed),catalog=materials.filter(x=>x.active&&!x.prohibited);
@@ -204,16 +205,15 @@ function HOADeliveryResidentPanel({membership}){
    {invoices.find(i=>i.pass_id===pass.id)?.receipt_no?<Muted>Receipt: {invoices.find(i=>i.pass_id===pass.id).receipt_no}</Muted>:null}
   </View>)}
   {!passes.length?<HOAEmpty message="No delivery passes submitted for this household." onAction={load}/>:null}
-  <Button title="Refresh delivery passes" disabled={working} onPress={()=>load().catch(e=>report(e))}/>
  </Card>;
 }
 
-function HOADeliveryGuardPanel({member,requestPermission,permission}){
+function HOADeliveryGuardPanel({member,requestPermission,permission,refreshSignal}){
  const [token,setToken]=useState(''),[observed,setObserved]=useState(''),[info,setInfo]=useState(null),[scanOpen,setScanOpen]=useState(false);
  const [inside,setInside]=useState([]),[working,setWorking]=useState(false),[entryNotes,setEntryNotes]=useState('');
  const [manualQuery,setManualQuery]=useState(''),[manualResults,setManualResults]=useState([]);
  async function refresh(){if(!member)return;const rows=await callHoa('hoa_delivery_inside',{p_subdivision:member.subdivision_id});setInside(rows||[]);}
- useEffect(()=>{refresh().catch(e=>report(e,'Delivery gate records'))},[member?.subdivision_id]);
+ useEffect(()=>{refresh().catch(e=>report(e,'Delivery gate records'))},[member?.subdivision_id,refreshSignal]);
  async function run(fn){if(working)return;setWorking(true);try{await fn();await refresh();}catch(e){report(e,'Delivery gate verification');}finally{setWorking(false);}}
  async function verify(){await run(async()=>{const result=await callHoa('hoa_delivery_lookup',{p_token:token.trim()});
   setInfo(result);setObserved(result.plate);});}
@@ -281,7 +281,6 @@ function HOADeliveryGuardPanel({member,requestPermission,permission}){
    <Button title="Record EXIT after inspection" disabled={working} onPress={()=>leave(t.trip_id)}/>
   </View>)}
   {!inside.length?<Muted>No delivery trucks currently inside.</Muted>:null}
-  <Button title="Refresh delivery gate status" disabled={working} onPress={()=>refresh().catch(e=>report(e))}/>
  </Card>;
 }
 
@@ -468,6 +467,7 @@ export function HOAResidentScreen({section='all'}){
  const [vehiclePaymentRefs,setVehiclePaymentRefs]=useState({}),[rejectedVehicleDrafts,setRejectedVehicleDrafts]=useState({});
  const [receipts,setReceipts]=useState([]),[serviceTickets,setServiceTickets]=useState([]),[facilities,setFacilities]=useState([]),[bookings,setBookings]=useState([]);
  const [inbox,setInbox]=useState([]),[notificationPreferences,setNotificationPreferences]=useState({announcement_enabled:true,collection_enabled:true,payment_enabled:true});
+ const [refreshSignal, setRefreshSignal] = useState(0);
  const [ticketCategory,setTicketCategory]=useState('repair'),[ticketTitle,setTicketTitle]=useState(''),[ticketDetails,setTicketDetails]=useState(''),[ticketLocation,setTicketLocation]=useState('');
  const [bookingFacility,setBookingFacility]=useState(''),[bookingStart,setBookingStart]=useState(''),[bookingEnd,setBookingEnd]=useState(''),[bookingPurpose,setBookingPurpose]=useState('');
  const [visitDate,setVisitDate]=useState(todayLocal()),[visitTime,setVisitTime]=useState(()=>{
@@ -480,7 +480,7 @@ export function HOAResidentScreen({section='all'}){
   setElectionNotices([]);setElectionCandidates([]);setPastOfficers([]);
   setElectionEligibility({});setPracticeChoices({});
  }
- async function load(){setLoading(true);try{
+ async function load({ silent = false } = {}){if(!silent)setLoading(true);try{
   const user=await authenticatedUser();setSignedIn(true);
   const [ms,pr]=await Promise.all([
    supabase.from('hoa_memberships').select('id,subdivision_id,property_id,role,status,full_name').eq('user_id',user.id).eq('role','resident').order('created_at'),
@@ -538,7 +538,8 @@ export function HOAResidentScreen({section='all'}){
   setBookingFacility(old=>facilityRows.data?.some(f=>f.id===old)?old:facilityRows.data?.[0]?.id||'');
   const available=(t.data||[]).filter(x=>x.active);
   setDocType(old=>available.some(x=>x.id===old)?old:(available[0]?.id||''));
- }catch(e){if(String(e.message).includes('Sign in'))setSignedIn(false);report(e,'Unable to load resident services');}finally{setLoading(false);}}
+ }catch(e){if(String(e.message).includes('Sign in'))setSignedIn(false);if(silent)throw e;report(e,'Unable to load resident services');}finally{if(!silent)setLoading(false);}}
+ const residentRefresh = useManagedRefresh(async () => {await load({silent:true});setRefreshSignal(n=>n+1);}, {enabled: hoaOnline === true});
  useEffect(()=>{if(hoaOnline === true) load()},[selectedId,hoaOnline]);
  async function run(fn){if(working)return;setWorking(true);try{await fn();await load();}catch(e){report(e);}finally{setWorking(false);}}
  function updateAddress(field,value){setAddress(prev=>({...prev,[field]:value}));setProperty('');setMatchedAddress(null);}
@@ -700,8 +701,9 @@ export function HOAResidentScreen({section='all'}){
   />;
  }
 
- return <ScrollView style={styles.page} keyboardShouldPersistTaps="handled"
+ return <ScrollView style={styles.page} keyboardShouldPersistTaps="handled" refreshControl={residentRefresh.refreshControl}
  contentContainerStyle={{paddingBottom:SPACE['2xl'],width:'100%',maxWidth:LAYOUT.contentMaxWidth,alignSelf:'center'}}><Text style={styles.title}>HOA Resident Services</Text>
+ {residentRefresh.error ? <Muted>{residentRefresh.error} <Text accessibilityRole="button" onPress={residentRefresh.refresh} style={{color:C.primary}}>Try Again</Text></Muted> : null}
  {(section==='all'||section==='home') && signedIn ? <QuickStartCard context={membership?.status==='active'?'resident-active':'resident-application'}
   title={membership?.status==='active'?'Make the most of HOA services':'Apply for HOA access'}
   steps={membership?.status==='active'
@@ -914,7 +916,7 @@ export function HOAResidentScreen({section='all'}){
     {v.status==='issued'&&new Date(v.valid_until)>new Date()?<Button variant="danger" title="Revoke this visitor QR" disabled={working} onPress={()=>Alert.alert('Revoke pass','This QR will no longer allow a new entry.',[{text:'Cancel',style:'cancel'},{text:'Revoke',style:'destructive',onPress:()=>revokeVisitor(v)}])}/>:null}
    </View>):<HOAEmpty message="No passes issued yet." onAction={load}/>}
   </Card>)}
-  {(section==='all'||section==='delivery') && <HOADeliveryResidentPanel membership={membership}/>}
+  {(section==='all'||section==='delivery') && <HOADeliveryResidentPanel membership={membership} refreshSignal={refreshSignal}/>}
   {(section==='all' || section==='documents') && (<Card title="Request an HOA document">
    {documents.filter(d=>d.active).map(d=><Choice key={d.id} selected={docType===d.id} onPress={()=>setDocType(d.id)}>{d.name} · {peso(d.fee)}{d.requirements?`\nRequirements: ${d.requirements}`:''}</Choice>)}
    {documents.find(d=>d.id===docType&&d.active&&d.template_path)?<Button
@@ -942,7 +944,6 @@ export function HOAResidentScreen({section='all'}){
   </Card>)}
  </>}
  </>}
- <Button title="Refresh HOA services" disabled={working} onPress={load}/>
  </ScrollView>;
 }
 
@@ -955,8 +956,9 @@ export function HOAGuardScreen({section='all'}){
  const [visitorToken,setVisitorToken]=useState(''),[visitorDetails,setVisitorDetails]=useState(null),[visitorScanOpen,setVisitorScanOpen]=useState(false),[openVisitors,setOpenVisitors]=useState([]);
  const [stickerToken,setStickerToken]=useState(''),[stickerPlate,setStickerPlate]=useState(''),[stickerDetails,setStickerDetails]=useState(null),[stickerScanOpen,setStickerScanOpen]=useState(false),[openVehicleVisits,setOpenVehicleVisits]=useState([]);
  const [guardShifts,setGuardShifts]=useState([]),[guardIncidents,setGuardIncidents]=useState([]);
+ const [refreshSignal, setRefreshSignal] = useState(0);
  const [guardIncidentKind,setGuardIncidentKind]=useState('security'),[guardIncidentDetails,setGuardIncidentDetails]=useState(''),[handoverNotes,setHandoverNotes]=useState('');
- async function load(){setLoading(true);try{
+ async function load({ silent = false } = {}){if(!silent)setLoading(true);try{
   const user=await authenticatedUser();setSignedIn(true);
   const result=await supabase.from('hoa_memberships').select('id,subdivision_id,status,role').eq('user_id',user.id).eq('role','guard').order('created_at');
   if(result.error)throw result.error;
@@ -985,7 +987,8 @@ export function HOAGuardScreen({section='all'}){
    if(shiftRows.error)throw shiftRows.error;if(incidentRows.error)throw incidentRows.error;
    setGuardShifts(shiftRows.data||[]);setGuardIncidents(incidentRows.data||[]);
   }
- }catch(e){setSignedIn(false);report(e,'Unable to verify security access');}finally{setLoading(false);}}
+ }catch(e){setSignedIn(false);if(silent)throw e;report(e,'Unable to verify security access');}finally{if(!silent)setLoading(false);}}
+ const guardRefresh = useManagedRefresh(async () => {await load({silent:true});setRefreshSignal(n=>n+1);});
  useEffect(()=>{load()},[selectedGuardId]);
  async function run(fn){if(working)return;setWorking(true);try{await fn();await load();}catch(e){report(e);}finally{setWorking(false);}}
  async function claim(){await run(async()=>{
@@ -1056,8 +1059,9 @@ export function HOAGuardScreen({section='all'}){
   if(!permission?.granted){const next=await requestPermission();if(!next.granted)return Alert.alert('Camera required','Enable camera permission or enter the visitor token manually.');}
   setVisitorDetails(null);setVisitorScanOpen(true);setScanOpen(false);
  }
- return <ScrollView style={styles.page} keyboardShouldPersistTaps="handled"
+ return <ScrollView style={styles.page} keyboardShouldPersistTaps="handled" refreshControl={guardRefresh.refreshControl}
  contentContainerStyle={{paddingBottom:SPACE['2xl']}}><Text style={styles.title}>Security Gate Portal</Text>
+ {guardRefresh.error ? <Muted>{guardRefresh.error} <Text accessibilityRole="button" onPress={guardRefresh.refresh} style={{color:C.primary}}>Try Again</Text></Muted> : null}
  {(section==='all'||section==='home') && signedIn ? <QuickStartCard context={member?'guard-active':'guard-invite'} title="Your security shift checklist"
   steps={member ? ['Start your shift before accepting arrivals.', 'Scan and verify QR codes against the person or vehicle.', 'Record check-in and check-out; finish with a handover.']
    : ['Sign in with the account invited by your HOA.', 'Claim the staff invitation code.', 'Wait for your active guard assignment before opening the gate.']} /> : null}
@@ -1123,7 +1127,7 @@ export function HOAGuardScreen({section='all'}){
    <Button title="Record vehicle EXIT" disabled={working} onPress={()=>Alert.alert('Confirm vehicle exit','Is this vehicle physically leaving the gate?', [{text:'Cancel',style:'cancel'},{text:'Confirm exit',onPress:()=>leaveVehicle(v)}])}/>
   </View>):<Muted>No registered resident vehicles currently inside.</Muted>}
  </Card>)}
- {(section==='all'||section==='scan'||section==='inside'||section==='passes') && <HOADeliveryGuardPanel member={member} permission={permission} requestPermission={requestPermission}/>}
+ {(section==='all'||section==='scan'||section==='inside'||section==='passes') && <HOADeliveryGuardPanel member={member} permission={permission} requestPermission={requestPermission} refreshSignal={refreshSignal}/>}
  {(section==='all' || section==='scan' || section==='passes') && (<Card title="Visitor QR security checkpoint">
   <Muted>Visitor QR codes expire and permit one entry only. Confirm the actual visitor identity and vehicle before authorizing access.</Muted>
   <CameraScanner isOpen={visitorScanOpen} onScan={data=>{setVisitorScanOpen(false);setVisitorToken(data);setVisitorDetails(null);}}
@@ -1162,6 +1166,5 @@ export function HOAGuardScreen({section='all'}){
   <Button title="Confirm collection COMPLETED for this phase" disabled={working||!visitId||!phaseId} onPress={()=>phaseEvent('phase_completed')}/>
  </Card>)}
  </>}
- <Button title="Refresh gate records" disabled={working} onPress={load}/>
  </ScrollView>;
 }
