@@ -13,6 +13,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text as NativeText, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Alert, StyleSheet, Share, Platform, Linking, Image } from 'react-native';
 import { useManagedRefresh, RefreshFailureNotice } from '../v2/hooks/useManagedRefresh';
 import { HOANotificationInbox } from '../v2/components/HOANotificationInbox';
+import { CompactRecordRow } from '../v2/components/CompactRecordRow';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useIsFocused } from '@react-navigation/native';
 import * as DocumentPicker from 'expo-document-picker';
@@ -810,11 +811,10 @@ export function HOAResidentScreen({section='all'}){
   </Card>)}
   {(section==='all' || section==='receipts') && (<Card title="Verified HOA payment receipts">
    <Muted>Receipts are issued when authorized staff independently confirm payment. They do not mean the app transferred funds.</Muted>
-   {receipts.length?receipts.map(r=><View key={r.id} style={styles.line}>
-    <StrongText>{r.receipt_number} · {peso(r.amount)}</StrongText>
-    <Muted>Verified {shortDate(r.issued_at)}</Muted>
+   {receipts.length?receipts.map(r=><CompactRecordRow key={r.id} icon="receipt-outline"
+    title={`${r.receipt_number} · ${peso(r.amount)}`} status="Verified" date={shortDate(r.issued_at)}>
     <Button title="Share receipt reference" onPress={()=>Share.share({message:`HOA payment verification receipt ${r.receipt_number} — ${peso(r.amount)} issued ${shortDate(r.issued_at)}. Confirm with the HOA office for an official printed receipt.`})}/>
-   </View>):<HOAEmpty message="No verified receipts yet." onAction={load}/>}
+   </CompactRecordRow>):<HOAEmpty message="No verified receipts yet." onAction={load}/>}
   </Card>)}
   {(section==='all' || section==='requests') && (<Card title="Maintenance requests & complaints">
    <Muted>Report repairs, drainage, streetlights, common-area issues and other HOA concerns. Follow their review status below.</Muted>
@@ -843,12 +843,12 @@ export function HOAResidentScreen({section='all'}){
    <Input placeholder="Purpose (5+ characters)" value={bookingPurpose} onChangeText={setBookingPurpose} maxLength={400}/>
    <Button title="Request facility reservation" disabled={working||!bookingFacility||bookingPurpose.trim().length<5} onPress={requestFacility}/>
    {!bookings.length?<HOAEmpty message="No facility reservations submitted yet." onAction={load}/>:null}
-   {bookings.map(b=><View key={b.id} style={styles.line}>
-    <StrongText>{facilities.find(f=>f.id===b.facility_id)?.name||'Facility'}</StrongText><StatusText>{b.status}</StatusText>
-    <Text>{new Date(b.starts_at).toLocaleString()} – {new Date(b.ends_at).toLocaleString()}</Text>
+   {bookings.map(b=><CompactRecordRow key={b.id} icon="calendar-outline"
+    title={facilities.find(f=>f.id===b.facility_id)?.name||'Facility'} status={b.status}
+    subtitle={`${new Date(b.starts_at).toLocaleString()} – ${new Date(b.ends_at).toLocaleString()}`}>
     {b.review_note?<Muted>Staff: {b.review_note}</Muted>:null}
     {['pending','approved'].includes(b.status)&&new Date(b.starts_at)>new Date()?<Button variant="danger" title="Cancel reservation" disabled={working} onPress={()=>Alert.alert('Cancel reservation?','This action cannot be undone.',[{text:'Keep',style:'cancel'},{text:'Cancel reservation',style:'destructive',onPress:()=>cancelFacility(b)}])}/>:null}
-   </View>)}
+   </CompactRecordRow>)}
   </Card>)}
   {(section==='all' || section==='vehicles') && (<Card title="My vehicles & HOA stickers">
    <Muted>Register vehicles belonging to your household. Staff verify proof of registration and optional sticker fees. The physical sticker is issued only by an HOA administrator.</Muted>
@@ -929,9 +929,9 @@ export function HOAResidentScreen({section='all'}){
    <Muted>An HOA construction clearance is not a government-issued building permit.</Muted>
   </Card>)}
   {(section==='all' || section==='documents') && (<Card title="My document requests">
-   {requests.length?requests.map(r=><View key={r.id} style={styles.line}>
-    <StrongText>{documents.find(t=>t.id===r.type_id)?.name||'Document request'}</StrongText><StatusText>{r.status.replace('_',' ')}</StatusText>
-    <Text>{r.purpose}</Text>{r.staff_note?<Muted>HOA response: {r.staff_note}</Muted>:null}
+   {requests.length?requests.map(r=><CompactRecordRow key={r.id} icon="document-text-outline"
+    title={documents.find(t=>t.id===r.type_id)?.name||'Document request'}
+    status={r.status} subtitle={r.purpose}>{r.staff_note?<Muted>HOA response: {r.staff_note}</Muted>:null}
     {attachments.filter(a=>a.kind==='document'&&a.reference_id===r.id).map(a=><Text key={a.id} style={styles.muted}>Attachment: {a.display_name}</Text>)}
     {r.status==='released'&&issuedDocuments.some(d=>d.request_id===r.id&&d.released_at)?<>
      <StatusText>Your completed HOA document is available.</StatusText>
@@ -942,7 +942,7 @@ export function HOAResidentScreen({section='all'}){
     {r.status==='ready'?<Muted>Completed PDF prepared — waiting for final staff release.</Muted>:null}
     {['submitted','needs_info'].includes(r.status)?<Button title="Attach supporting file" disabled={working} onPress={()=>uploadDocument(r)}/>:null}
     {r.status==='needs_info'?<><Input placeholder="Updated explanation" multiline value={promptText[r.id]||r.purpose} onChangeText={v=>setPromptText(s=>({...s,[r.id]:v}))}/><Button title="Resubmit for review" disabled={working} onPress={()=>run(async()=>{const text=(promptText[r.id]||r.purpose).trim();await callHoa('hoa_resubmit_document',{p_request:r.id,p_purpose:text});})}/></>:null}
-   </View>):<HOAEmpty message="No previous requests." onAction={load}/>}
+   </CompactRecordRow>):<HOAEmpty message="No previous requests." onAction={load}/>}
   </Card>)}
  </>}
  </>}
