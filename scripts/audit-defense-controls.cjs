@@ -88,6 +88,25 @@ for(const file of files) {
 }
 const missingHandlers = controls.filter(c=>!c.hasHandler && !c.disabled);
 const routesToReview = navigationCalls.filter(n=>!screens.has(n.target));
+
+// Catch route names passed through shortcut arrays/objects. These do not appear
+// as literal navigation.navigate('X') calls and could otherwise be missed.
+const dynamicTargets = [];
+for (const [file, source] of files.map(f => [relative(f), fs.readFileSync(f,'utf8')])) {
+  const isActiveShortcutScreen = /^(src\/v2\/screens\/(?:FinanceHub|PersonalHome|ResidentHome)\.js)$/.test(file);
+  if (!isActiveShortcutScreen) continue;
+  for (const m of source.matchAll(/\broute\s*:\s*['"]([A-Za-z][A-Za-z0-9]*)['"]/g)) {
+    dynamicTargets.push({file, target:m[1], kind:'object shortcut'});
+  }
+  if (file.endsWith('/PersonalHome.js')) {
+    const tasks = source.match(/const TASKS\s*=\s*\[([\s\S]*?)\];/);
+    if (tasks) for (const m of tasks[1].matchAll(/\[\s*['"][^'"]+['"]\s*,\s*['"][^'"]+['"]\s*,\s*['"]([A-Za-z][A-Za-z0-9]*)['"]\s*\]/g)) {
+      dynamicTargets.push({file, target:m[1], kind:'quick action'});
+    }
+  }
+}
+const dynamicMissing = dynamicTargets.filter(t => !screens.has(t.target));
+
 console.log('LifeLedger Defense Readiness — READ-ONLY source audit');
 console.log('Scanned '+files.length+' source files; '+controls.length+' touch controls; '+navigationCalls.length+' literal navigation calls.');
 console.log('Registered route candidates: '+[...screens].sort().join(', '));
@@ -96,6 +115,8 @@ for(const c of missingHandlers.slice(0,80))console.log('  REVIEW '+c.file+':'+c.
 if(missingHandlers.length>80)console.log('  ... '+(missingHandlers.length-80)+' more');
 console.log('\nLiteral navigation targets not found in scanned registration patterns ('+routesToReview.length+'):');
 for(const n of routesToReview)console.log('  REVIEW '+n.file+':'+n.line+' '+n.method+'(\''+n.target+'\')');
+console.log('\nPotentially missing dynamic shortcut destinations ('+dynamicMissing.length+'):');
+for (const d of dynamicMissing) console.log('  REVIEW '+d.file+' '+d.kind+' → '+d.target);
 console.log('\nWARNING: A missing route may make a button fail at runtime; verify the active navigator.');
 console.log('LIMITATION: JSX HOCs, nested navigators, dynamic targets, manually registered routes and conditional rendering require human review.');
 console.log('LIVE TESTS REQUIRED: authenticated Resident, Field Staff, and HOA Admin workflows on a shared staging Supabase project.');
