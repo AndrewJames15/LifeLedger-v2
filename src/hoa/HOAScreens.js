@@ -824,15 +824,14 @@ export function HOAResidentScreen({section='all'}){
    <Input placeholder="Describe the issue (10+ characters)" multiline maxLength={3000} value={ticketDetails} onChangeText={setTicketDetails}/>
    <Button title="Submit maintenance / complaint ticket" disabled={working||ticketTitle.trim().length<5||ticketDetails.trim().length<10} onPress={createTicket}/>
    {!serviceTickets.length?<HOAEmpty message="No maintenance requests submitted yet." onAction={load}/>:null}
-   {serviceTickets.map(t=><View key={t.id} style={styles.line}>
-    <StrongText>{t.title}</StrongText><StatusText>{t.status.replace('_',' ')}</StatusText>
-    <Muted>Priority {t.priority} · {shortDate(t.created_at)}</Muted>
+   {serviceTickets.map(t=><CompactRecordRow key={t.id} icon="construct-outline" title={t.title}
+    status={t.status} subtitle={`Priority ${t.priority}`} date={shortDate(t.created_at)}>
     {t.staff_note?<Text>HOA response: {t.staff_note}</Text>:null}
     {attachments.filter(a=>a.kind==='service'&&a.reference_id===t.id).map(a=><Text key={a.id} style={styles.muted}>Evidence: {a.display_name}</Text>)}
     {['submitted','in_progress'].includes(t.status)?<Button title="Add issue photo / PDF evidence" disabled={working} onPress={()=>run(async()=>{
      const user=await authenticatedUser();await privateUpload('service',membership.subdivision_id,user.id,t.id);
     })}/>:null}
-   </View>)}
+   </CompactRecordRow>)}
   </Card>)}
   {(section==='all' || section==='bookings') && (<Card title="Facility & amenity reservations">
    <Muted>Requests are not confirmed until HOA staff approve them. Bookable facilities and fees are maintained by the administrator.</Muted>
@@ -863,9 +862,8 @@ export function HOAResidentScreen({section='all'}){
    {myVehicles.length?myVehicles.map(v=>{
     const sticker=myStickers.find(s=>s.vehicle_id===v.id&&!s.revoked_at)||myStickers.find(s=>s.vehicle_id===v.id);
     const stickerState=sticker?(sticker.revoked_at?'Revoked':sticker.expires_at&&new Date(sticker.expires_at)<=new Date()?'Expired':'Active'):'Not issued';
-    return <View key={v.id} style={styles.line}>
-      <StrongText>{v.plate_number} · {v.make} {v.model}</StrongText>
-      <Text>Vehicle: {v.vehicle_type}, {v.color} · Application: {v.status}</Text>
+    return <CompactRecordRow key={v.id} icon="car-outline" title={`${v.plate_number} · ${v.make} ${v.model}`}
+      subtitle={`Vehicle: ${v.vehicle_type}, ${v.color}`} status={v.status}>
       <Text>Sticker: {sticker?.serial||'—'} · {stickerState}</Text>
       {sticker?.expires_at?<Muted>Expires {shortDate(sticker.expires_at)}</Muted>:null}
       {v.review_note?<Muted>HOA review: {v.review_note}</Muted>:null}
@@ -888,7 +886,7 @@ export function HOAResidentScreen({section='all'}){
        </>:null}
       </>:null}
       {v.status==='approved'&&(!v.fee_amount||v.payment_status==='verified')&&!sticker?<StatusText>Approved — await physical sticker issuance at the HOA office.</StatusText>:null}
-    </View>;
+    </CompactRecordRow>;
    }):<HOAEmpty message="No registered vehicles yet." onAction={load}/>}
    <Muted>Sticker QR codes are printed and issued by the HOA office; they are not recreated in the resident app. Verify vehicle details at the gate.</Muted>
   </Card>)}
@@ -911,12 +909,11 @@ export function HOAResidentScreen({section='all'}){
    <Input placeholder="Valid duration in hours (up to 48)" keyboardType="decimal-pad" value={visitHours} onChangeText={setVisitHours}/>
    <Button title="Generate visitor QR" disabled={working||!visitorName.trim()} onPress={issueVisitor}/>
    <Heading>My recent visitor passes</Heading>
-   {visitorPasses.length?visitorPasses.map(v=><View key={v.id} style={styles.line}>
-    <StrongText>{v.visitor_name}</StrongText><StatusText>{v.status}</StatusText>
-    <Muted>{new Date(v.valid_from).toLocaleString()} to {new Date(v.valid_until).toLocaleString()}</Muted>
+   {visitorPasses.length?visitorPasses.map(v=><CompactRecordRow key={v.id} icon="qr-code-outline" title={v.visitor_name}
+    status={v.status} date={`${new Date(v.valid_from).toLocaleString()} to ${new Date(v.valid_until).toLocaleString()}`}>
     <Muted>{v.purpose}{v.vehicle_plate?` · ${v.vehicle_plate}`:''}</Muted>
     {v.status==='issued'&&new Date(v.valid_until)>new Date()?<Button variant="danger" title="Revoke this visitor QR" disabled={working} onPress={()=>Alert.alert('Revoke pass','This QR will no longer allow a new entry.',[{text:'Cancel',style:'cancel'},{text:'Revoke',style:'destructive',onPress:()=>revokeVisitor(v)}])}/>:null}
-   </View>):<HOAEmpty message="No passes issued yet." onAction={load}/>}
+   </CompactRecordRow>):<HOAEmpty message="No passes issued yet." onAction={load}/>}
   </Card>)}
   {(section==='all'||section==='delivery') && <HOADeliveryResidentPanel membership={membership} refreshSignal={refreshSignal}/>}
   {(section==='all' || section==='documents') && (<Card title="Request an HOA document">
@@ -1123,11 +1120,10 @@ export function HOAGuardScreen({section='all'}){
    {stickerDetails.authorized?<Button title="Confirm vehicle identity and record ENTRY" disabled={working} onPress={()=>Alert.alert('Confirm physical vehicle','Have you compared the plate, vehicle and sticker with the vehicle at the gate?', [{text:'Cancel',style:'cancel'},{text:'Confirm entry',onPress:enterVehicle}])}/>:null}
   </View>:null}
   <Heading>Registered vehicles currently inside</Heading>
-  {openVehicleVisits.length?openVehicleVisits.map(v=><View key={v.id} style={styles.line}>
-   <StrongText>{v.plate_number} · {v.make} {v.model}</StrongText>
-   <Muted>{v.serial} · Entered {new Date(v.entered_at).toLocaleString()}</Muted>
+  {openVehicleVisits.length?openVehicleVisits.map(v=><CompactRecordRow key={v.id} icon="car-outline" title={`${v.plate_number} · ${v.make} ${v.model}`}
+   status="Inside" subtitle={`${v.serial} · Entered ${new Date(v.entered_at).toLocaleString()}`}>
    <Button title="Record vehicle EXIT" disabled={working} onPress={()=>Alert.alert('Confirm vehicle exit','Is this vehicle physically leaving the gate?', [{text:'Cancel',style:'cancel'},{text:'Confirm exit',onPress:()=>leaveVehicle(v)}])}/>
-  </View>):<Muted>No registered resident vehicles currently inside.</Muted>}
+  </CompactRecordRow>):<Muted>No registered resident vehicles currently inside.</Muted>}
  </Card>)}
  {(section==='all'||section==='scan'||section==='inside'||section==='passes') && <HOADeliveryGuardPanel member={member} permission={permission} requestPermission={requestPermission} refreshSignal={refreshSignal}/>}
  {(section==='all' || section==='scan' || section==='passes') && (<Card title="Visitor QR security checkpoint">
@@ -1147,19 +1143,18 @@ export function HOAGuardScreen({section='all'}){
   </View>:null}
  </Card>)}
  {(section==='all' || section==='inside') && (<Card title="Visitors currently inside">
-  {openVisitors.length?openVisitors.map(v=><View key={v.id} style={styles.line}>
-   <StrongText>{v.visitor_name} · Block {v.block}, Lot {v.lot}</StrongText>
-   <Muted>{v.vehicle_plate||'No vehicle plate'} · Entered {new Date(v.entered_at).toLocaleString()}</Muted>
+  {openVisitors.length?openVisitors.map(v=><CompactRecordRow key={v.id} icon="people-outline" title={`${v.visitor_name} · Block ${v.block}, Lot ${v.lot}`}
+   status="Inside" subtitle={`${v.vehicle_plate||'No vehicle plate'} · Entered ${new Date(v.entered_at).toLocaleString()}`}>
    <Button title="Record visitor EXIT" disabled={working} onPress={()=>Alert.alert('Confirm departure','Is this visitor physically leaving the subdivision?', [{text:'Cancel',style:'cancel'},{text:'Confirm exit',onPress:()=>leaveVisitor(v.id)}])}/>
-  </View>):<Muted>No visitors currently recorded inside.</Muted>}
+  </CompactRecordRow>):<Muted>No visitors currently recorded inside.</Muted>}
  </Card>)}
  {(section==='all' || section==='inside') && (<Card title="Open truck visits">
-  {visits.length?visits.map(v=><View key={v.id} style={styles.line}>
-   <Text>{trucks.find(t=>t.id===v.truck_id)?.plate_number||'Registered truck'} · {shortDate(v.entered_at)}</Text>
+  {visits.length?visits.map(v=><CompactRecordRow key={v.id} icon="car-outline" title={trucks.find(t=>t.id===v.truck_id)?.plate_number||'Registered truck'}
+   status="Inside" date={shortDate(v.entered_at)}>
    <Choice selected={visitId===v.id} onPress={()=>setVisitId(v.id)}>Use this visit for phase updates {visitId===v.id?'✓':''}</Choice>
    <Button title="Record truck exit" disabled={working} onPress={()=>Alert.alert('Confirm exit','Is the truck physically leaving the gate?',[
     {text:'Cancel',style:'cancel'},{text:'Confirm',onPress:()=>checkout(v.id)}])}/>
-  </View>):<Muted>No trucks currently checked in.</Muted>}
+  </CompactRecordRow>):<Muted>No trucks currently checked in.</Muted>}
  </Card>)}
  {(section==='all' || section==='inside') && (<Card title="Phase-by-phase collection status">
   <Muted>A gate scan means the truck entered, not that collection in a particular phase has begun. Confirm phase status with the collection team.</Muted>
