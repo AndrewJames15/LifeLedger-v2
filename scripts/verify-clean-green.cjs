@@ -91,4 +91,21 @@ assert.ok(tabSource.includes('numberOfLines={2}'), 'Bottom tab labels must suppo
 assert.match(shortcutSource, /minHeight:76/, 'Quick action touch targets too small');
 assert.ok(homeSource.includes("supabase.from('hoa_charges')"), 'Existing HOA data read missing');
 console.log('PASS: Resident Home and navigation source contracts');
+const recordRow = parse(path.join(root, 'src/v2/components/CompactRecordRow.js'));
+assert.match(recordRow, /export function CompactRecordRow/, 'Compact record component missing');
+assert.match(recordRow, /fontSize:16/, 'Record title should be 16sp');
+assert.match(recordRow, /fontSize:14/, 'Record secondary text should be at least 14sp');
+assert.doesNotMatch(recordRow, /supabase|AsyncStorage|SecureStore/i,
+  'Record row must remain presentational');
+for (const label of [
+  'No verified receipts yet.', 'No facility reservations submitted yet.',
+  'No previous requests.',
+]) assert.ok(hoaScreens.includes(label), 'Existing record empty state missing: ' + label);
+assert.ok((hoaScreens.match(/<CompactRecordRow/g) || []).length >= 3,
+  'Receipt, booking and document lists must use compact record rows');
+for (const action of [
+  'Share receipt reference','Cancel reservation','Open / Download issued PDF:',
+  'Resubmit for review','Attach supporting file',
+]) assert.ok(hoaScreens.includes(action), 'Existing record action missing: ' + action);
+console.log('PASS: Phase 06 compact record source contracts');
 console.log('NOTE: UI layout, pull-to-refresh, RBAC and tap actions still require integration/device tests.');
