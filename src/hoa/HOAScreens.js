@@ -12,6 +12,7 @@ import {
 import React, { useEffect, useState } from 'react';
 import { View, Text as NativeText, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Alert, StyleSheet, Share, Platform, Linking, Image } from 'react-native';
 import { useManagedRefresh, RefreshFailureNotice } from '../v2/hooks/useManagedRefresh';
+import { HOANotificationInbox } from '../v2/components/HOANotificationInbox';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useIsFocused } from '@react-navigation/native';
 import * as DocumentPicker from 'expo-document-picker';
@@ -601,6 +602,10 @@ export function HOAResidentScreen({section='all'}){
  });}
  async function cancelFacility(row){await run(async()=>{await callHoa('hoa_cancel_facility_booking',{p_booking:row.id});});}
  async function markNoticeRead(row){await run(async()=>{await callHoa('hoa_mark_notification_read',{p_id:row.id});});}
+ async function markAllNoticesRead(){await run(async()=>{
+  // Reuse the existing authorized read RPC; never write directly to the table.
+  for(const row of inbox.filter(n=>!n.read_at))await callHoa('hoa_mark_notification_read',{p_id:row.id});
+ });}
  async function toggleNotificationPref(name){await run(async()=>{
   const next={...notificationPreferences,[name]:!notificationPreferences[name]};
   await callHoa('hoa_set_notification_preferences',{p_subdivision:membership.subdivision_id,p_announcements:next.announcement_enabled,p_collection:next.collection_enabled,p_payments:next.payment_enabled});
@@ -768,13 +773,10 @@ export function HOAResidentScreen({section='all'}){
     <Muted>{o.selection_method} · Source: {o.source_reference||'Not provided'}</Muted>
    </View>):<HOAEmpty message="No past officers have been published by the HOA yet." onAction={load}/>}
   </Card>)}
-  {(section==='all' || section==='notifications') && (<Card title={`Notifications · ${inbox.filter(i=>!i.read_at).length} unread`}>
-   <Muted>Messages from HOA announcements, payments, phase collection, documents, service requests and reservations. Changes to preferences apply to future optional alerts.</Muted>
-   {[['announcement_enabled','Announcements'],['collection_enabled','Collection alerts'],['payment_enabled','New charges']].map(([key,label])=><Button key={key} title={`${label}: ${notificationPreferences[key]?'On':'Off'} (tap to change)`} disabled={working} onPress={()=>toggleNotificationPref(key)}/>)}
-   {inbox.length?inbox.map(n=><View key={n.id} style={styles.line}>
-    <Text style={{fontWeight:n.read_at?'400':'800'}}>{n.read_at?'':'● '}{n.title}</Text><Text>{n.body}</Text><Muted>{shortDate(n.created_at)} · {n.category}</Muted>
-    {!n.read_at?<Button title="Mark as read" disabled={working} onPress={()=>markNoticeRead(n)}/>:null}
-   </View>):<HOAEmpty message="No notification history yet." onAction={load}/>}
+  {(section==='all' || section==='notifications') && (<Card>
+    <HOANotificationInbox items={inbox} disabled={working}
+      onMarkRead={markNoticeRead} onMarkAllRead={markAllNoticesRead}
+      preferences={notificationPreferences} onPreferenceChange={toggleNotificationPref}/>
   </Card>)}
   {(section==='all' || section==='notifications') && (<Card title="Phone notifications">
    <Muted>Receive targeted garbage collection updates, announcements and payment due reminders on this device. Optional: HOA alerts remain visible in the app without push permission.</Muted>
