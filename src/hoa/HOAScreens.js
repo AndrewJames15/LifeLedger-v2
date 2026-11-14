@@ -11,7 +11,7 @@ import {
 } from '../components/HOAAdminPrimitives';
 import React, { useEffect, useState } from 'react';
 import { View, Text as NativeText, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Alert, StyleSheet, Share, Platform, Linking, Image } from 'react-native';
-import { useManagedRefresh } from '../v2/hooks/useManagedRefresh';
+import { useManagedRefresh, RefreshFailureNotice } from '../v2/hooks/useManagedRefresh';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useIsFocused } from '@react-navigation/native';
 import * as DocumentPicker from 'expo-document-picker';
@@ -539,7 +539,7 @@ export function HOAResidentScreen({section='all'}){
   const available=(t.data||[]).filter(x=>x.active);
   setDocType(old=>available.some(x=>x.id===old)?old:(available[0]?.id||''));
  }catch(e){if(String(e.message).includes('Sign in'))setSignedIn(false);if(silent)throw e;report(e,'Unable to load resident services');}finally{if(!silent)setLoading(false);}}
- const residentRefresh = useManagedRefresh(async () => {await load({silent:true});setRefreshSignal(n=>n+1);}, {enabled: hoaOnline === true});
+ const residentRefresh = useManagedRefresh(async () => {await load({silent:true});setRefreshSignal(n=>n+1);}, {enabled: hoaOnline === true && !loading && !working});
  useEffect(()=>{if(hoaOnline === true) load()},[selectedId,hoaOnline]);
  async function run(fn){if(working)return;setWorking(true);try{await fn();await load();}catch(e){report(e);}finally{setWorking(false);}}
  function updateAddress(field,value){setAddress(prev=>({...prev,[field]:value}));setProperty('');setMatchedAddress(null);}
@@ -703,7 +703,7 @@ export function HOAResidentScreen({section='all'}){
 
  return <ScrollView style={styles.page} keyboardShouldPersistTaps="handled" refreshControl={residentRefresh.refreshControl}
  contentContainerStyle={{paddingBottom:SPACE['2xl'],width:'100%',maxWidth:LAYOUT.contentMaxWidth,alignSelf:'center'}}><Text style={styles.title}>HOA Resident Services</Text>
- {residentRefresh.error ? <Muted>{residentRefresh.error} <Text accessibilityRole="button" onPress={residentRefresh.refresh} style={{color:C.primary}}>Try Again</Text></Muted> : null}
+ <RefreshFailureNotice message={residentRefresh.error} onRetry={residentRefresh.refresh}/>
  {(section==='all'||section==='home') && signedIn ? <QuickStartCard context={membership?.status==='active'?'resident-active':'resident-application'}
   title={membership?.status==='active'?'Make the most of HOA services':'Apply for HOA access'}
   steps={membership?.status==='active'
@@ -988,7 +988,7 @@ export function HOAGuardScreen({section='all'}){
    setGuardShifts(shiftRows.data||[]);setGuardIncidents(incidentRows.data||[]);
   }
  }catch(e){setSignedIn(false);if(silent)throw e;report(e,'Unable to verify security access');}finally{if(!silent)setLoading(false);}}
- const guardRefresh = useManagedRefresh(async () => {await load({silent:true});setRefreshSignal(n=>n+1);});
+ const guardRefresh = useManagedRefresh(async () => {await load({silent:true});setRefreshSignal(n=>n+1);}, {enabled: !loading && !working});
  useEffect(()=>{load()},[selectedGuardId]);
  async function run(fn){if(working)return;setWorking(true);try{await fn();await load();}catch(e){report(e);}finally{setWorking(false);}}
  async function claim(){await run(async()=>{
@@ -1061,7 +1061,7 @@ export function HOAGuardScreen({section='all'}){
  }
  return <ScrollView style={styles.page} keyboardShouldPersistTaps="handled" refreshControl={guardRefresh.refreshControl}
  contentContainerStyle={{paddingBottom:SPACE['2xl']}}><Text style={styles.title}>Security Gate Portal</Text>
- {guardRefresh.error ? <Muted>{guardRefresh.error} <Text accessibilityRole="button" onPress={guardRefresh.refresh} style={{color:C.primary}}>Try Again</Text></Muted> : null}
+ <RefreshFailureNotice message={guardRefresh.error} onRetry={guardRefresh.refresh}/>
  {(section==='all'||section==='home') && signedIn ? <QuickStartCard context={member?'guard-active':'guard-invite'} title="Your security shift checklist"
   steps={member ? ['Start your shift before accepting arrivals.', 'Scan and verify QR codes against the person or vehicle.', 'Record check-in and check-out; finish with a handover.']
    : ['Sign in with the account invited by your HOA.', 'Claim the staff invitation code.', 'Wait for your active guard assignment before opening the gate.']} /> : null}
