@@ -74,4 +74,17 @@ assert.match(hoaScreens, /hoa_mark_notification_read/, 'Existing authorized read
 assert.doesNotMatch(notificationInbox, /supabase|AsyncStorage|SecureStore/i,
   'Notification presentation must not access backend or stored credentials');
 console.log('PASS: Notifications source syntax and presentation contract checks');
+const homeSource = parse(path.join(root, 'src/v2/screens/ResidentHome.js'));
+const screenSource = parse(path.join(root, 'src/v2/components/Screen.js'));
+const tabSource = parse(path.join(root, 'src/v2/navigation/V2TabBar.js'));
+const shortcutSource = parse(path.join(root, 'src/v2/components/CompactQuickActions.js'));
+assert.match(homeSource, /useManagedRefresh/, 'Resident Home missing managed refresh');
+assert.match(homeSource, /CompactQuickActions/, 'Resident Home missing compact quick actions');
+assert.match(homeSource, /Updated Just Now/, 'Resident Home update timestamp missing');
+assert.match(screenSource, /refreshControl=\\{refreshControl\\}/, 'Shared Screen must attach refresh control');
+assert.match(tabSource, /minHeight:56/, 'Bottom tab targets should remain accessible');
+assert.match(tabSource, /numberOfLines=\\{2\\}/, 'Bottom tab labels must support longer text');
+assert.match(shortcutSource, /minHeight:76/, 'Quick action touch targets too small');
+assert.match(homeSource, /supabase\\.from\\('hoa_charges'\\)/, 'Existing HOA data read missing');
+console.log('PASS: Resident Home and navigation source contracts');
 console.log('NOTE: UI layout, pull-to-refresh, RBAC and tap actions still require integration/device tests.');
