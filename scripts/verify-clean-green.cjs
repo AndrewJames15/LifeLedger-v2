@@ -46,5 +46,21 @@ assert.match(ui, /minHeight:\s*CLEAN_GREEN\.size\.touch/, '44dp control target m
 assert.match(ui, /confirmationHandled/, 'Danger confirmation safeguard missing');
 assert.doesNotMatch(ui, /supabase|fetch\s*\(|\.rpc\s*\(|AsyncStorage|SecureStore/i,
   'Presentation components must not access backend or persistent data');
+const refreshHook = parse(path.join(root, 'src/v2/hooks/useManagedRefresh.js'));
+const hoaScreens = parse(path.join(root, 'src/hoa/HOAScreens.js'));
+assert.match(refreshHook, /RefreshControl/, 'RefreshControl missing');
+assert.match(refreshHook, /AppState\.addEventListener/, 'Foreground refresh missing');
+assert.match(refreshHook, /useIsFocused/, 'Focused-screen refresh guard missing');
+assert.match(refreshHook, /minHeight:\s*44/, 'Retry touch target missing');
+assert.equal((hoaScreens.match(/refreshControl=\{/g) || []).length, 2,
+  'Resident and Guard ScrollViews both require pull-to-refresh');
+for (const label of [
+  'Refresh HOA services', 'Refresh gate records',
+  'Refresh delivery passes', 'Refresh delivery gate status',
+]) {
+  assert.ok(!hoaScreens.includes('title="' + label + '"'), 'Reload button remains: ' + label);
+}
+assert.match(hoaScreens, /refreshSignal=\{refreshSignal\}/, 'Nested delivery refresh missing');
 console.log('PASS: Clean Green source syntax and static safety checks');
+console.log('PASS: HOA Resident/Guard source-level refresh migration checks');
 console.log('NOTE: UI layout, pull-to-refresh, RBAC and tap actions still require integration/device tests.');
