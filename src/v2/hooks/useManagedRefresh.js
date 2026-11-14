@@ -4,7 +4,7 @@
  * storage, role checks, or the contents of the screen.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, RefreshControl } from 'react-native';
+import { AppState, Pressable, RefreshControl, Text, View } from 'react-native';
 import React from 'react';
 import { useIsFocused } from '@react-navigation/native';
 import { useV2Theme } from '../design/ThemeProvider';
@@ -58,4 +58,20 @@ export function useManagedRefresh(load, { enabled = true } = {}) {
 
   return { refresh, refreshing, error, clearError: () => setError(''),
     lastUpdated, refreshControl };
+}
+
+/** Small inline retry; the text stays light while touch height remains >=44dp. */
+export function RefreshFailureNotice({ message, onRetry }) {
+  const { colors } = useV2Theme();
+  if (!message) return null;
+  return <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap',
+    paddingHorizontal: 4, marginVertical: 8, gap: 8 }}>
+    <Text style={{ fontSize: 14, lineHeight: 20, color: colors.textSecondary }}>
+      {String(message).replace(/\\s*Try Again\\s*$/, '')}
+    </Text>
+    <Pressable accessibilityRole="button" accessibilityLabel="Try Again"
+      onPress={onRetry} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}>
+      <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: colors.brand }}>Try Again</Text>
+    </Pressable>
+  </View>;
 }
