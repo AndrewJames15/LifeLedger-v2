@@ -108,4 +108,19 @@ for (const action of [
   'Resubmit for review','Attach supporting file',
 ]) assert.ok(hoaScreens.includes(action), 'Existing record action missing: ' + action);
 console.log('PASS: Phase 06 compact record source contracts');
+assert.equal((hoaScreens.match(/<CompactRecordRow\\b/g) || []).length,
+  (hoaScreens.match(/<\\/CompactRecordRow>/g) || []).length,
+  'Record row JSX tags must be balanced');
+for (const [label,action] of [
+  ['Service evidence', 'Add issue photo / PDF evidence'],
+  ['Vehicle proof', 'Upload vehicle proof (PDF / photo)'],
+  ['Vehicle resubmission', 'Resubmit corrected application'],
+  ['Visitor QR revoke', 'Revoke this visitor QR'],
+  ['Guard vehicle checkout', 'Record vehicle EXIT'],
+  ['Guard visitor checkout', 'Record visitor EXIT'],
+  ['Guard truck checkout', 'Record truck exit'],
+]) assert.ok(hoaScreens.includes(action), label + ' action missing after list redesign');
+assert.ok((hoaScreens.match(/<CompactRecordRow\\b/g) || []).length >= 9,
+  'Expected receipt, booking, document, report, vehicle, visitor and guard rows');
+console.log('PASS: Phase 06 expanded records and gate-action source contracts');
 console.log('NOTE: UI layout, pull-to-refresh, RBAC and tap actions still require integration/device tests.');
