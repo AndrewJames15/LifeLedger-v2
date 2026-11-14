@@ -24,11 +24,8 @@ function walk(dir) {
 walk(srcRoot);
 const parseFailures = [];
 const screens = new Set();
-const routes = [];
 const controls = [];
 const navigationCalls = [];
-const modules = new Map();
-const details = [];
 const relative = p => path.relative(root,p).replace(/\\/g,'/');
 function attr(node, name) {
   if (!node?.attributes?.properties) return;
@@ -44,10 +41,9 @@ function literal(node) {
 }
 function addDeclaredRoutes(source, file) {
   // React Navigation screens, including nested Tab and Stack navigators.
-  const routeRegex = /<(?:Stack|Tab)\.Screen\s+name=['"]([^'"]+)['"]/g;
+  const routeRegex = /<(?:Stack|Tab|AuthStack)\.Screen\s+name=['"]([^'"]+)['"]/g;
   for (const m of source.matchAll(routeRegex)) {
     screens.add(m[1]);
-    details.push({name:m[1],file:relative(file)});
   }
   // DETAIL/route registry arrays: ['Money', Component, 'Title'], etc.
   if (relative(file).includes('/navigation/')) {
@@ -58,7 +54,6 @@ function addDeclaredRoutes(source, file) {
 }
 for(const file of files) {
   const source = fs.readFileSync(file,'utf8');
-  modules.set(relative(file),source);
   addDeclaredRoutes(source,file);
   const sf = ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,
     file.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.JSX);
@@ -68,7 +63,7 @@ for(const file of files) {
       const tag = node.tagName.getText(sf).split('.').pop();
       if (['Button','Pressable','TouchableOpacity','TouchableHighlight','TouchableWithoutFeedback',
         'CleanButton','CleanIconButton','Choice','QuickActionTile'].includes(tag)) {
-        const p = attr(node,'onPress') || attr(node,'onClick');
+        const p = attr(node,'onPress') || attr(node,'onClick') || attr(node,'onLongPress');
         const disabled = attr(node,'disabled');
         const pos = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line+1;
         const title = literal(attr(node,'title')) || literal(attr(node,'accessibilityLabel')) || tag;
@@ -79,6 +74,7 @@ for(const file of files) {
     }
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
       && ['navigate','push','replace'].includes(node.expression.name.text)
+      && /^(?:navigation|nav|rootNavigation)$/.test(node.expression.expression.getText(sf))
       && node.arguments.length) {
       const first = node.arguments[0];
       if (ts.isStringLiteral(first) || ts.isNoSubstitutionTemplateLiteral(first)) {
@@ -95,12 +91,12 @@ const routesToReview = navigationCalls.filter(n=>!screens.has(n.target));
 console.log('LifeLedger Defense Readiness — READ-ONLY source audit');
 console.log('Scanned '+files.length+' source files; '+controls.length+' touch controls; '+navigationCalls.length+' literal navigation calls.');
 console.log('Registered route candidates: '+[...screens].sort().join(', '));
-console.log('\nControls with no direct onPress and no disabled prop ('+missingHandlers.length+'):');
+console.log('\nControls with no direct press/long-press handler and no disabled prop ('+missingHandlers.length+'):');
 for(const c of missingHandlers.slice(0,80))console.log('  REVIEW '+c.file+':'+c.line+' '+c.tag+' '+c.title);
 if(missingHandlers.length>80)console.log('  ... '+(missingHandlers.length-80)+' more');
 console.log('\nLiteral navigation targets not found in scanned registration patterns ('+routesToReview.length+'):');
 for(const n of routesToReview)console.log('  REVIEW '+n.file+':'+n.line+' '+n.method+'(\''+n.target+'\')');
-console.log('\nCRITICAL: A missing route can make a button fail at runtime.');
+console.log('\nWARNING: A missing route may make a button fail at runtime; verify the active navigator.');
 console.log('LIMITATION: JSX HOCs, nested navigators, dynamic targets, manually registered routes and conditional rendering require human review.');
 console.log('LIVE TESTS REQUIRED: authenticated Resident, Field Staff, and HOA Admin workflows on a shared staging Supabase project.');
 if(parseFailures.length) {
