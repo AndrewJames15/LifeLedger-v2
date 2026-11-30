@@ -904,7 +904,7 @@ export function HOAResidentScreen({section='all'}){
    <Muted>Visit starts (device local time); use YYYY-MM-DD and HH:mm (24-hour clock).</Muted>
    <Input placeholder="YYYY-MM-DD" value={visitDate} onChangeText={setVisitDate} autoCapitalize="none"/>
    <Input placeholder="HH:mm" value={visitTime} onChangeText={setVisitTime} autoCapitalize="none"/>
-   <Input placeholder="Valid duration in hours (up to 48)" keyboardType="decimal-pad" value={visitHours} onChangeText={setVisitHours}/>
+   <Input placeholder="Valid duration in hours (up to 168 / 7 days)" keyboardType="decimal-pad" value={visitHours} onChangeText={setVisitHours}/>
    <Button title="Generate visitor QR" disabled={working||!visitorName.trim()} onPress={issueVisitor}/>
    <Heading>My recent visitor passes</Heading>
    {visitorPasses.length?visitorPasses.map(v=><View key={v.id} style={styles.line}>
