@@ -907,12 +907,15 @@ export function HOAResidentScreen({section='all'}){
    <Input placeholder="Valid duration in hours (up to 168 / 7 days)" keyboardType="decimal-pad" value={visitHours} onChangeText={setVisitHours}/>
    <Button title="Generate visitor QR" disabled={working||!visitorName.trim()} onPress={issueVisitor}/>
    <Heading>My recent visitor passes</Heading>
-   {visitorPasses.length?visitorPasses.map(v=><View key={v.id} style={styles.line}>
-    <StrongText>{v.visitor_name}</StrongText><StatusText>{v.status}</StatusText>
+   {visitorPasses.length?visitorPasses.map(v=>{
+    const passStatus=v.status==='revoked'?'revoked':new Date(v.valid_until)<=new Date()?'expired':v.status;
+    return <View key={v.id} style={styles.line}>
+    <StrongText>{v.visitor_name}</StrongText><StatusText>{passStatus}</StatusText>
     <Muted>{new Date(v.valid_from).toLocaleString()} to {new Date(v.valid_until).toLocaleString()}</Muted>
     <Muted>{v.purpose}{v.vehicle_plate?` · ${v.vehicle_plate}`:''}</Muted>
     {v.status==='issued'&&new Date(v.valid_until)>new Date()?<Button variant="danger" title="Revoke this visitor QR" disabled={working} onPress={()=>Alert.alert('Revoke pass','This QR will no longer allow a new entry.',[{text:'Cancel',style:'cancel'},{text:'Revoke',style:'destructive',onPress:()=>revokeVisitor(v)}])}/>:null}
-   </View>):<HOAEmpty message="No passes issued yet." onAction={load}/>}
+   </View>;
+   }):<HOAEmpty message="No passes issued yet." onAction={load}/>}
   </Card>)}
   {(section==='all'||section==='delivery') && <HOADeliveryResidentPanel membership={membership}/>}
   {(section==='all' || section==='documents') && (<Card title="Request an HOA document">
