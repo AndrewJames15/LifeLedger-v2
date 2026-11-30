@@ -57,6 +57,10 @@ function report(error,title='HOA request failed'){
   const detail=String(error?.message||error||'Something went wrong.');
   const hint=/network|fetch|timeout|offline|connection/i.test(detail)
     ? 'Check your internet connection, then try again.'
+    : /visitor qr format|invalid or revoked visitor credential|outside the allowed visit time|not within its authorized time window/i.test(detail)
+    ? 'This visitor QR is invalid, revoked, expired, or outside its allowed time window. Ask the resident to issue a new pass.'
+    : /visitor pass has already been used for entry/i.test(detail)
+    ? 'This visitor QR has already been used for entry. Use the open visitor list to record the visitor exit.'
     : /permission denied|row.level security|not authorized|not allowed|forbidden/i.test(detail)
     ? 'Your account does not have access to this operation. Confirm your HOA membership or contact an administrator.'
     : null;
