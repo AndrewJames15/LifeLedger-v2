@@ -667,7 +667,7 @@ export function HOAResidentScreen({section='all'}){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(visitDate)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(visitTime))throw new Error('Use YYYY-MM-DD for the date and 24-hour HH:mm for time.');
   const from=new Date(`${visitDate}T${visitTime}:00`);
   const hours=Number(visitHours);
-  if(!Number.isFinite(from.getTime())||!Number.isFinite(hours)||hours<0.25||hours>48)throw new Error('Enter a real date/time and a duration from 0.25 to 48 hours.');
+  if(!Number.isFinite(from.getTime())||!Number.isFinite(hours)||hours<0.25||hours>168)throw new Error('Enter a real date/time and a duration from 0.25 to 168 hours (7 days).');
   const until=new Date(from.getTime()+hours*3600000);
   const data=await callHoa('hoa_issue_visitor_pass',{
    p_membership:membership.id,p_visitor_name:visitorName.trim(),p_purpose:visitorPurpose.trim(),
