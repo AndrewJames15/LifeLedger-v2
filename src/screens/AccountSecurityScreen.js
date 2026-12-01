@@ -45,7 +45,13 @@ function SecretField({title,value,onChangeText,autoComplete}) {
 }
 
 export function AccountSecurityScreen() {
-  const {user,signOut}=useAuth();
+  const {user,signOut,sendPhoneChangeOtp,verifyPhoneChangeOtp,error:authError,clearError}=useAuth();
+  const [phone,setPhone]=useState(user?.phone||'');
+  const [phoneCode,setPhoneCode]=useState('');
+  const [phoneSent,setPhoneSent]=useState(false);
+  const [phoneBusy,setPhoneBusy]=useState(false);
+  const [phoneNotice,setPhoneNotice]=useState('');
+  const [phoneProblem,setPhoneProblem]=useState('');
   const [current,setCurrent]=useState('');
   const [password,setPassword]=useState('');
   const [confirmation,setConfirmation]=useState('');
@@ -77,13 +83,48 @@ export function AccountSecurityScreen() {
     }catch(e){setProblem(e?.message||'Unable to send recovery link.');}
     finally{setSaving(false);}
   };
+  const sendPhone=async()=>{
+    setPhoneBusy(true);setPhoneNotice('');setPhoneProblem('');clearError();
+    try {
+      const ok=await sendPhoneChangeOtp(phone);
+      if(ok){setPhoneSent(true);setPhoneNotice('Verification code sent. Enter the six-digit code from SMS.');}
+      else setPhoneProblem(useAuth.getState().error||'Unable to start phone verification.');
+    } finally { setPhoneBusy(false); }
+  };
+  const verifyPhone=async()=>{
+    setPhoneBusy(true);setPhoneNotice('');setPhoneProblem('');clearError();
+    try {
+      const ok=await verifyPhoneChangeOtp(phone,phoneCode);
+      if(ok){setPhoneNotice('Phone number verified and attached to this account.');setPhoneCode('');}
+      else setPhoneProblem(useAuth.getState().error||'Unable to verify this phone number.');
+    } finally { setPhoneBusy(false); }
+  };
   return <Screen maxWidth={540} title="Account security" subtitle="Manage access to your LifeLedger account.">
     <View style={{backgroundColor:C.card,borderWidth:1,borderColor:C.line,borderRadius:13,padding: SPACE.lg,marginTop: SPACE.md,marginBottom: SPACE.lg}}>
       <Text style={{color:C.muted,fontSize: TYPE.xs}}>Signed in as</Text>
       <Text selectable style={{fontSize: TYPE.md,fontWeight:'700',color:C.ink,marginTop: SPACE.xs}}>{user?.email||'Unknown account'}</Text>
       <Text style={{color:user?.email_confirmed_at?C.primary:C.danger,fontSize: TYPE.xs,marginTop: SPACE.sm}}>{user?.email_confirmed_at?'Email verified':'Email verification not confirmed'}</Text>
     </View>
-    <Text style={{fontSize: TYPE.md,fontWeight:'800',color:C.ink}}>Change password</Text>
+    <Text style={{fontSize: TYPE.md,fontWeight:'800',color:C.ink}}>Phone verification</Text>
+    <Text style={{color:C.muted,fontSize: TYPE.xs,lineHeight:18,marginTop: SPACE.xs}}>Add a verified phone number for SMS sign-in. Use international format such as +639171234567.</Text>
+    <Text style={{color:user?.phone_confirmed_at?C.primary:C.danger,fontSize: TYPE.xs,marginTop: SPACE.sm}}>{user?.phone_confirmed_at?'Phone verified':user?.phone?'Phone added but verification is incomplete':'No verified phone number'}</Text>
+    <TextInput accessibilityLabel="Phone number" autoCapitalize="none" autoCorrect={false} autoComplete="tel" keyboardType="phone-pad"
+      value={phone} onChangeText={setPhone} placeholder="+639171234567" placeholderTextColor={C.muted}
+      style={{backgroundColor:C.card,borderColor:C.line,borderWidth:1,borderRadius:11,color:C.ink,padding: SPACE.md,fontSize: TYPE.sm,marginTop: SPACE.md}}/>
+    <Pressable onPress={sendPhone} disabled={phoneBusy} accessibilityRole="button" style={{backgroundColor:C.primary,padding: SPACE.md,alignItems:'center',borderRadius:12,marginTop: SPACE.md,opacity:phoneBusy?0.6:1}}>
+      {phoneBusy?<ActivityIndicator color={C.bg}/>:<Text style={{fontWeight:'800',color:C.bg}}>{phoneSent?'Resend SMS code':'Send SMS code'}</Text>}
+    </Pressable>
+    {phoneSent&&<>
+      <TextInput accessibilityLabel="SMS verification code" autoCapitalize="none" autoCorrect={false} autoComplete="one-time-code" keyboardType="number-pad" maxLength={6}
+        value={phoneCode} onChangeText={setPhoneCode} placeholder="Six-digit SMS code" placeholderTextColor={C.muted}
+        style={{backgroundColor:C.card,borderColor:C.line,borderWidth:1,borderRadius:11,color:C.ink,padding: SPACE.md,fontSize: TYPE.sm,marginTop: SPACE.md}}/>
+      <Pressable onPress={verifyPhone} disabled={phoneBusy} accessibilityRole="button" style={{backgroundColor:C.primary,padding: SPACE.md,alignItems:'center',borderRadius:12,marginTop: SPACE.md,opacity:phoneBusy?0.6:1}}>
+        {phoneBusy?<ActivityIndicator color={C.bg}/>:<Text style={{fontWeight:'800',color:C.bg}}>Verify phone number</Text>}
+      </Pressable>
+    </>}
+    {!!(phoneProblem||authError)&&<Text accessibilityRole="alert" style={{marginTop: SPACE.md,color:C.danger}}>{phoneProblem||authError}</Text>}
+    {!!phoneNotice&&<Text accessibilityRole="alert" style={{marginTop: SPACE.md,color:C.primary}}>{phoneNotice}</Text>}
+    <Text style={{fontSize: TYPE.md,fontWeight:'800',color:C.ink,marginTop: SPACE.xl}}>Change password</Text>
     <Text style={{color:C.muted,fontSize: TYPE.xs,lineHeight:18,marginTop: SPACE.xs}}>Use a unique password with at least 12 characters. This request must be verified against your current password by Supabase.</Text>
     <SecretField title="Current password" value={current} onChangeText={setCurrent} autoComplete="current-password" />
     <SecretField title="New password" value={password} onChangeText={setPassword} autoComplete="new-password" />
