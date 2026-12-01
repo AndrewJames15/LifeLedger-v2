@@ -64,6 +64,41 @@ export const useAuth = create((set) => ({
     } catch { set({error:'Unable to securely store this session. Check your device settings.'}); return false; }
   },
 
+  sendSmsOtp: async (phone) => {
+    set({ error: null });
+    const normalized = String(phone || '').trim();
+    if (!/^\\+[1-9]\\d{7,14}$/.test(normalized)) {
+      set({ error: 'Enter a phone number in international format, for example +639171234567.' });
+      return false;
+    }
+    try {
+      const { error } = await supabase.auth.signInWithOtp({ phone: normalized });
+      if (error) { set({ error: error.message }); return false; }
+      return true;
+    } catch {
+      set({ error: 'SMS verification could not be started. Check your connection and SMS provider configuration.' });
+      return false;
+    }
+  },
+
+  verifySmsOtp: async (phone, token) => {
+    set({ error: null });
+    const normalized = String(phone || '').trim();
+    const code = String(token || '').trim();
+    if (!/^\\+[1-9]\\d{7,14}$/.test(normalized) || !/^\\d{6}$/.test(code)) {
+      set({ error: 'Enter the international phone number and six-digit SMS code.' });
+      return false;
+    }
+    try {
+      const { error } = await supabase.auth.verifyOtp({ phone: normalized, token: code, type: 'sms' });
+      if (error) { set({ error: error.message }); return false; }
+      return true;
+    } catch {
+      set({ error: 'SMS verification failed. Request a new code and try again.' });
+      return false;
+    }
+  },
+
   signUp: async (email, password) => {
     set({ error: null });
     try {
