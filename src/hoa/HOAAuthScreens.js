@@ -109,9 +109,13 @@ function Header({ mode, action = 'Sign in' }) {
 export function HOALoginScreen({ navigation }) {
   const mode = usePortalMode(s => s.mode);
   const switchPortal = usePortalMode(s => s.switchPortal);
-  const { signIn, error, clearError } = useAuth();
+  const { signIn, sendSmsOtp, verifySmsOtp, error, clearError } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [phone, setPhone] = useState('');
+  const [smsCode, setSmsCode] = useState('');
+  const [smsSent, setSmsSent] = useState(false);
+  const [smsBusy, setSmsBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState('');
   const {run:login, loading:busy} = useAsyncAction(async () => {
@@ -121,6 +125,16 @@ export function HOALoginScreen({ navigation }) {
     try { await authWithDeadline('HOA Sign in', () => signIn(email, password)); }
     finally { authTrace('HOA Sign in', 'state reset'); }
   }, error => setNotice(error?.message || 'Sign-in failed. Try again.'));
+  async function sendSms(){
+    setSmsBusy(true);setNotice('');clearError();
+    try{const ok=await sendSmsOtp(phone);if(ok)setSmsSent(true);}
+    finally{setSmsBusy(false);}
+  }
+  async function verifySms(){
+    setSmsBusy(true);setNotice('');clearError();
+    try{await verifySmsOtp(phone,smsCode);}
+    finally{setSmsBusy(false);}
+  }
   return <SafeAreaView style={s.page}><AdminAuthHeader subtitle={mode === 'guard' ? 'Security guard' : 'Subdivision resident'}/><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
       <View style={s.authCard}>
@@ -135,6 +149,15 @@ export function HOALoginScreen({ navigation }) {
           onPress={()=>{authTrace("Show/hide password","onPress fired");setShowPassword(v=>!v);}} />
         <AuthTextAction action="HOA forgot password" align="right" style={s.passwordLink}
           label="Forgot password?" onPress={() => {authTrace('HOA forgot password','navigation called');navigation.navigate('ForgotPassword');}} />
+      </View>
+      <View style={{marginTop:adminSpacing.md}}>
+        <Text style={s.label}>Sign in with SMS verification</Text>
+        <TextInput placeholderTextColor={getAdminAuthColors().textSecondary} style={s.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="+639171234567" />
+        <AdminAuthPrimaryButton label={smsSent ? 'Resend SMS code' : 'Send SMS code'} onPress={sendSms} loading={smsBusy} />
+        {smsSent && <>
+          <TextInput placeholderTextColor={getAdminAuthColors().textSecondary} style={s.input} value={smsCode} onChangeText={setSmsCode} keyboardType="number-pad" maxLength={6} placeholder="Six-digit SMS code" />
+          <AdminAuthPrimaryButton label="Verify SMS code" onPress={verifySms} loading={smsBusy} />
+        </>}
       </View>
       {!!(notice||error) && <Text accessibilityRole="alert" style={[s.message,s.error]}>{notice||error}</Text>}
       <AdminAuthPrimaryButton label={`Sign in to ${LABELS[mode] || 'HOA'} portal`} onPress={login} loading={busy}/>
