@@ -72,7 +72,7 @@ export const useAuth = create((set) => ({
       return false;
     }
     try {
-      const { error } = await supabase.auth.signInWithOtp({ phone: normalized });
+      const { error } = await supabase.auth.signInWithOtp({ phone: normalized, options: { shouldCreateUser: false } });
       if (error) { set({ error: error.message }); return false; }
       return true;
     } catch {
