@@ -11,13 +11,13 @@ import {Screen,Header,Button,OnlineOnlyNotice,Skeleton,ErrorState} from '../comp
 import {PersonalHome} from '../screens/PersonalHome';
 import {ResidentHome} from '../screens/ResidentHome';
 import {HOAModules,HOA_SECTIONS} from '../screens/HOAModules';
-import {FinanceHub} from '../screens/FinanceHub';
 import {ProfileHub} from '../screens/ProfileHub';
 import {PrivacyScreen,AboutScreen} from '../screens/PrivacyAbout';
 import {HOAResidentScreen,HOAGuardScreen} from '../../hoa/HOAScreens';
-import {BusinessScreen,GroceryScreen} from '../../screens/GroceryBusiness';
 import {MoneyScreen,BillsScreen,SavingsScreen} from '../../screens/PersonalScreens';
 import {BudgetScreen,SubscriptionsScreen,DebtsScreen,HouseholdScreen,ChecklistsScreen,ApartmentScreen,PlannerScreen,AssistantScreen,AffordScreen,LifeCostScreen,SettingsScreen} from '../../screens/MoreScreens';
+import {ContactsScreen} from '../screens/ContactsScreen';
+import {ResidentShuttleScreen} from '../screens/ShuttleScreen';
 import {InsightsScreen} from '../../screens/InsightsScreen';
 import {HelpScreen} from '../../screens/HelpScreen';
 import {AccountSecurityScreen} from '../../screens/AccountSecurityScreen';
@@ -45,9 +45,9 @@ const THEMED_DETAIL = DETAIL.map(([name,Component,title]) =>
 const ThemedPersonalHome = withAppearanceRefresh(PersonalHome);
 const ThemedResidentHome = withAppearanceRefresh(ResidentHome);
 const ThemedHOAModules = withAppearanceRefresh(HOAModules);
-const ThemedFinanceHub = withAppearanceRefresh(FinanceHub);
-const ThemedBusiness = withAppearanceRefresh(BusinessScreen);
 const ThemedResidentServices = withAppearanceRefresh(ResidentServices);
+const ThemedContacts = withAppearanceRefresh(ContactsScreen);
+const ThemedShuttle = withAppearanceRefresh(ResidentShuttleScreen);
 const ThemedGuardScan = withAppearanceRefresh(GuardScan);
 const ThemedGuardInside = withAppearanceRefresh(GuardInside);
 const ThemedGuardPasses = withAppearanceRefresh(GuardPasses);
@@ -105,9 +105,11 @@ export function RoleTabs({mode}){
  if(mode==='guard')return <VerifiedGuardTabs/>;
  return <Tab.Navigator key={mode} initialRouteName="Home" tabBar={props=><V2TabBar {...props}/>} screenOptions={{headerShown:false,lazy:true,tabBarHideOnKeyboard:true,animation:'fade',sceneStyle:{backgroundColor:colors.background}}}>
   <Tab.Screen name="Home" component={mode==='resident'?ThemedResidentHome:ThemedPersonalHome}/>
-  {mode==='resident'?<Tab.Screen name="HOA" component={ThemedHOAModules}/>:null}
-  <Tab.Screen name="Finance" component={ThemedFinanceHub}/>
-  <Tab.Screen name="Business" component={ThemedBusiness}/>
+  {mode==='resident'?<>
+   <Tab.Screen name="Contacts" component={ThemedContacts}/>
+   <Tab.Screen name="Shuttle" component={ThemedShuttle}/>
+   <Tab.Screen name="HOA" component={ThemedHOAModules}/>
+  </>:null}
   <Tab.Screen name="Profile" component={mode==='resident'?ThemedResidentProfile:ThemedPersonalProfile}/>
  </Tab.Navigator>;
 }
