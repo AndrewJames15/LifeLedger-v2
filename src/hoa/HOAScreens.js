@@ -28,6 +28,7 @@ import { supabase } from '../lib/supabase';
 import { ResidentVerificationForm, validateResidentAddress, validateResidentDetails } from './ResidentVerificationForm';
 import { usePortalMode } from './portalState';
 import { ResidentApprovalStatusScreen } from './ResidentApprovalStatusScreen';
+import { GuardShuttlePanel } from '../v2/screens/ShuttleScreen';
 
 
 // Apply a semantic default to legacy bare Text nodes so HOA forms remain readable in dark mode.
@@ -1131,6 +1132,7 @@ export function HOAGuardScreen({section='all'}){
   </View>):<Muted>No registered resident vehicles currently inside.</Muted>}
  </Card>)}
  {(section==='all'||section==='scan'||section==='inside'||section==='passes') && <HOADeliveryGuardPanel member={member} permission={permission} requestPermission={requestPermission}/>}
+ {(section==='all'||section==='inside'||section==='passes') && <GuardShuttlePanel member={member}/>}
  {(section==='all' || section==='scan' || section==='passes') && (<Card title="Visitor QR security checkpoint">
   <Muted>Visitor QR codes expire and permit one entry only. Confirm the actual visitor identity and vehicle before authorizing access.</Muted>
   <CameraScanner isOpen={visitorScanOpen} onScan={data=>{setVisitorScanOpen(false);setVisitorToken(data);setVisitorDetails(null);}}
