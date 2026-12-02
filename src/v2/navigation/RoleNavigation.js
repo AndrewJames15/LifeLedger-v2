@@ -14,11 +14,9 @@ import {HOAModules,HOA_SECTIONS} from '../screens/HOAModules';
 import {ProfileHub} from '../screens/ProfileHub';
 import {PrivacyScreen,AboutScreen} from '../screens/PrivacyAbout';
 import {HOAResidentScreen,HOAGuardScreen} from '../../hoa/HOAScreens';
-import {MoneyScreen,BillsScreen,SavingsScreen} from '../../screens/PersonalScreens';
-import {BudgetScreen,SubscriptionsScreen,DebtsScreen,HouseholdScreen,ChecklistsScreen,ApartmentScreen,PlannerScreen,AssistantScreen,AffordScreen,LifeCostScreen,SettingsScreen} from '../../screens/MoreScreens';
+import {SettingsScreen} from '../../screens/MoreScreens';
 import {ContactsScreen} from '../screens/ContactsScreen';
 import {ResidentShuttleScreen} from '../screens/ShuttleScreen';
-import {InsightsScreen} from '../../screens/InsightsScreen';
 import {HelpScreen} from '../../screens/HelpScreen';
 import {AccountSecurityScreen} from '../../screens/AccountSecurityScreen';
 import {ProfileScreen} from '../../screens/ProfileScreen';
@@ -26,14 +24,7 @@ import {SignOutControl} from '../../components/SignOutControl';
 const Tab=createBottomTabNavigator();
 const Stack=createNativeStackNavigator();
 const DETAIL=[
- ['Money',MoneyScreen,'Accounts & transactions'],['Bills',BillsScreen,'Bills & payments'],
- ['Savings',SavingsScreen,'Goals & savings'],['Grocery',GroceryScreen,'Grocery lists'],
- ['Budget',BudgetScreen,'Budgets'],['Subscriptions',SubscriptionsScreen,'Subscriptions'],
- ['Debts',DebtsScreen,'Debts & loans'],['Household',HouseholdScreen,'Household'],
- ['Checklists',ChecklistsScreen,'Checklists'],['Apartment',ApartmentScreen,'Apartment'],
- ['Planner',PlannerScreen,'Planner'],['Assistant',AssistantScreen,'Life assistant'],
- ['Afford',AffordScreen,'Can I afford this?'],['LifeCost',LifeCostScreen,'Life cost'],
- ['Insights',InsightsScreen,'Insights'],['Settings',SettingsScreen,'Settings'],
+ ['Settings',SettingsScreen,'Settings'],
  ['AccountSecurity',AccountSecurityScreen,'Account security'],['Help',HelpScreen,'Help & tutorials'],
  ['Privacy',PrivacyScreen,'Privacy'],['About',AboutScreen,'About LifeLedger'],
  ['Profile',ProfileScreen,'My profile'],
