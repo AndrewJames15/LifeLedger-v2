@@ -89,8 +89,7 @@ export function PortalSelectionScreen() {
   };
   return <SafeAreaView style={s.page}><AdminAuthHeader subtitle="Choose a portal"/><ScrollView contentContainerStyle={s.body}>
     <Text style={s.heading}>Choose your LifeLedger portal</Text>
-    <Text style={s.lead}>Select the services you need. You can switch portals later using the same account.</Text>
-    <PortalCard icon="wallet-outline" title="Personal LifeLedger" description="Manage your finances, budgets, household records, and business activities." onPress={() => select('personal')} />
+    <Text style={s.lead}>Select the mobile role you use. You can switch between Resident and Guard later.</Text>
     <PortalCard icon="home-outline" title="Subdivision resident" description="View dues, request services and documents, and manage visitor passes after HOA approval." onPress={() => select('resident')} />
     <PortalCard icon="shield-checkmark-outline" title="Security personnel" description="Verify gate passes and record arrivals and departures with approved staff access." onPress={() => select('guard')} />
     {!!error && <Text style={[s.message, s.error]}>{error}</Text>}
