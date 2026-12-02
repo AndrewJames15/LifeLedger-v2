@@ -8,7 +8,7 @@ export function OfflineBanner() {
   const {colors,spacing,typography}=useV2Theme();
   if(online!==false) return null;
   return <View style={{backgroundColor:colors.status.pending.background,padding:spacing.md,borderRadius:12}}>
-    <Text style={[typography.body,{color:colors.status.pending.text}]}>You're offline. Finance and Business are available offline; HOA features require internet.</Text>
+    <Text style={[typography.body,{color:colors.status.pending.text}]}>You're offline. HOA services require internet access.</Text>
   </View>;
 }
 export function OnlineOnlyNotice({onRetry}) {
