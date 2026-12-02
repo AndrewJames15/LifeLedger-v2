@@ -3,7 +3,6 @@ import React,{useEffect,useState} from 'react';
 import {Text,View,Pressable} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {supabase} from '../../lib/supabase';
-import {useStore} from '../../store';
 import {useV2Theme} from '../design/ThemeProvider';
 import {useMembership} from '../services/MembershipProvider';
 import {Screen,Header,Card,Badge,SectionHeader,QuickActionTile,Skeleton,EmptyState,ErrorState,OfflineBanner,OnlineOnlyNotice,Button} from '../components';
@@ -57,7 +56,5 @@ export function ResidentHome({navigation}){
     <SectionHeader title="Garbage collection" action="View schedule" onAction={()=>open('garbage')}/>
     <Card><Text style={[typography.body,{color:colors.text}]}>{content.schedules.length?content.schedules.map(x=>`${x.day_of_week||'Scheduled'} · ${x.scheduled_time||'Time TBA'}`).join('\n'):'No active collection schedule published.'}</Text></Card>
    </>}
-   <SectionHeader title="Your personal finance" action="Open finance" onAction={()=>navigation.navigate('Finance')}/>
-   <Card><Text style={[typography.pageTitle,{color:colors.text}]}>₱{money.toLocaleString('en-PH',{maximumFractionDigits:2})}</Text><Text style={[typography.caption,{color:colors.textSecondary}]}>Available offline, even when HOA services are not.</Text></Card>
   </Screen>;
 }
