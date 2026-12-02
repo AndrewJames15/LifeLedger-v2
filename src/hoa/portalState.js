@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authTrace } from '../v2/debug/authTapTrace';
 
 const KEY = 'lifeledger:access-portal:v1';
-const MODES = ['personal', 'resident', 'guard'];
+const MODES = ['resident', 'guard'];
 
 export const usePortalMode = create((set) => ({
   mode: null,
