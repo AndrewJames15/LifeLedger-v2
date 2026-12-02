@@ -42,7 +42,8 @@
     "web": "expo start --web",
     "postinstall": "node scripts/patch-watermelondb-gradle.cjs",
     "check:source": "node scripts/check-source.cjs",
-    "check:sms-auth": "node scripts/auth-sms-source-smoke.cjs"
+    "check:sms-auth": "node scripts/auth-sms-source-smoke.cjs",
+    "check:list-controls": "node scripts/list-controls-source-smoke.cjs"
   },
   "private": true,
   "devDependencies": {
