@@ -50,6 +50,7 @@
     ],
     "extra": {
       "eas": {}
-    }
+    },
+    "newArchEnabled": false
   }
 }
