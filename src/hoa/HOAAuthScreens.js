@@ -1,226 +1,300 @@
-// LL_ADMIN_AUTH_DESIGN_V2
-// LifeLedger Google login + responsive auth UI patch, 2026-11-09
-import { RADII } from '../theme';
-import { SPACE, TYPE } from '../theme';
-import { liveStyleSheet } from '../theme';
-import React, { useState } from 'react';
-import { useAsyncAction } from '../v2/hooks/useAsyncAction';
-import { AuthPressable } from '../v2/components/AuthPressable';
-import { authTrace, authWithDeadline } from '../v2/debug/authTapTrace';
-import { AdminAuthPrimaryButton } from '../components/AdminAuthChrome';
-import {
-  KeyboardAvoidingView, Platform, ScrollView,
-  StyleSheet, Text, TextInput, View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useRef, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../auth';
 import { usePortalMode } from './portalState';
 import { COMMUNITY_NAME } from './community';
-import { C } from '../theme';
+import { AdminAuthPrimaryButton } from '../components/AdminAuthChrome';
+import { AuthTextAction, AuthLinkGroup } from '../components/AuthActionSpacing';
+import { AuthDivider, AuthFeedback, AuthField, AuthFormLayout, AuthPasswordField } from '../components/AuthFormLayout';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
-import { AdminAuthHeader, getAdminAuthColors } from '../components/AdminAuthChrome';
-import { AuthTextAction, AuthLinkGroup, AuthInfoNote } from '../components/AuthActionSpacing';
-import { adminColors, adminRadii, adminSpacing, adminTypography, adminShadows } from '../design/adminDesignTokens';
+import { AuthPressable } from '../v2/components/AuthPressable';
+import { useV2Theme } from '../v2/design/ThemeProvider';
+import { useAsyncAction } from '../v2/hooks/useAsyncAction';
+import { authTrace, authWithDeadline } from '../v2/debug/authTapTrace';
 
-const LABELS = { resident: 'Resident', guard: 'Security guard' };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PASSWORD_MIN_LENGTH = 12;
+const METHODS = [
+  { id: 'email', label: 'Email', icon: 'mail-outline' },
+  { id: 'sms', label: 'SMS', icon: 'chatbubble-outline' },
+];
 
-const s = liveStyleSheet(() => {
-  const a=getAdminAuthColors();
-  const shadow=a===adminColors.dark?adminShadows.cardDark:adminShadows.cardLight;
-  return StyleSheet.create({
-    page:{flex:1,backgroundColor:a.background},
-    body:{flexGrow:1,justifyContent:'center',width:'100%',maxWidth:440,alignSelf:'center',
-      paddingHorizontal:adminSpacing.lg,paddingVertical:adminSpacing.xl},
-    authCard:{width:'100%',backgroundColor:a.surface,borderWidth:1,borderColor:a.border,
-      borderRadius:adminRadii.lg,padding:adminSpacing.xl,...shadow},
-    heading:{...adminTypography.pageTitle,textAlign:'center',color:a.text,marginBottom:adminSpacing.sm},
-    lead:{...adminTypography.body,textAlign:'center',color:a.textSecondary,marginBottom:adminSpacing.xl},
-    card:{minHeight:80,padding:adminSpacing.lg,borderRadius:adminRadii.lg,
-      backgroundColor:a.surface,marginBottom:adminSpacing.md,borderWidth:1,borderColor:a.border},
-    cardTitle:{color:a.text,fontSize:16,fontWeight:'700',marginBottom:adminSpacing.xs},
-    cardBody:{color:a.textSecondary,...adminTypography.body},
-    input:{minHeight:48,borderWidth:1,borderColor:a.inputBorder,borderRadius:adminRadii.md,
-      backgroundColor:a.inputBackground,paddingHorizontal:adminSpacing.lg,
-      paddingVertical:adminSpacing.sm,marginTop:adminSpacing.sm,marginBottom:adminSpacing.lg,
-      ...adminTypography.input,color:a.text},
-    passwordInput:{marginBottom:0},
-    passwordAction:{flexDirection:'row',gap:adminSpacing.sm,marginTop:adminSpacing.sm,marginBottom:adminSpacing.lg},
-    passwordLink:{flex:1},
-    label:{...adminTypography.label,color:a.text},
-    btn:{backgroundColor:a.primaryButton,minHeight:48,paddingHorizontal:adminSpacing.lg,
-      paddingVertical:adminSpacing.sm,borderRadius:adminRadii.md,alignItems:'center',
-      justifyContent:'center',marginTop:adminSpacing.sm},
-    btnDisabled:{opacity:0.54},pressed:{opacity:0.8},
-    dividerRow:{flexDirection:'row',alignItems:'center',gap:adminSpacing.sm,marginVertical:adminSpacing.lg},
-    dividerLine:{flex:1,height:1,backgroundColor:a.border},
-    dividerLabel:{...adminTypography.body,color:a.textSecondary},
-    helper:{...adminTypography.caption,color:a.textSecondary,marginTop:adminSpacing.md},
-    btnLabel:{...adminTypography.button,color:a.primaryButtonText,textAlign:'center'},
-    link:{minHeight:48,paddingVertical:adminSpacing.sm,alignItems:'center',justifyContent:'center'},
-    linkText:{...adminTypography.button,color:a.brand},
-    message:{...adminTypography.caption,color:a.textSecondary,paddingTop:adminSpacing.sm},
-    error:{color:a.noticeError.text},
-  });
-});
-
-function PortalCard({ icon, title, description, onPress }) {
-  return <AuthPressable action={`Portal ${title}`} onPress={onPress} accessibilityLabel={title}
-    style={({pressed}) => [s.card, pressed && s.pressed]}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, marginBottom: SPACE.sm }}>
-      <Ionicons name={icon} size={22} color={C.primary} />
-      <Text style={[s.cardTitle, { marginBottom: 0 }]}>{title}</Text>
-      <Ionicons name="chevron-forward" size={18} color={C.muted} style={{ marginLeft: 'auto' }} />
-    </View>
-    <Text style={s.cardBody}>{description}</Text>
-  </AuthPressable>;
+function PortalCard({ icon, title, description, onPress, disabled }) {
+  const { colors, spacing, radii, typography, sizing } = useV2Theme();
+  return (
+    <AuthPressable action={`Portal ${title}`} onPress={onPress} disabled={disabled}
+      accessibilityLabel={title} accessibilityHint={description}
+      style={({ pressed }) => ({
+        flexDirection: 'row', alignItems: 'center', gap: spacing.md,
+        minHeight: 76, padding: spacing.md, borderRadius: radii.md,
+        borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background,
+        opacity: pressed || disabled ? 0.7 : 1,
+      })}>
+      <View style={{
+        width: sizing.mobileTouchTarget, height: sizing.mobileTouchTarget, borderRadius: radii.md,
+        backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center',
+      }}>
+        <Ionicons name={icon} size={22} color={colors.brand} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: spacing.xs }}>
+        <Text style={[typography.button, { color: colors.text }]}>{title}</Text>
+        <Text style={[typography.caption, { color: colors.textSecondary }]}>{description}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.brand} />
+    </AuthPressable>
+  );
 }
 
-/** Choosing a screen does not grant a role: each HOA service checks live server permissions. */
+/** Choosing a portal opens its sign-in form. The server still authorizes HOA access. */
 export function PortalSelectionScreen() {
   const choose = usePortalMode(s => s.choose);
+  const { spacing } = useV2Theme();
   const [error, setError] = useState('');
-  const select = async mode => {
+  const { run: select, loading } = useAsyncAction(async mode => {
     setError('');
     authTrace('Portal choice', 'request started', mode);
     try { await choose(mode); authTrace('Portal choice', 'request finished', mode); }
-    catch (e) { setError(e?.message || 'Unable to open that portal.'); authTrace('Portal choice', 'request failed'); }
     finally { authTrace('Portal choice', 'state reset'); }
-  };
-  return <SafeAreaView style={s.page}><AdminAuthHeader subtitle={COMMUNITY_NAME}/><ScrollView contentContainerStyle={s.body}>
-    <Text style={s.heading}>Choose your LifeLedger portal</Text>
-    <Text style={s.lead}>Select the mobile role you use. You can switch between Resident and Guard later.</Text>
-    <PortalCard icon="home-outline" title="Resident" description="View dues, request services and documents, and manage visitor passes after HOA approval." onPress={() => select('resident')} />
-    <PortalCard icon="shield-checkmark-outline" title="Security personnel" description="Verify gate passes and record arrivals and departures with approved staff access." onPress={() => select('guard')} />
-    {!!error && <Text style={[s.message, s.error]}>{error}</Text>}
-  </ScrollView></SafeAreaView>;
+  }, problem => setError(problem?.message || 'Unable to open that portal.'));
+
+  return (
+    <AuthFormLayout title="Choose your portal" subtitle={COMMUNITY_NAME}>
+      <View style={{ gap: spacing.md }}>
+        <PortalCard icon="home-outline" title="Resident" description="Dues, documents, and visitor passes."
+          disabled={loading} onPress={() => select('resident')} />
+        <PortalCard icon="shield-checkmark-outline" title="Guard" description="Gate passes, arrivals, and departures."
+          disabled={loading} onPress={() => select('guard')} />
+        <AuthFeedback message={error} />
+      </View>
+    </AuthFormLayout>
+  );
 }
 
-function Header({ mode, action = 'Sign in' }) {
-  return <>
-    <Text style={s.heading}>{action} — {LABELS[mode] || 'HOA'}</Text>
-    <Text style={s.lead}>{mode === 'guard'
-      ? 'Sign in with the email associated with your HOA staff invitation. Security access requires an active staff assignment.'
-      : 'Sign in with your LifeLedger account. Resident services become available after the HOA approves your address.'}</Text>
-  </>;
+function SignInMethods({ method, onChange, disabled }) {
+  const { colors, radii, spacing, typography, sizing } = useV2Theme();
+  return (
+    <View accessibilityRole="tablist" style={{
+      flexDirection: 'row', gap: spacing.xs, padding: spacing.xs,
+      borderRadius: radii.md, backgroundColor: colors.surfaceAlt,
+    }}>
+      {METHODS.map(({ id, label, icon }) => {
+        const selected = id === method;
+        const color = selected ? colors.brand : colors.textSecondary;
+        return (
+          <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected, disabled }} disabled={disabled}
+            onPress={() => onChange(id)}
+            style={({ pressed }) => ({
+              flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center',
+              gap: spacing.sm, padding: spacing.sm, minHeight: sizing.mobileTouchTarget,
+              borderRadius: radii.sm, borderWidth: 1,
+              borderColor: selected ? colors.border : 'transparent',
+              backgroundColor: selected ? colors.surface : 'transparent',
+              opacity: pressed ? 0.75 : 1,
+            })}>
+            <Ionicons name={icon} size={18} color={color} />
+            <Text style={[typography.button, { color }]}>{label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function AccountLinks({ creating = false, navigation, onSwitchPortal, disabled }) {
+  return (
+    <AuthLinkGroup style={{ marginTop: 0, gap: 0 }}>
+      <AuthTextAction action={creating ? 'HOA sign in link' : 'HOA create account'}
+        prefix={creating ? 'Already have an account? ' : 'New to LifeLedger? '}
+        label={creating ? 'Sign in' : 'Create an account'} disabled={disabled}
+        onPress={() => {
+          const route = creating ? 'HOALogin' : 'HOASignup';
+          authTrace(creating ? 'HOA sign in link' : 'HOA create account', 'navigation called');
+          navigation.navigate(route);
+        }} />
+      <AuthTextAction action="HOA switch portal" label="Choose a different portal"
+        disabled={disabled} onPress={onSwitchPortal} />
+    </AuthLinkGroup>
+  );
 }
 
 export function HOALoginScreen({ navigation }) {
   const mode = usePortalMode(s => s.mode);
   const switchPortal = usePortalMode(s => s.switchPortal);
+  const { colors, spacing, typography } = useV2Theme();
   const { signIn, sendSmsOtp, verifySmsOtp, error, clearError } = useAuth();
+  const [method, setMethod] = useState('email');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
   const [smsCode, setSmsCode] = useState('');
-  const [smsSent, setSmsSent] = useState(false);
-  const [smsBusy, setSmsBusy] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
+  const [smsRecipient, setSmsRecipient] = useState('');
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleError, setGoogleError] = useState('');
   const [notice, setNotice] = useState('');
-  const {run:login, loading:busy} = useAsyncAction(async () => {
+  const passwordInput = useRef(null);
+  const isGuard = mode === 'guard';
+
+  function clearFeedback() {
+    setNotice('');
+    setGoogleError('');
+    clearError();
+  }
+
+  const { run: login, loading: signingIn } = useAsyncAction(async () => {
     authTrace('HOA Sign in', 'onPress fired', mode);
-    setNotice(''); clearError();
-    if (!EMAIL.test(email.trim()) || !password) { setNotice('Enter a valid email and password.'); return; }
+    clearFeedback();
+    if (!EMAIL.test(email.trim()) || !password) {
+      setNotice('Enter a valid email and password.');
+      return;
+    }
     try { await authWithDeadline('HOA Sign in', () => signIn(email, password)); }
     finally { authTrace('HOA Sign in', 'state reset'); }
-  }, error => setNotice(error?.message || 'Sign-in failed. Try again.'));
-  async function sendSms(){
-    setSmsBusy(true);setNotice('');clearError();
-    try{const ok=await sendSmsOtp(phone);if(ok)setSmsSent(true);}
-    finally{setSmsBusy(false);}
-  }
-  async function verifySms(){
-    setSmsBusy(true);setNotice('');clearError();
-    try{await verifySmsOtp(phone,smsCode);}
-    finally{setSmsBusy(false);}
-  }
-  return <SafeAreaView style={s.page}><AdminAuthHeader subtitle={COMMUNITY_NAME}/><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
-      <View style={s.authCard}>
-      <Header mode={mode}/>
-      <Text style={s.label}>Email address</Text>
-      <TextInput placeholderTextColor={getAdminAuthColors().textSecondary} style={s.input} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" placeholder="you@example.com" />
-      <Text style={s.label}>Password</Text>
-      <TextInput placeholderTextColor={getAdminAuthColors().textSecondary} style={[s.input,s.passwordInput]} value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoCapitalize="none" autoComplete="current-password" placeholder="Your password" />
-      <View style={s.passwordAction}>
-        <AuthTextAction action="Show/hide password" align="left" style={s.passwordLink}
-          label={showPassword ? "Hide password" : "Show password"}
-          onPress={()=>{authTrace("Show/hide password","onPress fired");setShowPassword(v=>!v);}} />
-        <AuthTextAction action="HOA forgot password" align="right" style={s.passwordLink}
-          label="Forgot password?" onPress={() => {authTrace('HOA forgot password','navigation called');navigation.navigate('ForgotPassword');}} />
+  }, problem => setNotice(problem?.message || 'Sign-in failed. Try again.'));
+
+  const { run: sendSms, loading: sending } = useAsyncAction(async () => {
+    clearFeedback();
+    const target = smsRecipient || phone.trim();
+    if (await sendSmsOtp(target)) {
+      setSmsRecipient(target);
+      setSmsCode('');
+    }
+  }, problem => setNotice(problem?.message || 'Could not send an SMS code. Try again.'));
+
+  const { run: verifySms, loading: verifying } = useAsyncAction(async () => {
+    clearFeedback();
+    await verifySmsOtp(smsRecipient, smsCode);
+  }, problem => setNotice(problem?.message || 'Could not verify the SMS code. Try again.'));
+
+  const busy = signingIn || sending || verifying || googleBusy;
+  const feedback = notice || (googleBusy || googleError ? '' : error);
+
+  return (
+    <AuthFormLayout title={isGuard ? 'Guard sign in' : 'Resident sign in'} subtitle={COMMUNITY_NAME}
+      description={isGuard ? 'Sign in with the account linked to your guard invitation.' : undefined}
+      footer={<AccountLinks navigation={navigation} onSwitchPortal={switchPortal} disabled={busy} />}>
+      <SignInMethods method={method} disabled={busy} onChange={next => {
+        if (next !== method) {
+          clearFeedback();
+          setMethod(next);
+        }
+      }} />
+      {method === 'email' ? (
+        <View style={{ gap: spacing.md }}>
+          <AuthField label="Email address" placeholder="you@example.com" value={email} onChangeText={setEmail}
+            editable={!busy} keyboardType="email-address" autoComplete="email" returnKeyType="next"
+            onSubmitEditing={() => passwordInput.current?.focus()} />
+          <View>
+            <AuthPasswordField ref={passwordInput} label="Password" placeholder="Enter your password"
+              value={password} onChangeText={setPassword} editable={!busy} autoComplete="current-password"
+              returnKeyType="go" onSubmitEditing={() => { if (!busy) login(); }} />
+            <AuthTextAction action="HOA forgot password" label="Forgot password?" align="right" disabled={busy}
+              onPress={() => {
+                clearFeedback();
+                authTrace('HOA forgot password', 'navigation called');
+                navigation.navigate('ForgotPassword');
+              }} />
+          </View>
+          <AuthFeedback message={feedback} />
+          <AdminAuthPrimaryButton label="Sign in" onPress={login} loading={signingIn} disabled={busy} />
+        </View>
+      ) : smsRecipient ? (
+        <View style={{ gap: spacing.md }}>
+          <Text style={[typography.body, { color: colors.textSecondary }]}>Code sent to {smsRecipient}</Text>
+          <AuthField label="SMS code" placeholder="Six-digit code" keyboardType="number-pad" autoComplete="one-time-code"
+            value={smsCode} onChangeText={setSmsCode} maxLength={6} editable={!busy} />
+          <AuthFeedback message={feedback} />
+          <AdminAuthPrimaryButton label="Verify SMS code" onPress={verifySms} loading={verifying} disabled={busy} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+            <AuthTextAction action="Resend SMS code" label={sending ? 'Sending code…' : 'Resend SMS code'}
+              disabled={busy} onPress={sendSms} />
+            <AuthTextAction action="Change SMS number" label="Change number" disabled={busy}
+              onPress={() => { clearFeedback(); setSmsRecipient(''); setSmsCode(''); }} />
+          </View>
+        </View>
+      ) : (
+        <View style={{ gap: spacing.md }}>
+          <AuthField label="Mobile number" placeholder="+639171234567" hint="Use the verified number on your account."
+            value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" editable={!busy} />
+          <AuthFeedback message={feedback} />
+          <AdminAuthPrimaryButton label="Send SMS code" onPress={sendSms} loading={sending} disabled={busy} />
+        </View>
+      )}
+      <AuthDivider />
+      <View style={{ gap: spacing.md }}>
+        <GoogleSignInButton disabled={busy} onError={setGoogleError} onBusyChange={pending => {
+          setGoogleBusy(pending);
+          if (pending) clearFeedback();
+        }} />
+        <AuthFeedback message={googleError} />
       </View>
-      <View style={{marginTop:adminSpacing.md}}>
-        <Text style={s.label}>Sign in with SMS verification</Text>
-        <TextInput placeholderTextColor={getAdminAuthColors().textSecondary} style={s.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="+639171234567" />
-        <AdminAuthPrimaryButton label={smsSent ? 'Resend SMS code' : 'Send SMS code'} onPress={sendSms} loading={smsBusy} />
-        {smsSent && <>
-          <TextInput placeholderTextColor={getAdminAuthColors().textSecondary} style={s.input} value={smsCode} onChangeText={setSmsCode} keyboardType="number-pad" maxLength={6} placeholder="Six-digit SMS code" />
-          <AdminAuthPrimaryButton label="Verify SMS code" onPress={verifySms} loading={smsBusy} />
-        </>}
-      </View>
-      {!!(notice||error) && <Text accessibilityRole="alert" style={[s.message,s.error]}>{notice||error}</Text>}
-      <AdminAuthPrimaryButton label={`Sign in to ${LABELS[mode] || 'HOA'} portal`} onPress={login} loading={busy}/>
-      <View style={s.dividerRow}>
-        <View style={s.dividerLine}/><Text style={s.dividerLabel}>or</Text><View style={s.dividerLine}/>
-      </View>
-      <GoogleSignInButton disabled={busy} onError={setNotice}/>
-      <AuthLinkGroup>
-        <AuthTextAction action="HOA create account" label="Create an account" onPress={() => {authTrace('HOA create account','navigation called');navigation.navigate('HOASignup');}} />
-        <AuthTextAction action="HOA switch portal" label="Choose a different portal" onPress={switchPortal} />
-      </AuthLinkGroup>
-      <AuthInfoNote>{mode === 'guard'
-        ? 'Sign in with the Google account associated with your invitation, if applicable. Gate access is enabled only after staff authorization is verified.'
-        : 'Signing in, including with Google, does not automatically grant HOA access. Your address must be approved before resident services are available.'}</AuthInfoNote>
-      </View>
-    </ScrollView>
-  </KeyboardAvoidingView></SafeAreaView>;
+    </AuthFormLayout>
+  );
 }
 
 export function HOASignupScreen({ navigation }) {
   const mode = usePortalMode(s => s.mode);
   const switchPortal = usePortalMode(s => s.switchPortal);
+  const { spacing } = useV2Theme();
   const { signUp, error, clearError } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [notice, setNotice] = useState('');
-  const {run:submit, loading:busy} = useAsyncAction(async () => {
+  const [created, setCreated] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleError, setGoogleError] = useState('');
+  const passwordInput = useRef(null);
+  const confirmInput = useRef(null);
+  const isGuard = mode === 'guard';
+
+  const { run: submit, loading: creating } = useAsyncAction(async () => {
     authTrace('HOA Sign up', 'onPress fired', mode);
-    clearError();setNotice('');
+    clearError();
+    setNotice('');
+    setGoogleError('');
+    setCreated(false);
     if (!EMAIL.test(email.trim())) { setNotice('Enter a valid email address.'); return; }
-    if (password.length < 12) { setNotice('Password must contain at least 12 characters.'); return; }
+    if (password.length < PASSWORD_MIN_LENGTH) { setNotice('Password must contain at least 12 characters.'); return; }
     if (password !== confirm) { setNotice('Passwords do not match.'); return; }
     try {
       const ok = await authWithDeadline('HOA Sign up', () => signUp(email, password));
-      if (ok) setNotice('Account created. Check your email for a confirmation link if required, then sign in to complete your HOA verification.');
+      if (ok) setCreated(true);
     } finally { authTrace('HOA Sign up', 'state reset'); }
-  }, error => setNotice(error?.message || 'Account creation failed. Try again.'));
-  return <SafeAreaView style={s.page}><AdminAuthHeader subtitle={COMMUNITY_NAME}/><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
-      <View style={s.authCard}>
-      <Header mode={mode} action="Create account" />
-      {mode === 'guard' && <Text style={s.message}>Use the email address listed on your HOA staff invitation.</Text>}
-      <Text style={s.label}>Email address</Text>
-      <TextInput placeholderTextColor={getAdminAuthColors().textSecondary} style={s.input} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoCorrect={false} autoComplete="email" placeholder="you@example.com" />
-      <Text style={s.label}>Password</Text>
-      <TextInput placeholderTextColor={getAdminAuthColors().textSecondary} style={s.input} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="new-password" placeholder="At least 12 characters" />
-      <Text style={s.label}>Confirm password</Text>
-      <TextInput placeholderTextColor={getAdminAuthColors().textSecondary} style={s.input} value={confirm} onChangeText={setConfirm} secureTextEntry autoCapitalize="none" placeholder="Repeat password" />
-      {!!(notice||error) && <Text accessibilityRole="alert" style={[s.message, error && s.error]}>{error||notice}</Text>}
-      <AdminAuthPrimaryButton label="Create account" onPress={submit} loading={busy}/>
-      <View style={s.dividerRow}>
-        <View style={s.dividerLine}/><Text style={s.dividerLabel}>or</Text><View style={s.dividerLine}/>
+  }, problem => setNotice(problem?.message || 'Account creation failed. Try again.'));
+
+  const busy = creating || googleBusy;
+  const message = notice || (googleBusy || googleError ? '' : error);
+  return (
+    <AuthFormLayout title={isGuard ? 'Create a guard account' : 'Create a resident account'} subtitle={COMMUNITY_NAME}
+      description={isGuard ? 'Use the email address on your HOA staff invitation.' : 'Create an account to start your address verification.'}
+      footer={<AccountLinks creating navigation={navigation} onSwitchPortal={switchPortal} disabled={busy} />}>
+      <View style={{ gap: spacing.md }}>
+        <AuthField label="Email address" placeholder="you@example.com" value={email} onChangeText={setEmail}
+          editable={!busy} keyboardType="email-address" autoComplete="email" returnKeyType="next"
+          onSubmitEditing={() => passwordInput.current?.focus()} />
+        <AuthPasswordField ref={passwordInput} label="Password" placeholder="Create a password" hint="Use at least 12 characters."
+          value={password} onChangeText={setPassword} autoComplete="new-password" editable={!busy}
+          returnKeyType="next" onSubmitEditing={() => confirmInput.current?.focus()} />
+        <AuthPasswordField ref={confirmInput} label="Confirm password" placeholder="Repeat your password"
+          value={confirm} onChangeText={setConfirm} autoComplete="new-password" editable={!busy}
+          returnKeyType="go" onSubmitEditing={() => { if (!busy) submit(); }} />
+        <AuthFeedback message={message || (created ? 'Account created. Check your email for a confirmation link before signing in.' : '')}
+          success={created && !message} />
+        <AdminAuthPrimaryButton label="Create account" onPress={submit} loading={creating} disabled={busy} />
       </View>
-      <GoogleSignInButton disabled={busy} onError={setNotice}/>
-      <AuthLinkGroup>
-        <AuthTextAction action="HOA sign in link" prefix="Already have an account? " label="Sign in" onPress={()=>{authTrace('HOA sign in link','navigation called');navigation.navigate('HOALogin');}} />
-        <AuthTextAction action="HOA switch portal" label="Choose a different portal" onPress={switchPortal} />
-      </AuthLinkGroup>
-      <AuthInfoNote>{mode === 'guard'
-        ? 'Your account email must match your HOA invitation. After signing in, verify your staff invitation before accessing security functions.'
-        : 'After creating an account, submit your subdivision address for verification. Resident services are available once your HOA approves the application.'}</AuthInfoNote>
+      <AuthDivider />
+      <View style={{ gap: spacing.md }}>
+        <GoogleSignInButton disabled={busy} onError={setGoogleError} onBusyChange={pending => {
+          setGoogleBusy(pending);
+          if (pending) {
+            clearError();
+            setNotice('');
+            setGoogleError('');
+          }
+        }} />
+        <AuthFeedback message={googleError} />
       </View>
-    </ScrollView>
-  </KeyboardAvoidingView></SafeAreaView>;
+    </AuthFormLayout>
+  );
 }

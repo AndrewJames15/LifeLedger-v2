@@ -12,7 +12,7 @@ import { useToast } from '../v2/components/Toast';
 import NetInfo from '@react-native-community/netinfo';
 
 export function GoogleSignInButton({
-  label = 'Continue with Google', disabled = false, onError, onSignedIn,
+  label = 'Continue with Google', disabled = false, onError, onSignedIn, onBusyChange,
 }) {
   const signInWithGoogle = useAuth(state => state.signInWithGoogle);
   const toast = useToast();
@@ -20,6 +20,7 @@ export function GoogleSignInButton({
   const { run: handleGooglePress, loading: busy } = useAsyncAction(async () => {
     authTrace('Continue with Google', 'onPress fired');
     try {
+      onBusyChange?.(true);
       const network = await NetInfo.fetch().catch(() => null);
       if (network?.isConnected === false || network?.isInternetReachable === false) {
         showError('Needs an internet connection to sign in with Google.'); return;
@@ -33,6 +34,7 @@ export function GoogleSignInButton({
       // Only the auth subscription may grant a signed-in session. Google alone grants no HOA role.
       if (useAuth.getState().session) { authTrace('Continue with Google', 'navigation called'); onSignedIn?.(); }
     } finally {
+      onBusyChange?.(false);
       authTrace('Continue with Google', 'state reset');
     }
   }, error => showError(error?.message || 'Google sign-in could not finish. Try again.'));

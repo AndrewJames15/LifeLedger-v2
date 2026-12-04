@@ -11,12 +11,13 @@ import { useV2Theme } from '../v2/design/ThemeProvider';
 import { adminRadii, adminSpacing, adminTypography } from '../design/adminDesignTokens';
 
 /** 48dp text action; link groups keep an 8dp gap and a 16dp section margin. */
-export function AuthTextAction({ action, onPress, label, prefix, align = 'center', style }) {
+export function AuthTextAction({ action, onPress, label, prefix, align = 'center', style, disabled = false }) {
   const { colors } = useV2Theme();
   return (
     <AuthPressable
       action={action}
       onPress={onPress}
+      disabled={disabled}
       accessibilityLabel={`${prefix || ''} ${label}`.trim()}
       style={[{
         minHeight: 48,
@@ -24,6 +25,7 @@ export function AuthTextAction({ action, onPress, label, prefix, align = 'center
         paddingHorizontal: adminSpacing.sm,
         justifyContent: 'center',
         alignItems: align === 'right' ? 'flex-end' : align === 'left' ? 'flex-start' : 'center',
+        opacity: disabled ? 0.55 : 1,
       }, style]}
     >
       <Text style={{ ...adminTypography.button, color: colors.brand, textAlign: align === 'right' ? 'right' : align === 'left' ? 'left' : 'center' }}>

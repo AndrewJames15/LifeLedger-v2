@@ -17,7 +17,7 @@ export function getAdminAuthColors() {
 }
 
 /** Only shows light/dark on auth surfaces; the saved device theme still hydrates as before. */
-export function AdminAuthHeader({ subtitle = 'Subdivision management' }) {
+export function AdminAuthHeader({ subtitle = 'Subdivision management', onBack }) {
   const select = useAppearance(s => s.select);
   const { colors, mode, spacing, radii, sizing } = useMobileDesign();
   const dark = mode === 'dark';
@@ -52,7 +52,7 @@ export function AdminAuthHeader({ subtitle = 'Subdivision management' }) {
       paddingHorizontal: spacing.lg, backgroundColor: colors.surface,
       borderBottomWidth: 1, borderBottomColor: colors.border,
     }}>
-      <AppHeader title="LifeLedger HOA" subtitle={subtitle} right={themeSwitch} />
+      <AppHeader title="LifeLedger HOA" subtitle={subtitle} onBack={onBack} right={themeSwitch} />
     </View>
   );
 }

@@ -3,7 +3,7 @@
 import { RADII } from '../theme';
 import { SPACE, TYPE } from '../theme';
 import { liveStyleSheet } from '../theme';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useAsyncAction } from '../v2/hooks/useAsyncAction';
 import { AuthPressable } from '../v2/components/AuthPressable';
 import { authTrace, authWithDeadline } from '../v2/debug/authTapTrace';
@@ -13,9 +13,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../auth';
 import { C, R } from '../theme';
 import { usePortalMode } from '../hoa/portalState';
+import { COMMUNITY_NAME } from '../hoa/community';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { AdminAuthHeader, AdminAuthPrimaryButton, getAdminAuthColors } from '../components/AdminAuthChrome';
 import { AuthTextAction, AuthLinkGroup, AuthInfoNote } from '../components/AuthActionSpacing';
+import { AuthFeedback, AuthField, AuthFormLayout, AuthPasswordField } from '../components/AuthFormLayout';
+import { useV2Theme } from '../v2/design/ThemeProvider';
 import { adminColors, adminRadii, adminSpacing, adminTypography, adminShadows } from '../design/adminDesignTokens';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -153,6 +156,7 @@ export function SignupScreen({ navigation }) {
 
 export function ForgotPasswordScreen({ navigation }) {
   const { resetPassword, error, clearError } = useAuth();
+  const portal = usePortalMode(s => s.mode);
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [requestError, setRequestError] = useState('');
@@ -166,44 +170,44 @@ export function ForgotPasswordScreen({ navigation }) {
     } finally {authTrace('Forgot password request','state reset');}
   }, error => {setRequestError(error?.message || 'Could not send reset link. Try again.');authTrace('Forgot password request','request failed');});
 
+  function backToSignIn() {
+    authTrace('Back to login', 'navigation called');
+    clearError();
+    navigation.goBack();
+  }
+
   return (
-    <SafeAreaView style={s.screen}>
-      <AdminAuthHeader subtitle="Personal finance & business" />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.authContent}>
-          <View style={s.authCard}>
-        <AuthTextAction action="Back to login" align="left" label="← Back to login"
-          style={s.backLink} onPress={() => {authTrace('Back to login','navigation called');navigation.goBack();}} />
-        <Text style={s.h1}>Reset your password</Text>
-        {sent ? (
-          <Text style={s.sub}>If an account is associated with {email}, password reset instructions will be sent. Please check your inbox and spam folder.</Text>
-        ) : (
-          <>
-            <Text style={s.sub}>Enter the email address associated with your account. We'll send instructions to reset your password.</Text>
-            <Text style={s.label}>Email</Text>
-            <TextInput
-              style={s.input} value={email} onChangeText={setEmail}
-              autoCapitalize="none" keyboardType="email-address" placeholder="you@example.com" placeholderTextColor={getAdminAuthColors().textSecondary}
-            />
-            {(error || requestError) ? <Text style={[s.msg, { color: C.danger }]}>{error || requestError}</Text> : null}
-            <View style={s.primaryAction}>
-              <AdminAuthPrimaryButton label="Send reset link" onPress={submit} loading={busy} />
-            </View>
-          </>
-        )}
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    <AuthFormLayout title={sent ? 'Check your email' : 'Reset your password'}
+      subtitle={portal === 'personal' ? 'Personal finance & business' : COMMUNITY_NAME}
+      description={sent ? undefined : 'Enter the email address you use to sign in.'}
+      onBack={sent ? undefined : backToSignIn}>
+      {sent ? (
+        <>
+          <AuthFeedback success message={`If an account is associated with ${email.trim()}, you'll receive a reset link. Check your inbox and spam folder.`} />
+          <AdminAuthPrimaryButton label="Back to sign in" onPress={backToSignIn} />
+        </>
+      ) : (
+        <>
+          <AuthField label="Email address" value={email} onChangeText={setEmail} placeholder="you@example.com"
+            editable={!busy} keyboardType="email-address" autoComplete="email"
+            returnKeyType="send" onSubmitEditing={() => { if (!busy) submit(); }} />
+          <AuthFeedback message={requestError || error} />
+          <AdminAuthPrimaryButton label="Send reset link" onPress={submit} loading={busy} />
+        </>
+      )}
+    </AuthFormLayout>
   );
 }
 
 /** Shown standalone (outside the Login/Signup stack) once the reset-password email link reopens the app. */
 export function NewPasswordScreen() {
+  const { spacing } = useV2Theme();
   const { updatePassword, error, clearError } = useAuth();
+  const portal = usePortalMode(s => s.mode);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [notice, setNotice] = useState('');
+  const confirmInput = useRef(null);
   const {run:submit, loading:busy} = useAsyncAction(async () => {
     authTrace('Update password','onPress fired');
     clearError();setNotice('');
@@ -214,25 +218,19 @@ export function NewPasswordScreen() {
   }, error => setNotice(error?.message || 'Unable to update password. Try again.'));
 
   return (
-    <SafeAreaView style={s.screen}>
-      <AdminAuthHeader subtitle="Personal finance & business" />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.authContent}>
-          <View style={s.authCard}>
-        <Text style={s.h1}>Set a new password</Text>
-        <Text style={s.sub}>Choose a new password of at least 12 characters to keep your account secure.</Text>
-        <Text style={s.label}>New password</Text>
-        <PasswordField value={password} onChangeText={setPassword} />
-        <Text style={s.label}>Confirm new password</Text>
-        <PasswordField value={confirm} onChangeText={setConfirm} />
-        {(error || notice) ? <Text style={[s.msg, error && { color: C.danger }]}>{error || notice}</Text> : null}
-        <View style={s.primaryAction}>
-          <AdminAuthPrimaryButton label="Update password" onPress={submit} loading={busy} />
-        </View>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    <AuthFormLayout title="Set a new password"
+      subtitle={portal === 'personal' ? 'Personal finance & business' : COMMUNITY_NAME}>
+      <View style={{ gap: spacing.md }}>
+        <AuthPasswordField label="New password" placeholder="Enter a new password" hint="Use at least 12 characters."
+          value={password} onChangeText={setPassword} editable={!busy} autoComplete="new-password"
+          returnKeyType="next" onSubmitEditing={() => confirmInput.current?.focus()} />
+        <AuthPasswordField ref={confirmInput} label="Confirm new password" placeholder="Repeat your new password"
+          value={confirm} onChangeText={setConfirm} editable={!busy} autoComplete="new-password"
+          returnKeyType="go" onSubmitEditing={() => { if (!busy) submit(); }} />
+        <AuthFeedback message={notice || error} />
+        <AdminAuthPrimaryButton label="Update password" onPress={submit} loading={busy} />
+      </View>
+    </AuthFormLayout>
   );
 }
 
@@ -255,7 +253,6 @@ const s = liveStyleSheet(() => {
     forgotLink:{marginTop:adminSpacing.sm},
     primaryAction:{marginTop:adminSpacing.lg},
     portalLink:{marginTop:adminSpacing.sm},
-    backLink:{marginBottom:adminSpacing.lg},
     msg:{...adminTypography.caption,color:a.brand,marginTop:adminSpacing.md},
     switch:{...adminTypography.caption,color:a.textSecondary},
     dividerRow:{flexDirection:'row',alignItems:'center',marginTop:adminSpacing.lg,marginBottom:adminSpacing.md},
