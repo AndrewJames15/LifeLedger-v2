@@ -5,10 +5,11 @@ import { liveStyleSheet } from './theme';
 import React, { useState } from 'react';
 import {
   View, Text, ScrollView, Pressable, Modal, TextInput, StyleSheet,
-  KeyboardAvoidingView, Platform, Switch, useWindowDimensions, ActivityIndicator,
+  KeyboardAvoidingView, Platform, Switch, ActivityIndicator,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ReliablePressable } from './components/ReliableActionButton';
+import { AppHeader } from './components/AppHeader';
+import { Screen as MobileScreen } from './v2/components/Screen';
 import { Ionicons } from '@expo/vector-icons';
 import { C, R, LAYOUT, ELEVATION } from './theme';
 
@@ -21,20 +22,12 @@ const LIFT = Platform.select({
   default: {},
 });
 
-export const Screen = ({ title, subtitle, children, scrollRef, maxWidth = LAYOUT.contentMaxWidth }) => {
-  const screenInsets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const gutter = width < 480 ? LAYOUT.mobileGutter : width < 900 ? LAYOUT.tabletGutter : LAYOUT.desktopGutter;
-  return (
-  <SafeAreaView style={s.screen} edges={['top']}>
-    <ScrollView ref={scrollRef} contentContainerStyle={{ width:'100%', maxWidth, alignSelf:'center', paddingHorizontal:gutter, paddingTop: SPACE.lg, paddingBottom: (SPACE['3xl'] + screenInsets.bottom + SPACE.xl) }} keyboardShouldPersistTaps="handled">
-      {title ? <Text style={s.h1}>{title}</Text> : null}
-      {subtitle ? <Text style={s.sub}>{subtitle}</Text> : null}
-      {children}
-    </ScrollView>
-  </SafeAreaView>
-  );
-};
+export const Screen = ({ title, subtitle, onBack, children, scrollRef, maxWidth = LAYOUT.contentMaxWidth }) => (
+  <MobileScreen maxWidth={maxWidth} scrollRef={scrollRef} contentStyle={{ gap: 0 }}
+    header={title ? <AppHeader title={title} subtitle={subtitle} onBack={onBack} /> : null}>
+    {children}
+  </MobileScreen>
+);
 
 export const SectionTitle = ({ children, action, onAction }) => (
   <View style={s.secRow}>
@@ -224,9 +217,6 @@ export const FormSheet = ({ visible, title, fields, submitLabel = 'Save', onSubm
 };
 
 const s = liveStyleSheet(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.bg },
-  h1: { fontSize: TYPE.xl, lineHeight: 32, fontWeight: '700', color: C.ink, marginTop: SPACE.xs },
-  sub: { fontSize: TYPE.sm, lineHeight: 20, color: C.muted, marginTop: SPACE.xs, marginBottom: SPACE.md },
   secRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: SPACE.sm, marginTop: SPACE.xl, marginBottom: SPACE.sm },
   secTap: { minHeight: 44, justifyContent: 'center', paddingHorizontal: SPACE.sm },
   pressed: { opacity: 0.78 },

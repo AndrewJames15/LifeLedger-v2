@@ -1,11 +1,13 @@
 /** LifeLedger HOA Admin-aligned mobile auth chrome — UI only. */
 import React from 'react';
-import { Alert, Pressable, Text, View, useColorScheme } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
-import { useAppearance, resolveAppearance } from '../appearance';
+import { useAppearance } from '../appearance';
 import { currentPalette } from '../theme';
-import { adminColors, adminSizing, adminSpacing, adminRadii, adminTypography } from '../design/adminDesignTokens';
+import { adminColors } from '../design/adminDesignTokens';
+import { useMobileDesign } from '../v2/design/ThemeProvider';
+import { AppHeader } from './AppHeader';
 import { Button as SharedButton } from '../v2/components/Button';
 import { authTrace } from '../v2/debug/authTapTrace';
 
@@ -16,41 +18,43 @@ export function getAdminAuthColors() {
 
 /** Only shows light/dark on auth surfaces; the saved device theme still hydrates as before. */
 export function AdminAuthHeader({ subtitle = 'Subdivision management' }) {
-  const choice = useAppearance(s => s.choice);
   const select = useAppearance(s => s.select);
-  const system = useColorScheme();
-  const dark = resolveAppearance(choice, system) === 'dark';
-  const colors = dark ? adminColors.dark : adminColors.light;
+  const { colors, mode, spacing, radii, sizing } = useMobileDesign();
+  const dark = mode === 'dark';
   const toggle = () => {
     select(dark ? 'light' : 'dark').catch(e =>
       Alert.alert('Could not change theme', e?.message || 'Try again.'));
   };
-  return <View style={{height:adminSizing.headerHeight, backgroundColor:colors.forest,
-    paddingHorizontal:adminSpacing.lg, flexDirection:'row', alignItems:'center', justifyContent:'space-between'}}>
-    <View style={{flexDirection:'row',alignItems:'center',gap:adminSpacing.md, flex:1,minWidth:0}}>
-      <View style={{width:40,height:40,backgroundColor:'#247D57',borderRadius:adminRadii.md,
-        justifyContent:'center',alignItems:'center'}}>
-        <Text style={{color:'#FFFFFF',fontWeight:'800',fontSize:16}}>LL</Text>
-      </View>
-      <View style={{flexShrink:1}}>
-        <Text numberOfLines={1} style={{color:'#FFFFFF',fontSize:16,fontWeight:'700'}}>LifeLedger HOA</Text>
-        <Text numberOfLines={1} style={{color:'#BDD5C6',fontSize:12}}>{subtitle}</Text>
-      </View>
-    </View>
+  const themeSwitch = (
     <Pressable accessibilityRole="switch" accessibilityLabel="Dark appearance"
-      accessibilityHint="Switch between light and dark appearance"
-      accessibilityState={{checked:dark}} onPress={toggle} hitSlop={4}
-      style={{width:64,height:48,alignItems:'center',justifyContent:'center'}}>
-      <View style={{height:36,width:56,borderRadius:adminRadii.pill,
-        backgroundColor:colors.themeToggle.background,borderWidth:1,borderColor:colors.themeToggle.border,
-        flexDirection:'row',alignItems:'center',justifyContent:'space-around'}}>
-        <Ionicons name="sunny-outline" size={14} color="#F1FFE9" />
-        <Ionicons name="moon-outline" size={14} color="#F1FFE9" />
-        <View pointerEvents="none" style={{position:'absolute',top:4,left:dark?24:4,
-          width:26,height:26,borderRadius:13,backgroundColor:colors.themeToggle.thumb}} />
+      accessibilityState={{checked:dark}} onPress={toggle}
+      style={{
+        minWidth: sizing.themeSwitchWidth, minHeight: sizing.mobileTouchTarget,
+        alignItems: 'center', justifyContent: 'center',
+      }}>
+      <View style={{
+        width: sizing.themeSwitchWidth, height: sizing.themeSwitchHeight,
+        borderRadius: radii.pill, backgroundColor: colors.surfaceAlt,
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around',
+      }}>
+        <Ionicons name="sunny-outline" size={sizing.themeGlyph} color={colors.brand} />
+        <Ionicons name="moon-outline" size={sizing.themeGlyph} color={colors.brand} />
+        <View pointerEvents="none" style={{
+          position: 'absolute', top: spacing.xs, left: dark ? sizing.themeThumbDarkLeft : spacing.xs,
+          width: sizing.themeThumbSize, height: sizing.themeThumbSize, borderRadius: radii.pill,
+          backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
+        }} />
       </View>
     </Pressable>
-  </View>;
+  );
+  return (
+    <View style={{
+      paddingHorizontal: spacing.lg, backgroundColor: colors.surface,
+      borderBottomWidth: 1, borderBottomColor: colors.border,
+    }}>
+      <AppHeader title="LifeLedger HOA" subtitle={subtitle} right={themeSwitch} />
+    </View>
+  );
 }
 
 const googlePaths = Object.freeze([

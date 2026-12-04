@@ -3,9 +3,9 @@
  * Uses the same useAuth signOut path as the HOA account menu.
  */
 import React, { useRef, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { useAuth } from '../auth';
-import { C, SPACE, TYPE } from '../theme';
+import { SPACE } from '../theme';
 import { ReliableActionButton } from './ReliableActionButton';
 
 export function SignOutControl({ label = 'Log out' }) {
@@ -44,8 +44,5 @@ export function SignOutControl({ label = 'Log out' }) {
   };
   return <View style={{marginTop:SPACE.xl,marginBottom:SPACE.xl}}>
     <ReliableActionButton label={label} variant="danger" disabled={busy} loading={busy} onPress={ask} />
-    <Text style={{color:C.muted,fontSize:TYPE.xs,marginTop:SPACE.sm}}>
-      You can sign in again at any time. Signing out does not delete your saved finance or business records.
-    </Text>
   </View>;
 }

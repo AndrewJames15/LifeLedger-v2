@@ -16,9 +16,9 @@ export function ContactsScreen(){
   const [contacts,setContacts]=useState([]);
   const [state,setState]=useState({loading:true,error:null});
   const subdivisionId=active?.subdivision_id;
-  const load=useCallback(async()=>{
+  const load=useCallback(async({background=false}={})=>{
     if(!allowed||!subdivisionId){setContacts([]);setState({loading:false,error:null});return;}
-    setState({loading:true,error:null});
+    if(!background)setState({loading:true,error:null});
     const {data,error}=await supabase.from('hoa_contacts')
       .select('id,name,category,phone_number,sort_order')
       .eq('subdivision_id',subdivisionId)
@@ -46,15 +46,12 @@ export function ContactsScreen(){
       setState(current=>({...current,error:error?.message||'This phone number could not be opened.'}));
     }
   }
-  if(online===false)return <Screen><Header title="Contacts" subtitle="Important subdivision numbers"/><OnlineOnlyNotice onRetry={refresh}/></Screen>;
-  if(checking)return <Screen><Header title="Contacts" subtitle="Important subdivision numbers"/><Skeleton label="Checking HOA access…"/></Screen>;
-  if(!allowed)return <Screen><Header title="Contacts" subtitle="Important subdivision numbers"/><ErrorState message="An approved resident membership is required to view HOA contacts." onRetry={refresh}/></Screen>;
-  return <Screen>
-    <Header title="Contacts" subtitle="Important subdivision numbers"/>
-    <Card style={{marginBottom:spacing.lg}}>
-      <Text style={[typography.body,{color:colors.text}]}>Call the subdivision’s emergency and service contacts directly from LifeLedger.</Text>
-    </Card>
-    {state.error?<ErrorState message={state.error} onRetry={load}/>:state.loading?<Skeleton label="Loading contacts…"/>:contacts.length?contacts.map(contact=><Card key={contact.id} style={{marginBottom:spacing.md}}>
+  const header=<Header title="Contacts" subtitle="Emergency and service numbers" icon="call-outline"/>;
+  if(online===false)return <Screen header={header} onRefresh={refresh}><OnlineOnlyNotice onRetry={refresh}/></Screen>;
+  if(checking&&!allowed)return <Screen header={header}><Skeleton label="Checking HOA access…"/></Screen>;
+  if(!allowed)return <Screen header={header} onRefresh={refresh}><ErrorState message="An approved resident membership is required to view HOA contacts." onRetry={refresh}/></Screen>;
+  return <Screen header={header} onRefresh={()=>load({background:true})}>
+    {state.error?<ErrorState message={state.error} onRetry={load}/>:state.loading?<Skeleton label="Loading contacts…"/>:contacts.length?contacts.map(contact=><Card key={contact.id}>
       <View style={{flexDirection:'row',alignItems:'center',gap:spacing.md}}>
         <View style={{width:44,height:44,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:colors.surfaceAlt}}>
           <Ionicons name="call-outline" size={21} color={colors.brand}/>

@@ -409,7 +409,7 @@ export function SettingsScreen({ navigation }) {
   const initial = (user?.email || '?')[0]?.toUpperCase();
 
   return (
-    <Screen maxWidth={780} title="Settings" subtitle="Your account, reminders, and what LifeLedger remembers.">
+    <Screen maxWidth={780} title="Settings" subtitle="Account and reminders" onBack={navigation?.goBack}>
       <Group>
         <View style={m.account}>
           <View style={m.avatar}><Text style={m.avatarText}>{initial}</Text></View>
@@ -442,7 +442,7 @@ export function SettingsScreen({ navigation }) {
 
       <SectionTitle>Appearance</SectionTitle>
       <Group><View style={{padding: SPACE.md}}><AppearancePicker/></View></Group>
-      <SectionTitle>Privacy & security</SectionTitle>
+      <SectionTitle>Security</SectionTitle>
       <Group><GroupRow icon="shield-checkmark-outline" title="Account security" subtitle="Change password, recovery and signed-in account" onPress={() => navigation.navigate('AccountSecurity')} /></Group>
       <SectionTitle>Help</SectionTitle>
       <Group>

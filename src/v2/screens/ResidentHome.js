@@ -1,58 +1,169 @@
-import {QuickStartCard} from '../../uiPolish';
-import React,{useEffect,useState} from 'react';
-import {Text,View,Pressable} from 'react-native';
-import {Ionicons} from '@expo/vector-icons';
-import {supabase} from '../../lib/supabase';
-import {useV2Theme} from '../design/ThemeProvider';
-import {useMembership} from '../services/MembershipProvider';
-import {Screen,Header,Card,Badge,SectionHeader,QuickActionTile,Skeleton,EmptyState,ErrorState,OfflineBanner,OnlineOnlyNotice,Button} from '../components';
-const ACTIONS=[['Pay Dues','card-outline','dues'],['Visitor Pass','qr-code-outline','visitor'],['Gate Pass','car-outline','delivery'],['Book Facility','calendar-outline','bookings'],['Service Request','construct-outline','requests'],['Documents','document-text-outline','documents']];
-export function ResidentHome({navigation}){
- const {colors,typography,spacing}=useV2Theme();
- const {active,allowed,online,loading:checking,refresh,error:verifyError,membership}=useMembership();
- const [content,setContent]=useState({loading:true,charges:[],announcements:[],schedules:[],unread:0,address:null,error:null});
- useEffect(()=>{let live=true;if(!allowed){setContent({loading:false,charges:[],announcements:[],schedules:[],unread:0,address:null,error:null});return;}
-  (async()=>{setContent(s=>({...s,loading:true,error:null}));try{
-   const [c,a,g,n,p]=await Promise.all([
-    supabase.from('hoa_charges').select('id,amount,due_date,status').eq('property_id',active.property_id).limit(50),
-    supabase.from('hoa_announcements').select('id,title,body,published_at').eq('subdivision_id',active.subdivision_id).order('published_at',{ascending:false}).limit(3),
-    supabase.from('hoa_collection_schedules').select('id,day_of_week,scheduled_time').eq('subdivision_id',active.subdivision_id).eq('active',true).limit(5),
-    supabase.from('hoa_notification_inbox').select('id,read_at').eq('user_id',active.user_id).eq('subdivision_id',active.subdivision_id).is('read_at',null).limit(100),
-    supabase.from('hoa_properties').select('block,lot').eq('id',active.property_id).maybeSingle(),
-   ]);
-   const failure=[c,a,g,n,p].find(r=>r.error);if(failure)throw failure.error;
-   if(live)setContent({loading:false,charges:c.data||[],announcements:a.data||[],schedules:g.data||[],unread:(n.data||[]).length,address:p.data||null,error:null});
-  }catch(e){if(live)setContent(s=>({...s,loading:false,error:e?.message||'Unable to load HOA updates.'}));}})();return()=>{live=false};
- },[allowed,active?.id,active?.user_id]);
- const open=(section)=>navigation.navigate('HOAService',{section});
- const dues=content.charges.filter(c=>!['paid','verified'].includes(c.status));
- const total=dues.reduce((n,c)=>n+Math.max(0,Number(c.balance??c.amount)||0),0);
- const next=dues.filter(x=>x.due_date).sort((a,b)=>a.due_date.localeCompare(b.due_date))[0];
- return <Screen><Header title="Home" subtitle={active?`Welcome, ${active.full_name||'resident'} · ${content.address?`Block ${content.address.block}, Lot ${content.address.lot}`:'HOA resident'}`:'LifeLedger resident' }
-  right={<Pressable accessibilityRole="button" accessibilityLabel="Notifications" accessibilityState={{disabled:!allowed}} disabled={!allowed}
-    onPress={()=>open('notifications')} style={{width:48,height:48,alignItems:'center',justifyContent:'center'}}>
-    <Ionicons name="notifications-outline" size={24} color={colors.brand}/>
-    {content.unread>0?<View style={{position:'absolute',right:1,top:1,paddingHorizontal:5,minWidth:18,height:18,borderRadius:9,backgroundColor:colors.status.danger.background,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:10,color:colors.status.danger.text}}>{content.unread>99?'99+':content.unread}</Text></View>:null}
-   </Pressable>}/>
-   <OfflineBanner/><QuickStartCard context="v2-resident-home" title="Get started with LifeLedger HOA"
-  steps={['Verify your subdivision address.', 'View your dues and request HOA services.', 'Find important numbers in Contacts or request a tricycle in Shuttle.']}/>
-   {online===false?<OnlineOnlyNotice/>:checking?<Skeleton label="Checking your HOA membership…"/>:!allowed?<Card>
-     <Badge tone={membership?.status==='pending'?'pending':'neutral'} label={membership?.status||'Not verified'}/>
-     <Text style={[typography.sectionTitle,{color:colors.text,marginTop:spacing.md}]}>HOA access requires approval</Text>
-     <Text style={[typography.body,{color:colors.textSecondary,marginVertical:spacing.sm}]}>{verifyError||'Open the HOA tab to verify your address or check approval status.'}</Text>
-     <Button title="Open HOA verification" onPress={()=>navigation.navigate('HOA')}/>
-   </Card>:<>
-    <Card><View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><Text style={[typography.label,{color:colors.textSecondary}]}>Dues</Text><Badge tone={dues.length?'pending':'success'} label={dues.length?'Payment due':'Up to date'}/></View>
-     {content.loading?<Skeleton/>:<><Text style={[typography.display,{color:colors.text,marginVertical:spacing.xs}]}>{'₱'+total.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2})}</Text>
-       <Text style={[typography.caption,{color:colors.textSecondary,marginBottom:spacing.md}]}>{next?.due_date?'Next due '+next.due_date:'No unpaid due date recorded'}</Text>
-       <Button title="Pay now" onPress={()=>open('dues')}/></>}
-    </Card>
-    <SectionHeader title="Quick actions"/>
-    <View style={{flexDirection:'row',flexWrap:'wrap',gap:spacing.md}}>{ACTIONS.map(([title,icon,section])=><QuickActionTile key={section} title={title} icon={icon} onPress={()=>open(section)}/>)}</View>
-    <SectionHeader title="Latest announcements" action="View all" onAction={()=>open('announcements')}/>
-    {content.error?<ErrorState message={content.error} onRetry={refresh}/>:content.announcements.length?content.announcements.map(x=><Card key={x.id} style={{marginBottom:spacing.sm}}><Text style={[typography.body,{fontWeight:'600',color:colors.text}]}>{x.title}</Text><Text numberOfLines={2} style={[typography.caption,{color:colors.textSecondary}]}>{x.body}</Text></Card>):<EmptyState title="No announcements" description="HOA updates will appear here."/>}
-    <SectionHeader title="Garbage collection" action="View schedule" onAction={()=>open('garbage')}/>
-    <Card><Text style={[typography.body,{color:colors.text}]}>{content.schedules.length?content.schedules.map(x=>`${x.day_of_week||'Scheduled'} · ${x.scheduled_time||'Time TBA'}`).join('\n'):'No active collection schedule published.'}</Text></Card>
-   </>}
-  </Screen>;
+import React, { useCallback, useRef, useState } from 'react';
+import { Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { supabase } from '../../lib/supabase';
+import { QuickStartCard } from '../../uiPolish';
+import { useV2Theme } from '../design/ThemeProvider';
+import { useMembership } from '../services/MembershipProvider';
+import {
+  Screen, Header, HeaderAction, Card, Badge, SectionHeader, QuickActionTile,
+  Skeleton, EmptyState, ErrorState, OnlineOnlyNotice, Button,
+} from '../components';
+import { AnnouncementCard, CollectionCard } from '../components/CommunityCards';
+
+const ACTIONS = [
+  ['Pay Dues', 'card-outline', 'dues'], ['Visitor Pass', 'qr-code-outline', 'visitor'],
+  ['Gate Pass', 'car-outline', 'delivery'], ['Book Facility', 'calendar-outline', 'bookings'],
+  ['Service Request', 'construct-outline', 'requests'], ['Documents', 'document-text-outline', 'documents'],
+];
+const EMPTY = { scope: null, data: null, error: null };
+
+async function loadHome(userId, subdivisionId, propertyId) {
+  const [charges, unread, address, subdivision] = await Promise.all([
+    supabase.from('hoa_charges').select('id,amount,due_date,status').eq('property_id', propertyId).limit(50),
+    supabase.from('hoa_notification_inbox').select('id', { head: true, count: 'exact' })
+      .eq('user_id', userId).eq('subdivision_id', subdivisionId).is('read_at', null),
+    supabase.from('hoa_properties').select('block,lot,phase_id').eq('id', propertyId).maybeSingle(),
+    supabase.from('hoa_subdivisions').select('name,timezone').eq('id', subdivisionId).maybeSingle(),
+  ]);
+  const initialFailure = [charges, unread, address, subdivision].find(row => row.error);
+  if (initialFailure) throw initialFailure.error;
+
+  const phaseId = address.data?.phase_id;
+  const announcementQuery = supabase.from('hoa_announcements').select('id,title,body,published_at')
+    .eq('subdivision_id', subdivisionId).eq('status', 'published')
+    .is('archived_at', null).order('published_at', { ascending: false }).limit(1);
+  const [announcement, schedules, events] = await Promise.all([
+    phaseId ? announcementQuery.or(`phase_id.is.null,phase_id.eq.${phaseId}`) : announcementQuery.is('phase_id', null),
+    phaseId && supabase.from('hoa_collection_schedules').select('id,phase_id,day_of_week,scheduled_time')
+      .eq('subdivision_id', subdivisionId).eq('phase_id', phaseId).eq('active', true),
+    phaseId && supabase.from('hoa_collection_alerts').select('id,phase_id,event_type,created_at')
+      .eq('subdivision_id', subdivisionId).eq('phase_id', phaseId)
+      .in('event_type', ['phase_started', 'phase_completed']).order('created_at', { ascending: false }).limit(20),
+  ]);
+  const failure = [announcement, schedules, events].find(row => row?.error);
+  if (failure) throw failure.error;
+  return {
+    charges: charges.data || [], unread: unread.count || 0, address: address.data,
+    subdivision: subdivision.data, announcement: announcement.data?.[0],
+    schedules: schedules?.data || [], events: events?.data || [],
+  };
+}
+
+export function ResidentHome({ navigation }) {
+  const { colors, typography, spacing } = useV2Theme();
+  const { active, allowed, online, loading: checking, refresh, error: verifyError, membership } = useMembership();
+  const { id, subdivision_id: subdivisionId, user_id: userId, property_id: propertyId } = active || {};
+  const scope = id ? `${userId}/${id}/${subdivisionId}/${propertyId}` : null;
+  const [snapshot, setSnapshot] = useState(EMPTY);
+  const currentRequest = useRef(0);
+
+  const load = useCallback(async () => {
+    if (!allowed || !scope) return;
+    const request = ++currentRequest.current;
+    setSnapshot(state => state.scope === scope ? { ...state, error: null } : { ...EMPTY, scope });
+    try {
+      if (!propertyId) throw new Error('No property is linked to your HOA membership.');
+      const data = await loadHome(userId, subdivisionId, propertyId);
+      if (request === currentRequest.current) setSnapshot({ scope, data, error: null });
+    } catch (error) {
+      if (request === currentRequest.current) {
+        setSnapshot(state => ({ ...state, error: error?.message || 'Could not load HOA updates.' }));
+      }
+    }
+  }, [allowed, scope, propertyId, subdivisionId, userId]);
+
+  useFocusEffect(useCallback(() => {
+    load();
+    return () => { currentRequest.current++; };
+  }, [load]));
+
+  const { data, error } = allowed && snapshot.scope === scope ? snapshot : EMPTY;
+  const open = (section, announcementId = null) => {
+    navigation.navigate('HOAService', { section, membershipId: id, announcementId });
+  };
+  const dues = (data?.charges || []).filter(charge => !['paid', 'verified'].includes(charge.status));
+  const total = dues.reduce((sum, charge) => sum + Math.max(0, Number(charge.amount) || 0), 0);
+  const nextDue = dues.filter(charge => charge.due_date).sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
+  const unread = data?.unread || 0;
+  const community = data?.subdivision?.name || 'LifeLedger HOA';
+  const address = data?.address;
+  const timeZone = data?.subdivision?.timezone;
+  const header = (
+    <Header title="Home" subtitle={community}
+      right={<HeaderAction icon="notifications-outline" label="Notifications" showLabel
+        count={unread} disabled={!allowed} onPress={() => open('notifications')} />} />
+  );
+
+  return (
+    <Screen header={header} onRefresh={allowed ? load : refresh}>
+      {online === false ? <OnlineOnlyNotice onRetry={refresh} /> :
+        checking && !allowed ? <Skeleton label="Checking your HOA membership…" /> :
+        !allowed ? (
+          <>
+            <QuickStartCard context="v2-resident-home" title="Get started with LifeLedger HOA"
+              steps={['Verify your subdivision address.', 'View dues and request HOA services.', 'Use Contacts for important numbers or Shuttle for a tricycle.']} />
+            <Card style={{ gap: spacing.md }}>
+              <Badge tone={membership?.status === 'pending' ? 'pending' : 'neutral'} label={membership?.status || 'Not verified'} />
+              <Text style={[typography.sectionTitle, { color: colors.text }]}>HOA access requires approval</Text>
+              <Text style={[typography.body, { color: colors.textSecondary }]}>
+                {verifyError || 'Open the HOA tab to verify your address or see your application status.'}
+              </Text>
+              <Button title="Open HOA verification" onPress={() => navigation.navigate('HOA')} />
+            </Card>
+          </>
+        ) : (
+          <>
+            <View style={{ gap: spacing.xs, paddingVertical: spacing.xs }}>
+              <Text accessibilityRole="header" style={[typography.pageTitle, { color: colors.text }]}>
+                Welcome, {active.full_name || 'resident'}
+              </Text>
+              {address ? (
+                <Text style={[typography.body, { color: colors.textSecondary }]}>Block {address.block}, Lot {address.lot}</Text>
+              ) : null}
+            </View>
+            {error ? <ErrorState message={error} onRetry={load} /> : null}
+            {!data && !error ? <Skeleton label="Loading HOA updates…" /> : null}
+            {data ? (
+              <>
+                <Card style={{ gap: spacing.sm }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm }}>
+                    <Text style={[typography.label, { color: colors.textSecondary }]}>HOA dues</Text>
+                    <Badge tone={dues.length ? 'pending' : 'success'} label={dues.length ? 'Payment due' : 'Up to date'} />
+                  </View>
+                  <Text style={[typography.display, { color: colors.text }]}>
+                    {'₱' + total.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </Text>
+                  <Text style={[typography.body, { color: colors.textSecondary }]}>
+                    {nextDue ? 'Next due ' + nextDue.due_date : 'No unpaid due date recorded'}
+                  </Text>
+                  <Button title="Pay now" onPress={() => open('dues')} />
+                </Card>
+                <View>
+                  <SectionHeader title="Latest announcement" action="View all" onAction={() => open('announcements')} />
+                  {data.announcement ? (
+                    <AnnouncementCard announcement={data.announcement} timeZone={timeZone}
+                      onReadMore={() => open('announcements', data.announcement.id)} />
+                  ) : <EmptyState icon="megaphone-outline" title="No announcements yet" />}
+                </View>
+                <View>
+                  <SectionHeader title="Garbage collection" action="View schedule" onAction={() => open('garbage')} />
+                  <CollectionCard schedules={data.schedules} events={data.events} phaseId={address?.phase_id} timeZone={timeZone} />
+                </View>
+              </>
+            ) : null}
+            <View>
+              <SectionHeader title="Quick actions" />
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
+                {ACTIONS.map(([title, icon, section]) => (
+                  <QuickActionTile key={section} title={title} icon={icon} onPress={() => open(section)} />
+                ))}
+              </View>
+            </View>
+            <QuickStartCard context="v2-resident-home" title="Get started with LifeLedger HOA"
+              steps={['View dues and request HOA services.', 'Use Contacts for important numbers or Shuttle for a tricycle.']} />
+          </>
+        )}
+    </Screen>
+  );
 }

@@ -1,43 +1,75 @@
 import React from 'react';
-import {Text,View} from 'react-native';
-import {Ionicons} from '@expo/vector-icons';
-import {useAuth} from '../../auth';
-import {useV2Theme} from '../design/ThemeProvider';
-import {usePortalMode} from '../../hoa/portalState';
-import {SignOutControl} from '../../components/SignOutControl';
-import {useMembership} from '../services/MembershipProvider';
-import {ThemeToggle} from '../components/ThemeToggle';
-import {Screen,Header,Card,SectionHeader,ListItem,Badge} from '../components';
-function MembershipLine({role}){
- const {colors,typography}=useV2Theme();
- const {membership,allowed,online}=useMembership();
- return <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-  <Text style={[typography.body,{color:colors.text}]}>HOA membership</Text>
-  <Badge label={online===false?'Offline':membership?.status||'Not applied'} tone={allowed?'success':membership?.status==='pending'?'pending':'neutral'}/>
- </View>;
-}
-export function ProfileHub({navigation,mode='personal'}){
- const user=useAuth(s=>s.user);const {colors,typography,spacing}=useV2Theme();
- const switchPortal=usePortalMode(s=>s.switchPortal);
- const route=key=>navigation.navigate(key);
- return <Screen><Header title="Profile" subtitle="Account and preferences"/>
-  <Card><View style={{flexDirection:'row',alignItems:'center',gap:spacing.md}}>
-   <View style={{width:56,height:56,borderRadius:28,alignItems:'center',justifyContent:'center',backgroundColor:colors.surfaceAlt}}><Ionicons name="person" size={24} color={colors.brand}/></View>
-   <View style={{flex:1}}><Text style={[typography.sectionTitle,{color:colors.text}]} numberOfLines={1}>{user?.user_metadata?.full_name||user?.email?.split('@')[0]||'LifeLedger user'}</Text>
-     <Text numberOfLines={1} style={[typography.caption,{color:colors.textSecondary}]}>{user?.email||'No email available'}</Text>
-    </View></View>
-   <View style={{marginTop:spacing.md}}><Badge tone={user?.email_confirmed_at?'success':'pending'} label={user?.email_confirmed_at?'Email verified':'Email not confirmed'}/></View>
-   {mode!=='personal'?<View style={{marginTop:spacing.md}}><MembershipLine role={mode}/></View>:null}
-  </Card>
-  <SectionHeader title="Preferences"/>
-  <Card><ThemeToggle/><ListItem title="Settings" subtitle="Manage your app preferences" icon="settings-outline" onPress={()=>route('Settings')}/>
-    <ListItem title="Account security" subtitle="Change password and recovery" icon="shield-checkmark-outline" onPress={()=>route('AccountSecurity')}/>
-    {mode==='resident'?<ListItem title="HOA account status" icon="home-outline" onPress={()=>navigation.navigate('HOA')}/>:null}
-    <ListItem title="Privacy information" icon="lock-closed-outline" onPress={()=>route('Privacy')}/>
-    <ListItem title="Help & tutorials" icon="help-circle-outline" onPress={()=>route('Help')}/>
-    <ListItem title="About LifeLedger" icon="information-circle-outline" onPress={()=>route('About')}/>
-    <ListItem title="Choose a different portal" icon="swap-horizontal-outline" onPress={()=>switchPortal()}/>
-   </Card>
-  <SignOutControl/>
- </Screen>;
+import { Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '../../auth';
+import { useV2Theme } from '../design/ThemeProvider';
+import { usePortalMode } from '../../hoa/portalState';
+import { SignOutControl } from '../../components/SignOutControl';
+import { ThemeToggle } from '../components/ThemeToggle';
+import { Screen, Header, Card, SectionHeader, ListItem, Badge } from '../components';
+
+const ROLES = { resident: 'Resident', guard: 'Security guard', personal: 'LifeLedger account' };
+
+export function ProfileHub({ navigation, mode = 'personal', membership, allowed, online, onRefresh }) {
+  const user = useAuth(s => s.user);
+  const switchPortal = usePortalMode(s => s.switchPortal);
+  const { colors, typography, spacing, radii } = useV2Theme();
+  const route = key => navigation.navigate(key);
+  const name = [membership?.full_name, user?.user_metadata?.full_name, user?.user_metadata?.name,
+    user?.email?.split('@')[0]].find(value => typeof value === 'string' && value.trim())?.trim();
+  const initials = name?.split(/\s+/).slice(0, 2).map(word => [...word][0]).join('').toUpperCase();
+  const membershipStatus = online === false ? 'Offline' :
+    ({ active: 'HOA approved', pending: 'Approval pending', rejected: 'Application rejected', suspended: 'Access suspended' })[membership?.status] || 'HOA not verified';
+
+  return (
+    <Screen header={<Header title="Profile" icon="person-outline" />} onRefresh={onRefresh}>
+      <Card style={{ gap: spacing.lg }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
+          <View style={{
+            width: 68, height: 68, borderRadius: radii.xl, backgroundColor: colors.surfaceAlt,
+            alignItems: 'center', justifyContent: 'center',
+          }}>
+            {initials ? (
+              <Text accessible={false} maxFontSizeMultiplier={1.3} style={[typography.sectionTitle, { color: colors.brand }]}>{initials}</Text>
+            ) : <Ionicons name="person-outline" size={30} color={colors.brand} />}
+          </View>
+          <View style={{ flex: 1, gap: spacing.xs }}>
+            <Text style={[typography.label, { color: colors.brand }]}>{ROLES[mode]}</Text>
+            <Text accessibilityRole="header" style={[typography.pageTitle, { color: colors.text }]}>{name || 'LifeLedger user'}</Text>
+            {user?.email ? <Text style={[typography.body, { color: colors.textSecondary }]}>{user.email}</Text> : null}
+            {user?.phone ? <Text style={[typography.caption, { color: colors.textSecondary }]}>{user.phone}</Text> : null}
+          </View>
+        </View>
+        <View style={{
+          flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm,
+          borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.md,
+        }}>
+          {mode !== 'personal' ? (
+            <Badge label={membershipStatus} tone={allowed ? 'success' : membership?.status === 'pending' ? 'pending' : 'neutral'} />
+          ) : null}
+          {user?.email ? (
+            <Badge label={user.email_confirmed_at ? 'Email verified' : 'Email unconfirmed'} tone={user.email_confirmed_at ? 'success' : 'pending'} />
+          ) : null}
+        </View>
+      </Card>
+      <View>
+        <SectionHeader title="Preferences" />
+        <Card>
+          <ThemeToggle />
+          <ListItem title="Settings" icon="settings-outline" onPress={() => route('Settings')} />
+          <ListItem title="Account security" icon="shield-checkmark-outline" onPress={() => route('AccountSecurity')} />
+          {mode === 'resident' ? <ListItem title="HOA account status" icon="business-outline" onPress={() => route('HOA')} /> : null}
+        </Card>
+      </View>
+      <View>
+        <SectionHeader title="Support" />
+        <Card>
+          <ListItem title="Help & tutorials" icon="help-circle-outline" onPress={() => route('Help')} />
+          <ListItem title="About LifeLedger" icon="information-circle-outline" onPress={() => route('About')} />
+          <ListItem title="Choose a different portal" icon="swap-horizontal-outline" onPress={() => switchPortal()} />
+        </Card>
+      </View>
+      <SignOutControl />
+    </Screen>
+  );
 }

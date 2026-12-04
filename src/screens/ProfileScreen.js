@@ -11,7 +11,7 @@ export function ProfileScreen({ navigation, mode = 'personal', onSettings, onSec
   const user = useAuth(s=>s.user);
   React.useEffect(() => { console.info('[LifeLedger][Screen] Profile mounted'); }, []);
   const verified=!!user?.email_confirmed_at;
-  return <Screen maxWidth={600} title="My profile" subtitle="Account information and preferences">
+  return <Screen maxWidth={600} title="My profile" subtitle="Account information" onBack={navigation?.goBack}>
     <View style={{alignItems:'center',paddingVertical: SPACE.xl,marginBottom: SPACE.lg,backgroundColor:C.card,borderColor:C.line,borderWidth:1,borderRadius:16}}>
       <View style={{width:64,height:64,borderRadius:32,alignItems:'center',justifyContent:'center',backgroundColor:C.primaryDim,marginBottom: SPACE.sm}}>
         <Ionicons name="person-outline" size={30} color={C.primary}/>

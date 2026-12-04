@@ -1,7 +1,7 @@
 // LifeLedger resident approval status UI patch — 2026-11-10
 // LifeLedger resident guided verification patch — 2026-11-10
 // LifeLedger UI polish (presentation-only), patch 2026-11-09
-import { liveStyleSheet, C, SPACE, TYPE, RADII, LAYOUT } from '../theme';
+import { liveStyleSheet, C, SPACE } from '../theme';
 import { QuickStartCard } from '../uiPolish';
 import { adminColors, adminRadii, adminSizing, adminTypography } from '../design/adminDesignTokens';
 import {
@@ -29,6 +29,10 @@ import { ResidentVerificationForm, validateResidentAddress, validateResidentDeta
 import { usePortalMode } from './portalState';
 import { ResidentApprovalStatusScreen } from './ResidentApprovalStatusScreen';
 import { GuardShuttlePanel } from '../v2/screens/ShuttleScreen';
+import { Screen, useScreenRefresh } from '../v2/components/Screen';
+import { AppHeader } from '../components/AppHeader';
+import { AnnouncementCard, CollectionCard } from '../v2/components/CommunityCards';
+import { ResidentNotifications } from '../v2/screens/ResidentNotifications';
 
 
 // Apply a semantic default to legacy bare Text nodes so HOA forms remain readable in dark mode.
@@ -70,6 +74,7 @@ function report(error,title='HOA request failed'){
 function peso(value){return '₱'+Number(value||0).toFixed(2);}
 function shortDate(value){return value?String(value).slice(0,10):'—';}
 function todayLocal(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+const pushProjectId = Constants.easConfig?.projectId || Constants.expoConfig?.extra?.eas?.projectId;
 // Supabase performs authorization; this helper only propagates RPC errors.
 async function callHoa(name,args){
  const {data,error}=await supabase.rpc(name,args);
@@ -124,6 +129,7 @@ function HOADeliveryResidentPanel({membership}){
   setClasses(c.data||[]);setMaterials(m.data||[]);setPasses(p.data||[]);setInvoices(i.data||[]);
  }
  useEffect(()=>{load().catch(e=>report(e,'Delivery passes unavailable'))},[membership?.id]);
+ useScreenRefresh(()=>load().catch(e=>report(e,'Delivery passes unavailable')));
  async function run(fn){if(working)return;setWorking(true);try{await fn();await load();}catch(e){report(e,'Delivery gate pass');}finally{setWorking(false);}}
  function editLine(i,key,value){setLines(prev=>prev.map((x,j)=>j===i?{...x,[key]:value}:x));}
  const allowed=classes.filter(x=>x.active&&x.allowed),catalog=materials.filter(x=>x.active&&!x.prohibited);
@@ -208,8 +214,7 @@ function HOADeliveryResidentPanel({membership}){
     <Button title="Issue / reissue delivery QR" disabled={working} onPress={()=>qr(pass)}/>:null}
    {invoices.find(i=>i.pass_id===pass.id)?.receipt_no?<Muted>Receipt: {invoices.find(i=>i.pass_id===pass.id).receipt_no}</Muted>:null}
   </View>)}
-  {!passes.length?<HOAEmpty message="No delivery passes submitted for this household." onAction={load}/>:null}
-  <Button title="Refresh delivery passes" disabled={working} onPress={()=>load().catch(e=>report(e))}/>
+  {!passes.length?<HOAEmpty message="No delivery passes submitted for this household."/>:null}
  </Card>;
 }
 
@@ -219,6 +224,7 @@ function HOADeliveryGuardPanel({member,requestPermission,permission}){
  const [manualQuery,setManualQuery]=useState(''),[manualResults,setManualResults]=useState([]);
  async function refresh(){if(!member)return;const rows=await callHoa('hoa_delivery_inside',{p_subdivision:member.subdivision_id});setInside(rows||[]);}
  useEffect(()=>{refresh().catch(e=>report(e,'Delivery gate records'))},[member?.subdivision_id]);
+ useScreenRefresh(()=>refresh().catch(e=>report(e,'Delivery gate records')));
  async function run(fn){if(working)return;setWorking(true);try{await fn();await refresh();}catch(e){report(e,'Delivery gate verification');}finally{setWorking(false);}}
  async function verify(){await run(async()=>{const result=await callHoa('hoa_delivery_lookup',{p_token:token.trim()});
   setInfo(result);setObserved(result.plate);});}
@@ -286,7 +292,6 @@ function HOADeliveryGuardPanel({member,requestPermission,permission}){
    <Button title="Record EXIT after inspection" disabled={working} onPress={()=>leave(t.trip_id)}/>
   </View>)}
   {!inside.length?<Muted>No delivery trucks currently inside.</Muted>:null}
-  <Button title="Refresh delivery gate status" disabled={working} onPress={()=>refresh().catch(e=>report(e))}/>
  </Card>;
 }
 
@@ -323,6 +328,9 @@ function HOAOnlinePayNow({charge,membership,onRefresh}){
   setMethodId(old=>a.data?.some(x=>x.id===old)?old:a.data?.[0]?.id||'');
  }
  useEffect(()=>{if(open)load().catch(e=>setErrorText(e.message));},[open,charge.id]);
+ useScreenRefresh(async()=>{
+  if(open&&!working)await load().catch(e=>setErrorText(e.message));
+ });
  useEffect(()=>{
   let current=true;
   setQrURL(null);
@@ -456,10 +464,13 @@ function HOAOnlinePayNow({charge,membership,onRefresh}){
  </View>;
 }
 
-export function HOAResidentScreen({section='all'}){
+export function HOAResidentScreen({
+ section='all', header=<AppHeader title="HOA services" icon="business-outline"/>, initialMembershipId=null, announcementId,
+}){
  const { online: hoaOnline, retry: retryHOAConnection } = useHOAConnectivity();
- const [loading,setLoading]=useState(true),[signedIn,setSignedIn]=useState(true),[working,setWorking]=useState(false),[members,setMembers]=useState([]),[selectedId,setSelectedId]=useState(null);
- const [properties,setProperties]=useState([]),[property,setProperty]=useState(''),[matchedAddress,setMatchedAddress]=useState(null),[address,setAddress]=useState({subdivision:'',phase:'',block:'',lot:''}),[name,setName]=useState(''),[phone,setPhone]=useState('');
+ const [loading,setLoading]=useState(true),[signedIn,setSignedIn]=useState(true),[working,setWorking]=useState(false),[members,setMembers]=useState([]),[selectedId,setSelectedId]=useState(initialMembershipId);
+ const [propertyRecord,setPropertyRecord]=useState(null),[timeZone,setTimeZone]=useState(null);
+ const [property,setProperty]=useState(''),[matchedAddress,setMatchedAddress]=useState(null),[address,setAddress]=useState({subdivision:'',phase:'',block:'',lot:''}),[name,setName]=useState(''),[phone,setPhone]=useState('');
  const [announcements,setAnnouncements]=useState([]),[alerts,setAlerts]=useState([]),[schedules,setSchedules]=useState([]),[charges,setCharges]=useState([]),[feeTypes,setFeeTypes]=useState([]),[documents,setDocuments]=useState([]);
  const [requests,setRequests]=useState([]),[docType,setDocType]=useState(''),[purpose,setPurpose]=useState(''),[paymentRefs,setPaymentRefs]=useState({});
  const [attachments,setAttachments]=useState([]),[promptText,setPromptText]=useState({});
@@ -479,19 +490,17 @@ export function HOAResidentScreen({section='all'}){
   const d=new Date(Date.now()+5*60*1000);return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
  }),[visitHours,setVisitHours]=useState('4');
  const membership=members.find(m=>m.id===selectedId)||members[0]||null;
- const prop=properties.find(p=>p.id===membership?.property_id);
+ const prop=propertyRecord?.id===membership?.property_id ? propertyRecord : null;
  function clearProtectedResidentData(){
   setIssuedDocuments([]);setMyVehicles([]);setMyStickers([]);
   setElectionNotices([]);setElectionCandidates([]);setPastOfficers([]);
   setElectionEligibility({});setPracticeChoices({});
  }
- async function load(){setLoading(true);try{
+ async function load({background=false}={}){if(!background)setLoading(true);try{
   const user=await authenticatedUser();setSignedIn(true);
-  const [ms,pr]=await Promise.all([
-   supabase.from('hoa_memberships').select('id,subdivision_id,property_id,role,status,full_name').eq('user_id',user.id).eq('role','resident').order('created_at'),
-   supabase.from('hoa_properties').select('id,block,lot,subdivision_id,phase_id').limit(500)]);
-  if(ms.error)throw ms.error;if(pr.error)throw pr.error;
-  setMembers(ms.data||[]);setProperties(pr.data||[]);
+  const ms=await supabase.from('hoa_memberships').select('id,subdivision_id,property_id,role,status,full_name').eq('user_id',user.id).eq('role','resident').order('created_at');
+  if(ms.error)throw ms.error;
+  setMembers(ms.data||[]);
   const cachedToken=await AsyncStorage.getItem(`hoaPush:${user.id}`);
   if(cachedToken){const {data:registered,error:regError}=await supabase.from('hoa_push_tokens').select('id').eq('user_id',user.id).eq('token',cachedToken).limit(1);
    if(regError)throw regError;setPushToken(registered?.length?cachedToken:null);
@@ -502,7 +511,7 @@ export function HOAResidentScreen({section='all'}){
    const ea=await supabase.from('hoa_private_attachments').select('id,display_name,kind,reference_id').eq('kind','residency').eq('reference_id',m.id);
    if(ea.error)throw ea.error;setAttachments(ea.data||[]);return;
   }
-  const [a,c,f,t,r,al,at,sch,vp,issued,vehicles,stickers,electionRows,candidateRows,officerRows]=await Promise.all([
+  const [a,c,f,t,r,al,at,sch,vp,issued,vehicles,stickers,electionRows,candidateRows,officerRows,registeredProperty,subdivision,selectedAnnouncement]=await Promise.all([
    supabase.from('hoa_announcements').select('id,title,body,phase_id,published_at').eq('subdivision_id',m.subdivision_id).order('published_at',{ascending:false}).limit(25),
    supabase.from('hoa_charges').select('id,fee_type_id,amount,due_date,status').eq('property_id',m.property_id).order('due_date',{ascending:true}),
    supabase.from('hoa_fee_types').select('id,name').eq('subdivision_id',m.subdivision_id),
@@ -517,10 +526,18 @@ export function HOAResidentScreen({section='all'}){
    supabase.from('hoa_vehicle_stickers').select('id,vehicle_id,serial,issued_at,expires_at,revoked_at').eq('subdivision_id',m.subdivision_id).order('issued_at',{ascending:false}).limit(100),
    supabase.from('hoa_elections').select('id,title,scheduled_on,description,status').eq('subdivision_id',m.subdivision_id).eq('status','announced').order('scheduled_on',{ascending:false}).limit(25),
    supabase.from('hoa_election_candidates').select('id,election_id,full_name,position,profile,status').eq('subdivision_id',m.subdivision_id).eq('status','qualified').limit(200),
-   supabase.rpc('hoa_public_officer_directory',{p_subdivision:m.subdivision_id})
+   supabase.rpc('hoa_public_officer_directory',{p_subdivision:m.subdivision_id}),
+   supabase.from('hoa_properties').select('id,block,lot,subdivision_id,phase_id').eq('id',m.property_id).maybeSingle(),
+   supabase.from('hoa_subdivisions').select('timezone').eq('id',m.subdivision_id).maybeSingle(),
+   announcementId ? supabase.from('hoa_announcements').select('id,title,body,phase_id,published_at')
+     .eq('subdivision_id',m.subdivision_id).eq('id',announcementId).maybeSingle() : null,
   ]);
-  for(const result of [a,c,f,t,r,al,at,sch,vp,issued,vehicles,stickers,electionRows,candidateRows,officerRows])if(result.error)throw result.error;
-  setAnnouncements(a.data||[]);setCharges(c.data||[]);setFeeTypes(f.data||[]);setDocuments(t.data||[]);
+  for(const result of [a,c,f,t,r,al,at,sch,vp,issued,vehicles,stickers,electionRows,candidateRows,officerRows,registeredProperty,subdivision,selectedAnnouncement])if(result?.error)throw result.error;
+  setPropertyRecord(registeredProperty.data);
+  setTimeZone(subdivision.data?.timezone);
+  const selected=selectedAnnouncement?.data;
+  setAnnouncements(selected?[selected,...(a.data||[]).filter(row=>row.id!==selected.id)]:a.data||[]);
+  setCharges(c.data||[]);setFeeTypes(f.data||[]);setDocuments(t.data||[]);
   setRequests(r.data||[]);setAlerts(al.data||[]);setAttachments(at.data||[]);setSchedules(sch.data||[]);setVisitorPasses(vp.data||[]);setIssuedDocuments(issued.data||[]);setMyVehicles(vehicles.data||[]);setMyStickers(stickers.data||[]);
   setElectionNotices(electionRows.data||[]);setElectionCandidates(candidateRows.data||[]);setPastOfficers(officerRows.data||[]);
   // Only the signed-in resident's own voter status is exposed by this RPC.
@@ -544,8 +561,13 @@ export function HOAResidentScreen({section='all'}){
   const available=(t.data||[]).filter(x=>x.active);
   setDocType(old=>available.some(x=>x.id===old)?old:(available[0]?.id||''));
  }catch(e){if(String(e.message).includes('Sign in'))setSignedIn(false);report(e,'Unable to load resident services');}finally{setLoading(false);}}
- useEffect(()=>{if(hoaOnline === true) load()},[selectedId,hoaOnline]);
- async function run(fn){if(working)return;setWorking(true);try{await fn();await load();}catch(e){report(e);}finally{setWorking(false);}}
+ useEffect(()=>{if(hoaOnline === true) load()},[selectedId,hoaOnline,announcementId]);
+ async function run(fn,{reload=true}={}){
+  if(working)return;
+  setWorking(true);
+  try{await fn();if(reload)await load({background:true});}
+  catch(e){report(e);}finally{setWorking(false);}
+ }
  function updateAddress(field,value){setAddress(prev=>({...prev,[field]:value}));setProperty('');setMatchedAddress(null);}
  async function findAddress(){
   if(working)return;
@@ -604,17 +626,23 @@ export function HOAResidentScreen({section='all'}){
   await callHoa('hoa_book_facility',{p_facility:bookingFacility,p_property:membership.property_id,p_start:start.toISOString(),p_end:end.toISOString(),p_purpose:bookingPurpose.trim()});setBookingPurpose('');Alert.alert('Reservation submitted','HOA staff must review the request before it is confirmed.');
  });}
  async function cancelFacility(row){await run(async()=>{await callHoa('hoa_cancel_facility_booking',{p_booking:row.id});});}
- async function markNoticeRead(row){await run(async()=>{await callHoa('hoa_mark_notification_read',{p_id:row.id});});}
+ async function markNoticeRead(row){await run(async()=>{
+  await callHoa('hoa_mark_notification_read',{p_id:row.id});
+  const readAt=new Date().toISOString();
+  setInbox(rows=>rows.map(notice=>notice.id===row.id?{...notice,read_at:readAt}:notice));
+ },{reload:false});}
  async function toggleNotificationPref(name){await run(async()=>{
   const next={...notificationPreferences,[name]:!notificationPreferences[name]};
   await callHoa('hoa_set_notification_preferences',{p_subdivision:membership.subdivision_id,p_announcements:next.announcement_enabled,p_collection:next.collection_enabled,p_payments:next.payment_enabled});
- });}
+  setNotificationPreferences(next);
+ },{reload:false});}
  async function submitPayment(c){await run(async()=>{
   const ref=(paymentRefs[c.id]||'').trim();if(ref.length<5)throw new Error('Enter a valid bank/cash payment reference.');
   await callHoa('hoa_submit_payment_claim',{p_charge:c.id,p_reference:ref});setPaymentRefs(prev=>({...prev,[c.id]:''}));
   Alert.alert('Payment submitted','Your payment is pending independent verification by HOA staff.');
  });}
  async function enablePush(){await run(async()=>{
+  if(!pushProjectId)throw new Error('Configure the EAS project ID before enabling remote notifications.');
   const user=await authenticatedUser();
   if(Platform.OS==='android')await Notifications.setNotificationChannelAsync('hoa-alerts',{
    name:'HOA announcements & collection',importance:Notifications.AndroidImportance.DEFAULT
@@ -622,20 +650,18 @@ export function HOAResidentScreen({section='all'}){
   let perms=await Notifications.getPermissionsAsync();
   if(!perms.granted)perms=await Notifications.requestPermissionsAsync();
   if(!perms.granted)throw new Error('Notifications permission was not granted. You can still read in-app HOA alerts.');
-  const projectId=Constants.expoConfig?.extra?.eas?.projectId;
-  if(!projectId)throw new Error('Configure the EAS project ID before enabling remote notifications.');
-  const deviceToken=(await Notifications.getExpoPushTokenAsync({projectId})).data;
+  const deviceToken=(await Notifications.getExpoPushTokenAsync({projectId:pushProjectId})).data;
   await callHoa('hoa_register_push_token',{p_token:deviceToken,p_platform:Platform.OS});
   await AsyncStorage.setItem(`hoaPush:${user.id}`,deviceToken);setPushToken(deviceToken);
   Alert.alert('HOA notifications enabled','This device can receive collection, announcement and payment reminders after the server dispatcher is deployed.');
- });}
+ },{reload:false});}
  async function disablePush(){await run(async()=>{
   if(!pushToken)return;
   const user=await authenticatedUser();
   await callHoa('hoa_unregister_push_token',{p_token:pushToken});
   await AsyncStorage.removeItem(`hoaPush:${user.id}`);setPushToken(null);
   Alert.alert('HOA push disabled','This device will no longer receive HOA push alerts from LifeLedger.');
- });}
+ },{reload:false});}
  async function applyVehicle(){await run(async()=>{
   if(!membership||membership.status!=='active')throw new Error('An approved resident membership is required.');
   if(!vehiclePlate.trim()||!vehicleMake.trim()||!vehicleModel.trim()||!vehicleColor.trim())throw new Error('Complete all vehicle details.');
@@ -689,24 +715,28 @@ export function HOAResidentScreen({section='all'}){
  async function shareVisitor(){if(!issuedVisitor?.qr_token)return;
   try{await Share.share({message:`LifeLedger HOA Visitor Pass for ${issuedVisitor.visitor_name}\nValid: ${new Date(issuedVisitor.valid_from).toLocaleString()} – ${new Date(issuedVisitor.valid_until).toLocaleString()}\nShow this one-time visitor QR/code to subdivision security:\n${issuedVisitor.qr_token}`});}
   catch(e){report(e,'Unable to share visitor pass');}}
- if(hoaOnline !== true) return <HOAOnlineOnlyNotice online={hoaOnline} onRetry={retryHOAConnection}/>;
- if(loading)return <View style={styles.page}><ActivityIndicator size="large"/><Muted>Loading HOA records…</Muted></View>;
+ if(hoaOnline !== true) return <Screen header={header} onRefresh={retryHOAConnection}>
+  <HOAOnlineOnlyNotice online={hoaOnline} onRetry={retryHOAConnection}/>
+ </Screen>;
+ if(loading)return <Screen header={header}><ActivityIndicator size="large"/><Muted>Loading HOA records…</Muted></Screen>;
  if(signedIn && membership && membership.status !== 'active') {
   // HOA approval is read from the existing protected membership query on each load.
   // No unapproved resident services are mounted here.
   return <ResidentApprovalStatusScreen
+   header={header}
    membership={membership}
    memberships={members}
    attachments={attachments}
    working={working}
    onUploadEvidence={() => uploadEvidence(membership)}
-   onRefresh={load}
+   onRefresh={()=>load({background:true})}
    onSelectMembership={(id) => { setSelectedId(id); setIssuedVisitor(null); }}
   />;
  }
-
- return <ScrollView style={styles.page} keyboardShouldPersistTaps="handled"
- contentContainerStyle={{paddingBottom:SPACE['2xl'],width:'100%',maxWidth:LAYOUT.contentMaxWidth,alignSelf:'center'}}><Text style={styles.title}>HOA Resident Services</Text>
+ const visibleAnnouncements=announcements.filter(row=>!row.phase_id||row.phase_id===prop?.phase_id);
+ const phaseSchedules=schedules.filter(row=>row.phase_id===prop?.phase_id);
+ const phaseAlerts=alerts.filter(row=>row.phase_id===prop?.phase_id);
+ return <Screen header={header} onRefresh={()=>load({background:true})} refreshDisabled={working} contentStyle={{gap:0}}>
  {(section==='all'||section==='home') && signedIn ? <QuickStartCard context={membership?.status==='active'?'resident-active':'resident-application'}
   title={membership?.status==='active'?'Make the most of HOA services':'Apply for HOA access'}
   steps={membership?.status==='active'
@@ -761,7 +791,7 @@ export function HOAResidentScreen({section='all'}){
      <Button title="Clear practice selections" onPress={()=>setPracticeChoices(old=>Object.fromEntries(Object.entries(old).filter(([key])=>!key.startsWith(`${e.id}:`))))}/>
      <Muted>Official electronic voting is disabled. No ballot submission, vote recording, tallying or winner declaration occurs here.</Muted>
     </View>
-   </View>):<HOAEmpty message="No HOA election announcement is currently published." onAction={load}/>}
+   </View>):<HOAEmpty message="No HOA election announcement is currently published."/>}
   </Card>)}
   {(section==='all' || section==='officers') && (<Card title="Past & current HOA officers">
    <Muted>Records provided and maintained by the HOA administration. Source references are displayed when available; these entries are not independent election certifications.</Muted>
@@ -769,29 +799,28 @@ export function HOAResidentScreen({section='all'}){
     <StrongText>{o.full_name} — {o.position}</StrongText>
     <Text>Term: {shortDate(o.term_start)} to {o.term_end?shortDate(o.term_end):'Present / not recorded'}</Text>
     <Muted>{o.selection_method} · Source: {o.source_reference||'Not provided'}</Muted>
-   </View>):<HOAEmpty message="No past officers have been published by the HOA yet." onAction={load}/>}
+   </View>):<HOAEmpty message="No past officers have been published by the HOA yet."/>}
   </Card>)}
-  {(section==='all' || section==='notifications') && (<Card title={`Notifications · ${inbox.filter(i=>!i.read_at).length} unread`}>
-   <Muted>Messages from HOA announcements, payments, phase collection, documents, service requests and reservations. Changes to preferences apply to future optional alerts.</Muted>
-   {[['announcement_enabled','Announcements'],['collection_enabled','Collection alerts'],['payment_enabled','New charges']].map(([key,label])=><Button key={key} title={`${label}: ${notificationPreferences[key]?'On':'Off'} (tap to change)`} disabled={working} onPress={()=>toggleNotificationPref(key)}/>)}
-   {inbox.length?inbox.map(n=><View key={n.id} style={styles.line}>
-    <Text style={{fontWeight:n.read_at?'400':'800'}}>{n.read_at?'':'● '}{n.title}</Text><Text>{n.body}</Text><Muted>{shortDate(n.created_at)} · {n.category}</Muted>
-    {!n.read_at?<Button title="Mark as read" disabled={working} onPress={()=>markNoticeRead(n)}/>:null}
-   </View>):<HOAEmpty message="No notification history yet." onAction={load}/>}
-  </Card>)}
-  {(section==='all' || section==='notifications') && (<Card title="Phone notifications">
-   <Muted>Receive targeted garbage collection updates, announcements and payment due reminders on this device. Optional: HOA alerts remain visible in the app without push permission.</Muted>
-   <StatusText>{pushToken?'Enabled on this device':'Disabled on this device'}</StatusText>
-   <Button title={pushToken?'Disable push on this device':'Enable HOA push notifications'} disabled={working} onPress={pushToken?disablePush:enablePush}/>
-  </Card>)}
-  {(section==='all' || section==='announcements') && (<Card title="Announcements">
-   {announcements.filter(a=>!a.phase_id||a.phase_id===prop?.phase_id).length?announcements.filter(a=>!a.phase_id||a.phase_id===prop?.phase_id).map(a=><View key={a.id} style={styles.line}><StrongText>{a.title}</StrongText><Text>{a.body}</Text><Muted>{shortDate(a.published_at)}</Muted></View>):<HOAEmpty message="No announcements." onAction={load}/>}
-  </Card>)}
+  {(section==='all' || section==='notifications') && <View style={{gap:SPACE.md,marginBottom:SPACE.lg}}>
+   <ResidentNotifications inbox={inbox} preferences={notificationPreferences} registered={Boolean(pushToken)}
+    projectId={pushProjectId} busy={working} timeZone={timeZone} onMarkRead={markNoticeRead}
+    onPreference={toggleNotificationPref} onTogglePush={pushToken?disablePush:enablePush}/>
+  </View>}
+  {(section==='all' || section==='announcements') && <View style={{gap:SPACE.md,marginBottom:SPACE.lg}}>
+   {announcementId&&!visibleAnnouncements.some(row=>row.id===announcementId)
+    ? <Muted>This announcement is no longer available.</Muted> : null}
+   {visibleAnnouncements.length
+    ? visibleAnnouncements.map(row=><AnnouncementCard key={row.id} announcement={row} timeZone={timeZone}/>)
+    : <HOAEmpty message="No announcements."/>}
+  </View>}
+  {(section==='all' || section==='garbage') && <View style={{marginBottom:SPACE.lg}}>
+   <CollectionCard schedules={phaseSchedules} events={phaseAlerts} phaseId={prop?.phase_id} timeZone={timeZone}/>
+  </View>}
   {(section==='all' || section==='garbage') && (<Card title="Scheduled garbage collection">
-   {schedules.filter(s=>s.phase_id===prop?.phase_id).length?schedules.filter(s=>s.phase_id===prop?.phase_id).map(s=><Text key={s.id} style={styles.line}>{["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][s.day_of_week]} · {s.scheduled_time.slice(0,5)}</Text>):<HOAEmpty message="No collection schedule has been published for your phase." onAction={load}/>}
+   {phaseSchedules.length?phaseSchedules.map(s=><Text key={s.id} style={styles.line}>{["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][s.day_of_week]} · {s.scheduled_time.slice(0,5)}</Text>):<HOAEmpty message="No collection schedule has been published for your phase."/>}
   </Card>)}
   {(section==='all' || section==='garbage') && (<Card title="Garbage collection notifications">
-   {alerts.length?alerts.map(a=><View key={a.id} style={styles.line}><StrongText>{a.title}</StrongText><Text>{a.body}</Text><Muted>{shortDate(a.created_at)}</Muted></View>):<HOAEmpty message="No collection updates for your phase." onAction={load}/>}
+   {phaseAlerts.length?phaseAlerts.map(a=><View key={a.id} style={styles.line}><StrongText>{a.title}</StrongText><Text>{a.body}</Text><Muted>{shortDate(a.created_at)}</Muted></View>):<HOAEmpty message="No collection updates for your phase."/>}
   </Card>)}
   {(section==='all' || section==='dues') && (<Card title="HOA payments & due dates">
    {charges.length?charges.map(c=><View key={c.id} style={styles.line}>
@@ -799,7 +828,7 @@ export function HOAResidentScreen({section='all'}){
     <Text>Due {shortDate(c.due_date)} · {c.status.replace('_',' ')}{c.status==='unpaid'&&c.due_date<todayLocal()?' · OVERDUE':''}</Text>
     {c.status==='unpaid'?<><Input placeholder="Payment reference after paying the HOA" value={paymentRefs[c.id]||''} onChangeText={v=>setPaymentRefs(prev=>({...prev,[c.id]:v}))}/><Button title="Submit payment for staff verification" disabled={working} onPress={()=>submitPayment(c)}/></>:null}
     {(c.status==='unpaid'||c.status==='pending_verification')&&membership?.status==='active'?<HOAOnlinePayNow charge={c} membership={membership} onRefresh={load}/>:null}
-   </View>):<HOAEmpty message="No dues assigned to this lot." onAction={load}/>}
+   </View>):<HOAEmpty message="No dues assigned to this lot."/>}
    <Button title="Share / Save my HOA account statement" onPress={()=>Share.share({message:[
     `LifeLedger HOA statement — ${membership.full_name||'Resident'} · Block ${prop?.block||'—'} Lot ${prop?.lot||'—'}`,
     ...charges.map(c=>`${feeTypes.find(f=>f.id===c.fee_type_id)?.name||'Fee'}: ${peso(c.amount)} due ${shortDate(c.due_date)} [${c.status}]`),
@@ -815,7 +844,7 @@ export function HOAResidentScreen({section='all'}){
     <StrongText>{r.receipt_number} · {peso(r.amount)}</StrongText>
     <Muted>Verified {shortDate(r.issued_at)}</Muted>
     <Button title="Share receipt reference" onPress={()=>Share.share({message:`HOA payment verification receipt ${r.receipt_number} — ${peso(r.amount)} issued ${shortDate(r.issued_at)}. Confirm with the HOA office for an official printed receipt.`})}/>
-   </View>):<HOAEmpty message="No verified receipts yet." onAction={load}/>}
+   </View>):<HOAEmpty message="No verified receipts yet."/>}
   </Card>)}
   {(section==='all' || section==='requests') && (<Card title="Maintenance requests & complaints">
    <Muted>Report repairs, drainage, streetlights, common-area issues and other HOA concerns. Follow their review status below.</Muted>
@@ -824,7 +853,7 @@ export function HOAResidentScreen({section='all'}){
    <Input placeholder="Exact location (optional)" maxLength={250} value={ticketLocation} onChangeText={setTicketLocation}/>
    <Input placeholder="Describe the issue (10+ characters)" multiline maxLength={3000} value={ticketDetails} onChangeText={setTicketDetails}/>
    <Button title="Submit maintenance / complaint ticket" disabled={working||ticketTitle.trim().length<5||ticketDetails.trim().length<10} onPress={createTicket}/>
-   {!serviceTickets.length?<HOAEmpty message="No maintenance requests submitted yet." onAction={load}/>:null}
+   {!serviceTickets.length?<HOAEmpty message="No maintenance requests submitted yet."/>:null}
    {serviceTickets.map(t=><View key={t.id} style={styles.line}>
     <StrongText>{t.title}</StrongText><StatusText>{t.status.replace('_',' ')}</StatusText>
     <Muted>Priority {t.priority} · {shortDate(t.created_at)}</Muted>
@@ -837,13 +866,13 @@ export function HOAResidentScreen({section='all'}){
   </Card>)}
   {(section==='all' || section==='bookings') && (<Card title="Facility & amenity reservations">
    <Muted>Requests are not confirmed until HOA staff approve them. Bookable facilities and fees are maintained by the administrator.</Muted>
-   {!facilities.length?<HOAEmpty message="No bookable facilities published by your HOA." onAction={load}/>:null}
+   {!facilities.length?<HOAEmpty message="No bookable facilities published by your HOA."/>:null}
    {facilities.map(f=><Choice key={f.id} selected={bookingFacility===f.id} onPress={()=>setBookingFacility(f.id)}>{f.name} · {peso(f.booking_fee)}{f.description?' · '+f.description:''}</Choice>)}
    <Input placeholder="Start: YYYY-MM-DD HH:mm" value={bookingStart} onChangeText={setBookingStart}/>
    <Input placeholder="End: YYYY-MM-DD HH:mm" value={bookingEnd} onChangeText={setBookingEnd}/>
    <Input placeholder="Purpose (5+ characters)" value={bookingPurpose} onChangeText={setBookingPurpose} maxLength={400}/>
    <Button title="Request facility reservation" disabled={working||!bookingFacility||bookingPurpose.trim().length<5} onPress={requestFacility}/>
-   {!bookings.length?<HOAEmpty message="No facility reservations submitted yet." onAction={load}/>:null}
+   {!bookings.length?<HOAEmpty message="No facility reservations submitted yet."/>:null}
    {bookings.map(b=><View key={b.id} style={styles.line}>
     <StrongText>{facilities.find(f=>f.id===b.facility_id)?.name||'Facility'}</StrongText><StatusText>{b.status}</StatusText>
     <Text>{new Date(b.starts_at).toLocaleString()} – {new Date(b.ends_at).toLocaleString()}</Text>
@@ -890,7 +919,7 @@ export function HOAResidentScreen({section='all'}){
       </>:null}
       {v.status==='approved'&&(!v.fee_amount||v.payment_status==='verified')&&!sticker?<StatusText>Approved — await physical sticker issuance at the HOA office.</StatusText>:null}
     </View>;
-   }):<HOAEmpty message="No registered vehicles yet." onAction={load}/>}
+   }):<HOAEmpty message="No registered vehicles yet."/>}
    <Muted>Sticker QR codes are printed and issued by the HOA office; they are not recreated in the resident app. Verify vehicle details at the gate.</Muted>
   </Card>)}
   {(section==='all' || section==='visitor') && (<Card title="Visitor QR passes">
@@ -920,7 +949,7 @@ export function HOAResidentScreen({section='all'}){
     <Muted>{v.purpose}{v.vehicle_plate?` · ${v.vehicle_plate}`:''}</Muted>
     {v.status==='issued'&&new Date(v.valid_until)>new Date()?<Button variant="danger" title="Revoke this visitor QR" disabled={working} onPress={()=>Alert.alert('Revoke pass','This QR will no longer allow a new entry.',[{text:'Cancel',style:'cancel'},{text:'Revoke',style:'destructive',onPress:()=>revokeVisitor(v)}])}/>:null}
    </View>;
-   }):<HOAEmpty message="No passes issued yet." onAction={load}/>}
+   }):<HOAEmpty message="No passes issued yet."/>}
   </Card>)}
   {(section==='all'||section==='delivery') && <HOADeliveryResidentPanel membership={membership}/>}
   {(section==='all' || section==='documents') && (<Card title="Request an HOA document">
@@ -946,15 +975,16 @@ export function HOAResidentScreen({section='all'}){
     {r.status==='ready'?<Muted>Completed PDF prepared — waiting for final staff release.</Muted>:null}
     {['submitted','needs_info'].includes(r.status)?<Button title="Attach supporting file" disabled={working} onPress={()=>uploadDocument(r)}/>:null}
     {r.status==='needs_info'?<><Input placeholder="Updated explanation" multiline value={promptText[r.id]||r.purpose} onChangeText={v=>setPromptText(s=>({...s,[r.id]:v}))}/><Button title="Resubmit for review" disabled={working} onPress={()=>run(async()=>{const text=(promptText[r.id]||r.purpose).trim();await callHoa('hoa_resubmit_document',{p_request:r.id,p_purpose:text});})}/></>:null}
-   </View>):<HOAEmpty message="No previous requests." onAction={load}/>}
+   </View>):<HOAEmpty message="No previous requests."/>}
   </Card>)}
  </>}
  </>}
- <Button title="Refresh HOA services" disabled={working} onPress={load}/>
- </ScrollView>;
+ </Screen>;
 }
 
-export function HOAGuardScreen({section='all'}){
+const GUARD_TITLES={scan:'Scan passes',inside:'Inside the subdivision',passes:'Gate passes',incidents:'Incidents'};
+
+export function HOAGuardScreen({section='all',onAccessRefresh}){
  const [member,setMember]=useState(null),[guardMemberships,setGuardMemberships]=useState([]),[selectedGuardId,setSelectedGuardId]=useState(null);
  const [loading,setLoading]=useState(true),[signedIn,setSignedIn]=useState(false),[working,setWorking]=useState(false);
  const [invite,setInvite]=useState(''),[token,setToken]=useState(''),[vehicle,setVehicle]=useState(null),[scanOpen,setScanOpen]=useState(false);
@@ -964,7 +994,7 @@ export function HOAGuardScreen({section='all'}){
  const [stickerToken,setStickerToken]=useState(''),[stickerPlate,setStickerPlate]=useState(''),[stickerDetails,setStickerDetails]=useState(null),[stickerScanOpen,setStickerScanOpen]=useState(false),[openVehicleVisits,setOpenVehicleVisits]=useState([]);
  const [guardShifts,setGuardShifts]=useState([]),[guardIncidents,setGuardIncidents]=useState([]);
  const [guardIncidentKind,setGuardIncidentKind]=useState('security'),[guardIncidentDetails,setGuardIncidentDetails]=useState(''),[handoverNotes,setHandoverNotes]=useState('');
- async function load(){setLoading(true);try{
+ async function load({background=false}={}){if(!background)setLoading(true);try{
   const user=await authenticatedUser();setSignedIn(true);
   const result=await supabase.from('hoa_memberships').select('id,subdivision_id,status,role').eq('user_id',user.id).eq('role','guard').order('created_at');
   if(result.error)throw result.error;
@@ -995,11 +1025,12 @@ export function HOAGuardScreen({section='all'}){
   }
  }catch(e){setSignedIn(false);report(e,'Unable to verify security access');}finally{setLoading(false);}}
  useEffect(()=>{load()},[selectedGuardId]);
- async function run(fn){if(working)return;setWorking(true);try{await fn();await load();}catch(e){report(e);}finally{setWorking(false);}}
+ async function run(fn){if(working)return;setWorking(true);try{await fn();await load({background:true});}catch(e){report(e);}finally{setWorking(false);}}
  async function claim(){await run(async()=>{
   if(!invite.trim())throw new Error('Enter your one-time invitation code.');
   const data=await callHoa('hoa_claim_staff_invitation',{p_code:invite.trim()});
   setInvite('');Alert.alert('Invitation activated',data.role==='guard'?'Your guard account is now active.':'This invitation grants secretary access. Use the admin website instead of the guard portal.');
+  if(data.role==='guard')await onAccessRefresh?.();
  });}
  async function validate(){await run(async()=>{
   const data=await callHoa('hoa_lookup_truck',{p_token:token.trim()});
@@ -1064,8 +1095,8 @@ export function HOAGuardScreen({section='all'}){
   if(!permission?.granted){const next=await requestPermission();if(!next.granted)return Alert.alert('Camera required','Enable camera permission or enter the visitor token manually.');}
   setVisitorDetails(null);setVisitorScanOpen(true);setScanOpen(false);
  }
- return <ScrollView style={styles.page} keyboardShouldPersistTaps="handled"
- contentContainerStyle={{paddingBottom:SPACE['2xl']}}><Text style={styles.title}>Security Gate Portal</Text>
+ return <Screen header={<AppHeader title={GUARD_TITLES[section]||'Guard account'} subtitle="Security gate" icon="shield-checkmark-outline"/>}
+  onRefresh={async()=>{await load({background:true});await onAccessRefresh?.();}} refreshDisabled={working} contentStyle={{gap:0}}>
  {(section==='all'||section==='home') && signedIn ? <QuickStartCard context={member?'guard-active':'guard-invite'} title="Your security shift checklist"
   steps={member ? ['Start your shift before accepting arrivals.', 'Scan and verify QR codes against the person or vehicle.', 'Record check-in and check-out; finish with a handover.']
    : ['Sign in with the account invited by your HOA.', 'Claim the staff invitation code.', 'Wait for your active guard assignment before opening the gate.']} /> : null}
@@ -1171,6 +1202,5 @@ export function HOAGuardScreen({section='all'}){
   <Button title="Confirm collection COMPLETED for this phase" disabled={working||!visitId||!phaseId} onPress={()=>phaseEvent('phase_completed')}/>
  </Card>)}
  </>}
- <Button title="Refresh gate records" disabled={working} onPress={load}/>
- </ScrollView>;
+ </Screen>;
 }

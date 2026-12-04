@@ -5,15 +5,20 @@ import { getAdminMobileDesign } from '../../design/adminDesignTokens';
 import { setActivePalette } from '../../theme';
 
 const ThemeContext = createContext(null);
-/** One theme source: reuse the existing persisted appearance store, not a second key. */
-export function ThemeProvider({ children }) {
+export function useMobileDesign() {
   const choice = useAppearance(s=>s.choice);
-  const ready = useAppearance(s=>s.ready);
   const scheme = useColorScheme();
   const mode = resolveAppearance(choice, scheme);
+  return useMemo(() => ({ ...getAdminMobileDesign(mode), mode }), [mode]);
+}
+
+/** One theme source: reuse the existing persisted appearance store. */
+export function ThemeProvider({ children }) {
+  const theme = useMobileDesign();
+  const { mode } = theme;
+  const ready = useAppearance(s=>s.ready);
   // Synchronize legacy C/liveStyleSheet colors before the navigation tree renders.
   setActivePalette(mode);
-  const theme = useMemo(() => getAdminMobileDesign(mode), [mode]);
   const value = useMemo(() => ({
     ...theme, mode, ready,
     toggle: () => useAppearance.getState().select(mode === 'dark' ? 'light' : 'dark'),

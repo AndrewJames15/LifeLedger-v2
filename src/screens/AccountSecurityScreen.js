@@ -44,7 +44,7 @@ function SecretField({title,value,onChangeText,autoComplete}) {
   </View>;
 }
 
-export function AccountSecurityScreen() {
+export function AccountSecurityScreen({ navigation } = {}) {
   const {user,signOut,sendPhoneChangeOtp,verifyPhoneChangeOtp,error:authError,clearError}=useAuth();
   const [phone,setPhone]=useState(user?.phone||'');
   const [phoneCode,setPhoneCode]=useState('');
@@ -99,7 +99,7 @@ export function AccountSecurityScreen() {
       else setPhoneProblem(useAuth.getState().error||'Unable to verify this phone number.');
     } finally { setPhoneBusy(false); }
   };
-  return <Screen maxWidth={540} title="Account security" subtitle="Manage access to your LifeLedger account.">
+  return <Screen maxWidth={540} title="Account security" subtitle="Sign-in and recovery" onBack={navigation?.goBack}>
     <View style={{backgroundColor:C.card,borderWidth:1,borderColor:C.line,borderRadius:13,padding: SPACE.lg,marginTop: SPACE.md,marginBottom: SPACE.lg}}>
       <Text style={{color:C.muted,fontSize: TYPE.xs}}>Signed in as</Text>
       <Text selectable style={{fontSize: TYPE.md,fontWeight:'700',color:C.ink,marginTop: SPACE.xs}}>{user?.email||'Unknown account'}</Text>

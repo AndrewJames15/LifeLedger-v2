@@ -1,18 +1,17 @@
 import React from 'react';
-import {Text,View} from 'react-native';
-import {NavigationContainer,DefaultTheme} from '@react-navigation/native';
+import {View} from 'react-native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {useV2Theme} from '../design/ThemeProvider';
 import {withAppearanceRefresh} from '../design/withAppearanceRefresh';
 import {V2TabBar} from './V2TabBar';
 import {useMembership} from '../services/MembershipProvider';
-import {Screen,Header,Button,OnlineOnlyNotice,Skeleton,ErrorState} from '../components';
+import {Screen,Header,OnlineOnlyNotice,Skeleton,ErrorState} from '../components';
 import {PersonalHome} from '../screens/PersonalHome';
 import {ResidentHome} from '../screens/ResidentHome';
-import {HOAModules,HOA_SECTIONS} from '../screens/HOAModules';
+import {HOAModules,HOA_SERVICE_TITLES} from '../screens/HOAModules';
 import {ProfileHub} from '../screens/ProfileHub';
-import {PrivacyScreen,AboutScreen} from '../screens/PrivacyAbout';
+import {AboutScreen} from '../screens/AboutScreen';
 import {HOAResidentScreen,HOAGuardScreen} from '../../hoa/HOAScreens';
 import {SettingsScreen} from '../../screens/MoreScreens';
 import {ContactsScreen} from '../screens/ContactsScreen';
@@ -26,7 +25,7 @@ const Stack=createNativeStackNavigator();
 const DETAIL=[
  ['Settings',SettingsScreen,'Settings'],
  ['AccountSecurity',AccountSecurityScreen,'Account security'],['Help',HelpScreen,'Help & tutorials'],
- ['Privacy',PrivacyScreen,'Privacy'],['About',AboutScreen,'About LifeLedger'],
+ ['About',AboutScreen,'About LifeLedger'],
  ['Profile',ProfileScreen,'My profile'],
 ];
 // React Navigation retains tab/stack screens between tab changes. Each stable
@@ -46,35 +45,38 @@ const ThemedGuardIncidents = withAppearanceRefresh(GuardIncidents);
 const ThemedGuardProfile = withAppearanceRefresh(GuardProfile);
 const ThemedResidentProfile = withAppearanceRefresh(ResidentProfile);
 const ThemedPersonalProfile = withAppearanceRefresh(PersonalProfile);
-const ThemedAccountSecurity = withAppearanceRefresh(AccountSecurityScreen);
-const ThemedPrivacy = withAppearanceRefresh(PrivacyScreen);
-const ThemedAbout = withAppearanceRefresh(AboutScreen);
-const ThemedHelp = withAppearanceRefresh(HelpScreen);
-const ThemedSettings = withAppearanceRefresh(SettingsScreen);
 function GuardWorkTab({section}) {return <HOAGuardScreen section={section}/>;}
 function GuardScan(){return <GuardWorkTab section="scan"/>;}
 function GuardInside(){return <GuardWorkTab section="inside"/>;}
 function GuardPasses(){return <GuardWorkTab section="passes"/>;}
 function GuardIncidents(){return <GuardWorkTab section="incidents"/>;}
-function GuardProfile({navigation}){return <ProfileHub navigation={navigation} mode="guard"/>;}
-function ResidentProfile({navigation}){return <ProfileHub navigation={navigation} mode="resident"/>;}
+function CommunityProfile({navigation,mode}) {
+ const {membership,allowed,online,refresh}=useMembership();
+ return <ProfileHub navigation={navigation} mode={mode} membership={membership}
+   allowed={allowed} online={online} onRefresh={refresh}/>;
+}
+function GuardProfile({navigation}){return <CommunityProfile navigation={navigation} mode="guard"/>;}
+function ResidentProfile({navigation}){return <CommunityProfile navigation={navigation} mode="resident"/>;}
 function PersonalProfile({navigation}){return <ProfileHub navigation={navigation} mode="personal"/>;}
-function ResidentServices({route}){
- const {allowed,online,loading,error,refresh}=useMembership();
+function ResidentServices({route,navigation}){
+ const {allowed,active,online,loading,error,refresh}=useMembership();
  const section=route.params?.section||'all';
- if(online!==true)return <Screen><Header title="HOA service" subtitle="Online only"/><OnlineOnlyNotice onRetry={refresh}/></Screen>;
- if(loading)return <Screen><Skeleton label="Confirming approved residency…"/></Screen>;
- if(!allowed)return <Screen><ErrorState message={error||'Your HOA membership is not active. Open the HOA tab to check its status.'} onRetry={refresh}/></Screen>;
- if(!HOA_SECTIONS.has(section)&&section!=='all')return <Screen><ErrorState message="This HOA service is not available."/></Screen>;
- return <HOAResidentScreen section={section}/>;
+ const title=HOA_SERVICE_TITLES.get(section);
+ const header=<Header title={title||'HOA services'} onBack={navigation.goBack}/>;
+ if(online!==true)return <Screen header={header} onRefresh={refresh}><OnlineOnlyNotice onRetry={refresh}/></Screen>;
+ if(loading && !allowed)return <Screen header={header}><Skeleton label="Confirming approved residency…"/></Screen>;
+ if(!allowed)return <Screen header={header} onRefresh={refresh}><ErrorState message={error||'Your HOA membership is not active. Open the HOA tab to check its status.'} onRetry={refresh}/></Screen>;
+ if(!title&&section!=='all')return <Screen header={header}><ErrorState message="This HOA service is not available."/></Screen>;
+ return <HOAResidentScreen section={section} header={header}
+   initialMembershipId={route.params?.membershipId||active.id} announcementId={route.params?.announcementId}/>;
 }
 function GuardAccessCheck(){
  const {colors}=useV2Theme();
  const {online,loading,allowed,error,refresh}=useMembership();
- if(online!==true)return <Screen><Header title="Guard account"/><OnlineOnlyNotice onRetry={refresh}/><SignOutControl/></Screen>;
- if(loading)return <Screen><Header title="Guard account"/><Skeleton label="Checking staff invitation…"/></Screen>;
+ if(online!==true)return <Screen header={<Header title="Guard account"/>} onRefresh={refresh}><OnlineOnlyNotice onRetry={refresh}/><SignOutControl/></Screen>;
+ if(loading)return <Screen header={<Header title="Guard account"/>}><Skeleton label="Checking staff invitation…"/></Screen>;
  if(!allowed)return <View style={{flex:1}}>
-   <View style={{flex:1}}><HOAGuardScreen section="all"/></View>
+   <View style={{flex:1}}><HOAGuardScreen section="all" onAccessRefresh={refresh}/></View>
    <View style={{paddingHorizontal:16,paddingBottom:12,backgroundColor:colors.background}}><SignOutControl/></View>
   </View>;
  return null;
@@ -97,26 +99,19 @@ export function RoleTabs({mode}){
  return <Tab.Navigator key={mode} initialRouteName="Home" tabBar={props=><V2TabBar {...props}/>} screenOptions={{headerShown:false,lazy:true,tabBarHideOnKeyboard:true,animation:'fade',sceneStyle:{backgroundColor:colors.background}}}>
   <Tab.Screen name="Home" component={mode==='resident'?ThemedResidentHome:ThemedPersonalHome}/>
   {mode==='resident'?<>
-   <Tab.Screen name="Contacts" component={ThemedContacts}/>
-   <Tab.Screen name="Shuttle" component={ThemedShuttle}/>
    <Tab.Screen name="HOA" component={ThemedHOAModules}/>
+   <Tab.Screen name="Shuttle" component={ThemedShuttle}/>
+   <Tab.Screen name="Contacts" component={ThemedContacts}/>
   </>:null}
   <Tab.Screen name="Profile" component={mode==='resident'?ThemedResidentProfile:ThemedPersonalProfile}/>
  </Tab.Navigator>;
 }
 function TabsForRole({mode}) {return <RoleTabs mode={mode}/>;}
 export function SignedInNavigation({mode}){
- const {colors}=useV2Theme();
- return <Stack.Navigator key={mode} screenOptions={{headerTintColor:colors.brand,headerStyle:{backgroundColor:colors.background},headerTitleStyle:{color:colors.text,fontSize:18,fontWeight:'700'},headerShadowVisible:false}}>
-   <Stack.Screen name="Tabs" options={{headerShown:false}}>{()=> <TabsForRole mode={mode}/>}</Stack.Screen>
-   {! (mode==='guard') ?THEMED_DETAIL.map(([name,Comp,title])=><Stack.Screen key={name} name={name} options={{title}} component={Comp}/>):null}
+ return <Stack.Navigator key={mode} screenOptions={{headerShown:false}}>
+   <Stack.Screen name="Tabs">{()=> <TabsForRole mode={mode}/>}</Stack.Screen>
+   {THEMED_DETAIL.filter(([name])=>mode!=='guard'||name!=='Profile').map(([name,Comp,title])=>
+     <Stack.Screen key={name} name={name} options={{title}} component={Comp}/>)}
    {mode==='resident'?<Stack.Screen name="HOAService" component={ThemedResidentServices} options={{title:'HOA Service'}}/>:null}
-   {mode==='guard'?<>
-     <Stack.Screen name="AccountSecurity" component={ThemedAccountSecurity} options={{title:'Account security'}}/>
-     <Stack.Screen name="Privacy" component={ThemedPrivacy} options={{title:'Privacy information'}}/>
-     <Stack.Screen name="About" component={ThemedAbout} options={{title:'About LifeLedger'}}/>
-     <Stack.Screen name="Help" component={ThemedHelp} options={{title:'Help'}}/>
-     <Stack.Screen name="Settings" component={ThemedSettings} options={{title:'Settings'}}/>
-    </>:null}
   </Stack.Navigator>;
 }

@@ -6,7 +6,9 @@
  * or bypass the server-side HOA permission checks.
  */
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Screen } from '../v2/components/Screen';
+import { AppHeader } from '../components/AppHeader';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../auth';
 import { C, RADII, SPACE, TYPE, liveStyleSheet } from '../theme';
@@ -36,9 +38,6 @@ const STATUS_DETAILS = {
 };
 
 const s = liveStyleSheet(() => StyleSheet.create({
-  page: { flex: 1, backgroundColor: C.bg },
-  content: { flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: 480,
-    alignSelf: 'center', paddingHorizontal: SPACE.lg, paddingVertical: SPACE.xl },
   card: { backgroundColor: C.card, borderWidth: 1, borderColor: C.line,
     borderRadius: RADII.lg, padding: SPACE.xl },
   iconPanel: { width: 66, height: 66, borderRadius: RADII.pill,
@@ -84,6 +83,7 @@ function Action({ title, onPress, disabled, primary = false, loading = false, ic
 export function ResidentApprovalStatusScreen({
   membership, memberships = [], attachments = [], working,
   onUploadEvidence, onRefresh, onSelectMembership,
+  header = <AppHeader title="HOA account" icon="business-outline" />,
 }) {
   const signOut = useAuth(state => state.signOut);
   const [busy, setBusy] = useState('');
@@ -115,7 +115,7 @@ export function ResidentApprovalStatusScreen({
     });
   }
 
-  return <ScrollView style={s.page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+  return <Screen header={header} maxWidth={480} onRefresh={() => handle('refresh', onRefresh)} refreshDisabled={disabled}>
     <View style={s.card}>
       <View style={[s.iconPanel, { backgroundColor: tone }]}>
         <Ionicons name={status.icon} size={34} color={tint} />
@@ -153,5 +153,5 @@ export function ResidentApprovalStatusScreen({
           <Text style={s.membershipText}>{m.full_name || 'Resident'} · {m.status}</Text>
         </Pressable>)}
     </View> : null}
-  </ScrollView>;
+  </Screen>;
 }

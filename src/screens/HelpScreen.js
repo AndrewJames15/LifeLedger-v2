@@ -108,12 +108,12 @@ function Item({ icon, title, summary, detail, open, onPress, last }) {
   );
 }
 
-export function HelpScreen() {
+export function HelpScreen({ navigation } = {}) {
   const [open, setOpen] = useState(() => new Set());
   const toggle = (key) => setOpen((prev) => { const next = new Set(prev); next.has(key) ? next.delete(key) : next.add(key); return next; });
 
   return (
-    <Screen title="Help & Tutorial" subtitle="How to use every feature — tap any row to expand it.">
+    <Screen title="Help & tutorials" onBack={navigation?.goBack}>
       {SECTIONS.map((sec) => (
         <View key={sec.category}>
           <SectionTitle>{sec.category}</SectionTitle>

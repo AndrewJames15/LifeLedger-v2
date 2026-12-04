@@ -10,7 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {supabase} from '../../lib/supabase';
 import {useV2Theme} from '../design/ThemeProvider';
 import {useMembership} from '../services/MembershipProvider';
-import {Screen,Header,Card,Button,TextInput,EmptyState,ErrorState,Skeleton,OnlineOnlyNotice,Badge} from '../components';
+import {Screen,Header,Card,Button,TextInput,EmptyState,ErrorState,Skeleton,OnlineOnlyNotice,Badge,useScreenRefresh} from '../components';
 
 const DEFAULT_REGION={latitude:14.5995,longitude:120.9842,latitudeDelta:0.02,longitudeDelta:0.02};
 const ACTIVE_STATUSES=['pending','driver_notified','driver_on_way'];
@@ -142,11 +142,11 @@ export function ResidentShuttleScreen(){
     try{await Linking.openURL(url);}catch(error){setState(current=>({...current,error:error?.message||'The map could not be opened.'}));}
   }
   const activeRequest=useMemo(()=>requests.find(request=>ACTIVE_STATUSES.includes(request.status)),[requests]);
-  if(online===false)return <Screen><Header title="Shuttle" subtitle="Request a tricycle"/><OnlineOnlyNotice onRetry={refresh}/></Screen>;
-  if(checking)return <Screen><Header title="Shuttle" subtitle="Request a tricycle"/><Skeleton label="Checking HOA access…"/></Screen>;
-  if(!allowed)return <Screen><Header title="Shuttle" subtitle="Request a tricycle"/><ErrorState message="An approved resident membership is required to request a tricycle." onRetry={refresh}/></Screen>;
-  return <Screen>
-    <Header title="Shuttle" subtitle="Request a tricycle outside the subdivision"/>
+  const header=<Header title="Shuttle" subtitle="Tricycle pickup" icon="bus-outline"/>;
+  if(online===false)return <Screen header={header} onRefresh={refresh}><OnlineOnlyNotice onRetry={refresh}/></Screen>;
+  if(checking&&!allowed)return <Screen header={header}><Skeleton label="Checking HOA access…"/></Screen>;
+  if(!allowed)return <Screen header={header} onRefresh={refresh}><ErrorState message="An approved resident membership is required to request a tricycle." onRetry={refresh}/></Screen>;
+  return <Screen header={header} onRefresh={loadRequests} refreshDisabled={state.submitting}>
     <Card style={{marginBottom:spacing.lg}}>
       <Text style={[typography.body,{color:colors.text}]}>Your name, address/unit, and contact number are attached automatically. Drag the pin or search for another pickup point before sending.</Text>
       <View style={{marginTop:spacing.md,gap:spacing.sm}}>
@@ -215,6 +215,7 @@ export function GuardShuttlePanel({member}){
     setRequests(data||[]);setState(current=>({...current,loading:false,error:null}));
   },[subdivisionId]);
   useEffect(()=>{load();},[load]);
+  useScreenRefresh(load);
   useEffect(()=>{
     if(!subdivisionId)return undefined;
     const channel=supabase.channel(`guard-shuttle-${subdivisionId}`)

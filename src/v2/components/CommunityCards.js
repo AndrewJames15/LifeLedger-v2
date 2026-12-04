@@ -1,0 +1,90 @@
+import React, { useEffect, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useMobileDesign } from '../design/ThemeProvider';
+import { collectionTimeLabel, collectionTimeZone, getCollectionSummary } from '../services/collectionSchedule';
+import { Badge, Card } from './Primitives';
+
+export function formatCommunityDate(value, timeZone) {
+  const date = value && new Date(value);
+  return date && Number.isFinite(+date)
+    ? new Intl.DateTimeFormat('en-PH', {
+      timeZone: collectionTimeZone(timeZone), month: 'short', day: 'numeric', year: 'numeric',
+    }).format(date)
+    : '';
+}
+
+export function CardAction({ label, onPress, disabled = false, icon = 'arrow-forward' }) {
+  const { colors, spacing, typography, sizing } = useMobileDesign();
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: sizing.mobileTouchTarget, alignSelf: 'flex-start', flexDirection: 'row',
+        alignItems: 'center', gap: spacing.sm, opacity: pressed || disabled ? 0.6 : 1,
+      })}>
+      <Text style={[typography.button, { color: colors.brand }]}>{label}</Text>
+      <Ionicons name={icon} size={17} color={colors.brand} />
+    </Pressable>
+  );
+}
+
+export function AnnouncementCard({ announcement, timeZone, onReadMore }) {
+  const { colors, spacing, typography } = useMobileDesign();
+  const date = formatCommunityDate(announcement.published_at, timeZone);
+  return (
+    <Card style={{ gap: spacing.sm }}>
+      {date ? <Badge label={date} tone="info" /> : null}
+      <Text accessibilityRole="header" style={[typography.sectionTitle, { color: colors.text }]}>{announcement.title}</Text>
+      {announcement.body ? (
+        <Text numberOfLines={onReadMore ? 3 : undefined} style={[typography.body, { color: colors.textSecondary }]}>
+          {announcement.body}
+        </Text>
+      ) : null}
+      {onReadMore ? <CardAction label="Read more" onPress={onReadMore} /> : null}
+    </Card>
+  );
+}
+
+const COLLECTION_TONES = { Upcoming: 'pending', 'In progress': 'info', Completed: 'success' };
+
+export function CollectionCard({ schedules, events, phaseId, timeZone }) {
+  const { colors, spacing, radii, typography } = useMobileDesign();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const interval = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(interval);
+  }, []);
+  const summary = getCollectionSummary({ schedules, events, phaseId, timeZone, now });
+  const { next, status, event } = summary;
+  const eventTime = event && collectionTimeLabel(new Date(event.created_at), summary.timeZone);
+
+  return (
+    <Card style={{ gap: spacing.md }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.md }}>
+        <View style={{
+          width: 40, height: 40, borderRadius: radii.md, backgroundColor: colors.surfaceAlt,
+          alignItems: 'center', justifyContent: 'center',
+        }}>
+          <Ionicons name="trash-outline" size={21} color={colors.brand} />
+        </View>
+        <Text style={[typography.label, { flex: 1, minWidth: 90, color: colors.textSecondary }]}>Next collection</Text>
+        {status ? <Badge label={status} tone={COLLECTION_TONES[status]} /> : null}
+      </View>
+      {next ? (
+        <View style={{ gap: spacing.xs }}>
+          <Text style={[typography.sectionTitle, { color: colors.text }]}>{next.relative}</Text>
+          <Text style={[typography.body, { color: colors.textSecondary }]}>{next.date}</Text>
+        </View>
+      ) : (
+        <Text style={[typography.body, { color: colors.textSecondary }]}>
+          {phaseId ? 'No collection schedule published for your phase.' : 'No collection phase is linked to your address.'}
+        </Text>
+      )}
+      {event ? (
+        <Text style={[typography.caption, { color: colors.textSecondary, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border }]}>
+          {status === 'Completed' ? 'Completed' : 'Started'} today at {eventTime} in your phase
+        </Text>
+      ) : null}
+    </Card>
+  );
+}

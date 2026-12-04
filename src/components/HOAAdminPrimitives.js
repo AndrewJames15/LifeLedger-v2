@@ -191,7 +191,7 @@ export function HOAStat({ label, value }) {
   </View>;
 }
 
-export function HOAEmpty({ message, onAction, actionLabel = 'Refresh HOA services' }) {
+export function HOAEmpty({ message }) {
   const { colors } = useAdminStyle();
   return <View style={{ paddingVertical:adminSpacing.lg, alignItems:'center',
     gap:adminSpacing.sm, borderWidth:1, borderColor:colors.border,
@@ -199,7 +199,6 @@ export function HOAEmpty({ message, onAction, actionLabel = 'Refresh HOA service
     <AdminAlignedIcon name="file" color={colors.textSecondary} size={24}/>
     <Text maxFontSizeMultiplier={1.3} style={{ ...adminTypography.body,
       color:colors.textSecondary, textAlign:'center', paddingHorizontal:adminSpacing.md }}>{message}</Text>
-    {onAction ? <HOAButton title={actionLabel} variant="secondary" onPress={onAction} /> : null}
   </View>;
 }
 

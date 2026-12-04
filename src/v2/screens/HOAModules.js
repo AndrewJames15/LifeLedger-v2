@@ -13,12 +13,13 @@ const GROUPS=[
 export function HOAModules({navigation}){
  const [query,setQuery]=useState('');
  const {colors,spacing,typography,radii}=useV2Theme();
- const {online,loading,allowed,error,refresh,membership}=useMembership();
+ const {online,loading,allowed,error,refresh}=useMembership();
  const groups=useMemo(()=>GROUPS.map(g=>({...g,items:g.items.filter(x=>x[0].toLowerCase().includes(query.toLowerCase()))})).filter(g=>g.items.length),[query]);
- if(online!==true)return <Screen><Header title="HOA" subtitle="Online only"/><OnlineOnlyNotice onRetry={refresh}/></Screen>;
- if(loading)return <Screen><Header title="HOA"/><Skeleton label="Verifying HOA access…"/></Screen>;
- if(!allowed)return error?<Screen><Header title="HOA account"/><ErrorState message={error} onRetry={refresh}/></Screen>:<HOAResidentScreen/>;
- return <Screen><Header title="HOA" subtitle="Online only · Approved residents"/>
+ const header=<Header title="HOA" subtitle="Subdivision services" icon="business-outline"/>;
+ if(online!==true)return <Screen header={header} onRefresh={refresh}><OnlineOnlyNotice onRetry={refresh}/></Screen>;
+ if(loading&&!allowed)return <Screen header={header}><Skeleton label="Verifying HOA access…"/></Screen>;
+ if(!allowed)return error?<Screen header={header} onRefresh={refresh}><ErrorState message={error} onRetry={refresh}/></Screen>:<HOAResidentScreen header={header}/>;
+ return <Screen header={header} onRefresh={refresh}>
   <View style={{borderWidth:1,borderColor:colors.inputBorder,backgroundColor:colors.surface,borderRadius:radii.md,paddingHorizontal:spacing.md,minHeight:48,justifyContent:'center'}}>
    <TextInput accessibilityLabel="Search HOA modules" value={query} onChangeText={setQuery} placeholder="Find an HOA service" placeholderTextColor={colors.textSecondary} style={[typography.body,{color:colors.text}]}/>
   </View>
@@ -28,4 +29,4 @@ export function HOAModules({navigation}){
   </View>)}
  </Screen>;
 }
-export const HOA_SECTIONS=new Set(GROUPS.flatMap(g=>g.items.map(x=>x[2])));
+export const HOA_SERVICE_TITLES=new Map(GROUPS.flatMap(g=>g.items.map(([title,,id])=>[id,title])));
