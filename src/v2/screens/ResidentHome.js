@@ -10,7 +10,6 @@ const ACTIONS=[['Pay Dues','card-outline','dues'],['Visitor Pass','qr-code-outli
 export function ResidentHome({navigation}){
  const {colors,typography,spacing}=useV2Theme();
  const {active,allowed,online,loading:checking,refresh,error:verifyError,membership}=useMembership();
- const {accounts=[]}=useStore();
  const [content,setContent]=useState({loading:true,charges:[],announcements:[],schedules:[],unread:0,address:null,error:null});
  useEffect(()=>{let live=true;if(!allowed){setContent({loading:false,charges:[],announcements:[],schedules:[],unread:0,address:null,error:null});return;}
   (async()=>{setContent(s=>({...s,loading:true,error:null}));try{
@@ -29,7 +28,6 @@ export function ResidentHome({navigation}){
  const dues=content.charges.filter(c=>!['paid','verified'].includes(c.status));
  const total=dues.reduce((n,c)=>n+Math.max(0,Number(c.balance??c.amount)||0),0);
  const next=dues.filter(x=>x.due_date).sort((a,b)=>a.due_date.localeCompare(b.due_date))[0];
- const money=accounts.reduce((s,a)=>s+(Number(a.balance)||0),0);
  return <Screen><Header title="Home" subtitle={active?`Welcome, ${active.full_name||'resident'} · ${content.address?`Block ${content.address.block}, Lot ${content.address.lot}`:'HOA resident'}`:'LifeLedger resident' }
   right={<Pressable accessibilityRole="button" accessibilityLabel="Notifications" accessibilityState={{disabled:!allowed}} disabled={!allowed}
     onPress={()=>open('notifications')} style={{width:48,height:48,alignItems:'center',justifyContent:'center'}}>
@@ -37,7 +35,7 @@ export function ResidentHome({navigation}){
     {content.unread>0?<View style={{position:'absolute',right:1,top:1,paddingHorizontal:5,minWidth:18,height:18,borderRadius:9,backgroundColor:colors.status.danger.background,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:10,color:colors.status.danger.text}}>{content.unread>99?'99+':content.unread}</Text></View>:null}
    </Pressable>}/>
    <OfflineBanner/><QuickStartCard context="v2-resident-home" title="Get started with LifeLedger HOA"
-  steps={['Verify your subdivision address.', 'View your dues and request HOA services.', 'Use your Personal Finance and Business tools offline.']}/>
+  steps={['Verify your subdivision address.', 'View your dues and request HOA services.', 'Find important numbers in Contacts or request a tricycle in Shuttle.']}/>
    {online===false?<OnlineOnlyNotice/>:checking?<Skeleton label="Checking your HOA membership…"/>:!allowed?<Card>
      <Badge tone={membership?.status==='pending'?'pending':'neutral'} label={membership?.status||'Not verified'}/>
      <Text style={[typography.sectionTitle,{color:colors.text,marginTop:spacing.md}]}>HOA access requires approval</Text>

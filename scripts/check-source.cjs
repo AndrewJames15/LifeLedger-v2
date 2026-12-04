@@ -23,12 +23,24 @@ for(const f of ['App.js','LegacyApp.js','index.js']){
 }
 // App.js loads this default export after validating the staging configuration.
 const appEntry=path.join(root,'src','v2','app','FullV2App.js');
-const program=ts.createProgram([appEntry],{allowJs:true,noResolve:true,noLib:true});
+const residentHome=path.join(root,'src','v2','screens','ResidentHome.js');
+const program=ts.createProgram([appEntry,residentHome],{
+ allowJs:true,checkJs:true,jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,noResolve:true,types:[],
+});
 const entrySource=program.getSourceFile(appEntry);
 const checker=program.getTypeChecker();
 const entryModule=entrySource&&checker.getSymbolAtLocation(entrySource);
 if(!entryModule||!checker.getExportsOfModule(entryModule).some(symbol=>symbol.getName()==='default')){
  failures.push('src/v2/app/FullV2App.js: Missing default export required by App.js.');
+}
+// Catch references to bindings removed from Resident Home, even when the JSX parses.
+const residentSource=program.getSourceFile(residentHome);
+if(residentSource){
+ for(const diagnostic of program.getSemanticDiagnostics(residentSource)){
+  if(diagnostic.code===2304||diagnostic.code===2552){
+   failures.push(`${path.relative(root,residentHome)}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText,' ')}`);
+  }
+ }
 }
 if(failures.length){console.error(failures.join('\n'));process.exit(1);}
 console.log(`[LifeLedger v2] ${checked} JS/JSX files: syntax and relative imports PASS.`);
