@@ -33,6 +33,7 @@ import { Screen, useScreenRefresh } from '../v2/components/Screen';
 import { AppHeader } from '../components/AppHeader';
 import { AnnouncementCard, CollectionCard } from '../v2/components/CommunityCards';
 import { ResidentNotifications } from '../v2/screens/ResidentNotifications';
+import { COMMUNITY_NAME, COMMUNITY_REGISTRY_NAME } from './community';
 
 
 // Apply a semantic default to legacy bare Text nodes so HOA forms remain readable in dark mode.
@@ -465,12 +466,12 @@ function HOAOnlinePayNow({charge,membership,onRefresh}){
 }
 
 export function HOAResidentScreen({
- section='all', header=<AppHeader title="HOA services" icon="business-outline"/>, initialMembershipId=null, announcementId,
+ section='all', header=<AppHeader title="HOA services" subtitle={COMMUNITY_NAME} icon="business-outline"/>, announcementId,
 }){
  const { online: hoaOnline, retry: retryHOAConnection } = useHOAConnectivity();
- const [loading,setLoading]=useState(true),[signedIn,setSignedIn]=useState(true),[working,setWorking]=useState(false),[members,setMembers]=useState([]),[selectedId,setSelectedId]=useState(initialMembershipId);
+ const [loading,setLoading]=useState(true),[signedIn,setSignedIn]=useState(true),[working,setWorking]=useState(false),[membership,setMembership]=useState(null);
  const [propertyRecord,setPropertyRecord]=useState(null),[timeZone,setTimeZone]=useState(null);
- const [property,setProperty]=useState(''),[matchedAddress,setMatchedAddress]=useState(null),[address,setAddress]=useState({subdivision:'',phase:'',block:'',lot:''}),[name,setName]=useState(''),[phone,setPhone]=useState('');
+ const [property,setProperty]=useState(''),[matchedAddress,setMatchedAddress]=useState(null),[address,setAddress]=useState({phase:'',block:'',lot:''}),[name,setName]=useState(''),[phone,setPhone]=useState('');
  const [announcements,setAnnouncements]=useState([]),[alerts,setAlerts]=useState([]),[schedules,setSchedules]=useState([]),[charges,setCharges]=useState([]),[feeTypes,setFeeTypes]=useState([]),[documents,setDocuments]=useState([]);
  const [requests,setRequests]=useState([]),[docType,setDocType]=useState(''),[purpose,setPurpose]=useState(''),[paymentRefs,setPaymentRefs]=useState({});
  const [attachments,setAttachments]=useState([]),[promptText,setPromptText]=useState({});
@@ -489,7 +490,6 @@ export function HOAResidentScreen({
  const [visitDate,setVisitDate]=useState(todayLocal()),[visitTime,setVisitTime]=useState(()=>{
   const d=new Date(Date.now()+5*60*1000);return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
  }),[visitHours,setVisitHours]=useState('4');
- const membership=members.find(m=>m.id===selectedId)||members[0]||null;
  const prop=propertyRecord?.id===membership?.property_id ? propertyRecord : null;
  function clearProtectedResidentData(){
   setIssuedDocuments([]);setMyVehicles([]);setMyStickers([]);
@@ -498,14 +498,15 @@ export function HOAResidentScreen({
  }
  async function load({background=false}={}){if(!background)setLoading(true);try{
   const user=await authenticatedUser();setSignedIn(true);
-  const ms=await supabase.from('hoa_memberships').select('id,subdivision_id,property_id,role,status,full_name').eq('user_id',user.id).eq('role','resident').order('created_at');
+  const ms=await supabase.from('hoa_memberships').select('id,subdivision_id,property_id,role,status,full_name')
+   .eq('user_id',user.id).eq('role','resident').maybeSingle();
   if(ms.error)throw ms.error;
-  setMembers(ms.data||[]);
+  const m=ms.data;
+  setMembership(m);
   const cachedToken=await AsyncStorage.getItem(`hoaPush:${user.id}`);
   if(cachedToken){const {data:registered,error:regError}=await supabase.from('hoa_push_tokens').select('id').eq('user_id',user.id).eq('token',cachedToken).limit(1);
    if(regError)throw regError;setPushToken(registered?.length?cachedToken:null);
   } else setPushToken(null);
-  const m=(ms.data||[]).find(x=>x.id===selectedId)||ms.data?.[0];setSelectedId(m?.id||null);
   if(!m){clearProtectedResidentData();return;}
   if(m.status!=='active'){clearProtectedResidentData();
    const ea=await supabase.from('hoa_private_attachments').select('id,display_name,kind,reference_id').eq('kind','residency').eq('reference_id',m.id);
@@ -561,7 +562,7 @@ export function HOAResidentScreen({
   const available=(t.data||[]).filter(x=>x.active);
   setDocType(old=>available.some(x=>x.id===old)?old:(available[0]?.id||''));
  }catch(e){if(String(e.message).includes('Sign in'))setSignedIn(false);report(e,'Unable to load resident services');}finally{setLoading(false);}}
- useEffect(()=>{if(hoaOnline === true) load()},[selectedId,hoaOnline,announcementId]);
+ useEffect(()=>{if(hoaOnline === true) load()},[hoaOnline,announcementId]);
  async function run(fn,{reload=true}={}){
   if(working)return;
   setWorking(true);
@@ -576,16 +577,16 @@ export function HOAResidentScreen({
    const addressProblem=validateResidentAddress(address);
    if(addressProblem)throw new Error(addressProblem);
    const data=await callHoa('hoa_find_property_for_application',{
-    p_subdivision_name:address.subdivision.trim(),p_phase_name:address.phase.trim(),
+    p_subdivision_name:COMMUNITY_REGISTRY_NAME,p_phase_name:address.phase.trim(),
     p_block:address.block.trim(),p_lot:address.lot.trim()
    });
-   if(!data?.property_id)throw new Error(data?.reason==='ambiguous'?'Multiple subdivisions match this address. Ask the HOA to provide a unique subdivision identifier.':'Registered property not found. Confirm your address with the HOA office.');
+   if(!data?.property_id)throw new Error(data?.reason==='ambiguous'?'More than one property matches this address. Confirm your registered phase, block, and lot with the HOA office.':'Registered property not found. Confirm your address with the HOA office.');
    setProperty(data.property_id);
    setMatchedAddress(data);
   }catch(e){report(e,'Unable to verify address');}finally{setWorking(false);}
  }
  async function apply(){await run(async()=>{
-  if(!property||!matchedAddress)throw new Error('Verify your registered subdivision address first.');
+  if(!property||!matchedAddress)throw new Error('Verify your registered address first.');
   const detailsProblem=validateResidentDetails(name,phone);
   if(detailsProblem)throw new Error(detailsProblem);
   await callHoa('hoa_apply_resident',{p_property:property,p_name:name.trim(),p_phone:phone.trim()});Alert.alert('Application submitted','Upload residency evidence, then HOA staff must independently verify your address.');
@@ -725,12 +726,10 @@ export function HOAResidentScreen({
   return <ResidentApprovalStatusScreen
    header={header}
    membership={membership}
-   memberships={members}
    attachments={attachments}
    working={working}
    onUploadEvidence={() => uploadEvidence(membership)}
    onRefresh={()=>load({background:true})}
-   onSelectMembership={(id) => { setSelectedId(id); setIssuedVisitor(null); }}
   />;
  }
  const visibleAnnouncements=announcements.filter(row=>!row.phase_id||row.phase_id===prop?.phase_id);
@@ -741,11 +740,10 @@ export function HOAResidentScreen({
   title={membership?.status==='active'?'Make the most of HOA services':'Apply for HOA access'}
   steps={membership?.status==='active'
    ? ['Review HOA announcements and collection schedules.', 'Check dues and payment instructions before paying.', 'Request documents, passes, or facilities as needed.']
-   : ['Find your exact subdivision, phase, block, and lot.', 'Submit your residency application with accurate details.', 'Upload evidence if requested and wait for HOA approval.']} /> : null}
+   : ['Find your registered phase, block, and lot.', 'Submit your residency application with accurate details.', 'Upload evidence if requested and wait for HOA approval.']} /> : null}
  {!signedIn?<Card title="LifeLedger sign-in required"><Muted>Sign in with a confirmed Supabase/LifeLedger account before applying for an HOA membership.</Muted></Card>:<>
- {members.length>1?<Card title="Select your HOA membership">{members.map(m=><Choice key={m.id} selected={m.id===membership?.id} onPress={()=>{setSelectedId(m.id);setIssuedVisitor(null);}}>{m.full_name||'Resident'} · {m.subdivision_id.slice(0,8)} · {m.status}</Choice>)}</Card>:null}
- {!membership?<Card title="Apply for subdivision access"
-  help="Use the address as recorded in your HOA property registry. Only HOA staff can approve a resident application.">
+ {!membership?<Card title="Verify your residency"
+  help={`Use your registered address in ${COMMUNITY_NAME}. HOA staff review your application.`}>
   <ResidentVerificationForm
     address={address} updateAddress={updateAddress} matchedAddress={matchedAddress}
     working={working} findAddress={findAddress} property={property}
@@ -953,6 +951,10 @@ export function HOAResidentScreen({
   </Card>)}
   {(section==='all'||section==='delivery') && <HOADeliveryResidentPanel membership={membership}/>}
   {(section==='all' || section==='documents') && (<Card title="Request an HOA document">
+   <View style={styles.line}>
+    <Muted>Registered address</Muted>
+    <StrongText>{COMMUNITY_NAME}{prop?` · Block ${prop.block}, Lot ${prop.lot}`:''}</StrongText>
+   </View>
    {documents.filter(d=>d.active).map(d=><Choice key={d.id} selected={docType===d.id} onPress={()=>setDocType(d.id)}>{d.name} · {peso(d.fee)}{d.requirements?`\nRequirements: ${d.requirements}`:''}</Choice>)}
    {documents.find(d=>d.id===docType&&d.active&&d.template_path)?<Button
     title={`View PDF form: ${documents.find(d=>d.id===docType)?.template_filename||'HOA document'}`}
@@ -985,7 +987,8 @@ export function HOAResidentScreen({
 const GUARD_TITLES={scan:'Scan passes',inside:'Inside the subdivision',passes:'Gate passes',incidents:'Incidents'};
 
 export function HOAGuardScreen({section='all',onAccessRefresh}){
- const [member,setMember]=useState(null),[guardMemberships,setGuardMemberships]=useState([]),[selectedGuardId,setSelectedGuardId]=useState(null);
+ const [assignment,setAssignment]=useState(null);
+ const member=assignment?.status==='active'?assignment:null;
  const [loading,setLoading]=useState(true),[signedIn,setSignedIn]=useState(false),[working,setWorking]=useState(false);
  const [invite,setInvite]=useState(''),[token,setToken]=useState(''),[vehicle,setVehicle]=useState(null),[scanOpen,setScanOpen]=useState(false);
  const [permission,requestPermission]=useCameraPermissions();
@@ -996,14 +999,11 @@ export function HOAGuardScreen({section='all',onAccessRefresh}){
  const [guardIncidentKind,setGuardIncidentKind]=useState('security'),[guardIncidentDetails,setGuardIncidentDetails]=useState(''),[handoverNotes,setHandoverNotes]=useState('');
  async function load({background=false}={}){if(!background)setLoading(true);try{
   const user=await authenticatedUser();setSignedIn(true);
-  const result=await supabase.from('hoa_memberships').select('id,subdivision_id,status,role').eq('user_id',user.id).eq('role','guard').order('created_at');
+  const result=await supabase.from('hoa_memberships').select('id,subdivision_id,status,role')
+   .eq('user_id',user.id).eq('role','guard').maybeSingle();
   if(result.error)throw result.error;
-  const all=result.data||[];
-  setGuardMemberships(all);
-  const active=all.filter(g=>g.status==='active');
-  const m=active.find(g=>g.id===selectedGuardId)||active[0]||null;
-  setMember(m);
-  setSelectedGuardId(m?.id||null);
+  setAssignment(result.data);
+  const m=result.data?.status==='active'?result.data:null;
   if(!m){setVisits([]);setTrucks([]);setPhases([]);setOpenVisitors([]);setOpenVehicleVisits([]);setVehicle(null);setVisitorDetails(null);setStickerDetails(null);}
   if(m){const [v,t,p]=await Promise.all([
    supabase.from('hoa_truck_visits').select('id,truck_id,entered_at,exited_at').eq('subdivision_id',m.subdivision_id).is('exited_at',null).order('entered_at',{ascending:false}),
@@ -1024,7 +1024,7 @@ export function HOAGuardScreen({section='all',onAccessRefresh}){
    setGuardShifts(shiftRows.data||[]);setGuardIncidents(incidentRows.data||[]);
   }
  }catch(e){setSignedIn(false);report(e,'Unable to verify security access');}finally{setLoading(false);}}
- useEffect(()=>{load()},[selectedGuardId]);
+ useEffect(()=>{load()},[]);
  async function run(fn){if(working)return;setWorking(true);try{await fn();await load({background:true});}catch(e){report(e);}finally{setWorking(false);}}
  async function claim(){await run(async()=>{
   if(!invite.trim())throw new Error('Enter your one-time invitation code.');
@@ -1066,7 +1066,7 @@ export function HOAGuardScreen({section='all',onAccessRefresh}){
   setScanOpen(false);setVisitorScanOpen(false);setStickerDetails(null);setStickerScanOpen(true);
  }
  async function verifySticker(){await run(async()=>{
-  if(!member)throw new Error('Select a subdivision guard assignment.');
+  if(!member)throw new Error('An active guard assignment is required.');
   const data=await callHoa('hoa_lookup_vehicle',{
    p_subdivision:member.subdivision_id,p_token:stickerToken.trim()||null,p_plate:stickerToken.trim()?null:stickerPlate.trim()
   });
@@ -1095,22 +1095,19 @@ export function HOAGuardScreen({section='all',onAccessRefresh}){
   if(!permission?.granted){const next=await requestPermission();if(!next.granted)return Alert.alert('Camera required','Enable camera permission or enter the visitor token manually.');}
   setVisitorDetails(null);setVisitorScanOpen(true);setScanOpen(false);
  }
- return <Screen header={<AppHeader title={GUARD_TITLES[section]||'Guard account'} subtitle="Security gate" icon="shield-checkmark-outline"/>}
+ return <Screen header={<AppHeader title={GUARD_TITLES[section]||'Guard account'} subtitle={COMMUNITY_NAME} icon="shield-checkmark-outline"/>}
   onRefresh={async()=>{await load({background:true});await onAccessRefresh?.();}} refreshDisabled={working} contentStyle={{gap:0}}>
  {(section==='all'||section==='home') && signedIn ? <QuickStartCard context={member?'guard-active':'guard-invite'} title="Your security shift checklist"
   steps={member ? ['Start your shift before accepting arrivals.', 'Scan and verify QR codes against the person or vehicle.', 'Record check-in and check-out; finish with a handover.']
    : ['Sign in with the account invited by your HOA.', 'Claim the staff invitation code.', 'Wait for your active guard assignment before opening the gate.']} /> : null}
  {loading?<ActivityIndicator/>:!signedIn?<Card title="Sign-in required"><Text>Sign in to LifeLedger first. Only HOA-invited guards may enter the security portal.</Text></Card>:
  !member?<Card title="Activate your security invitation"
-  help="Your HOA administrator provides the invitation code. It must match your confirmed sign-in email.">
-  {guardMemberships.some(g=>g.status==='suspended'||g.status==='rejected')?<StatusText>An earlier guard assignment is inactive. Only its HOA administrator can restore that assignment. A new HOA may issue a separate invitation.</StatusText>:null}
+  help={`Use the invitation issued by ${COMMUNITY_NAME} for your confirmed email.`}>
+  {['suspended','rejected'].includes(assignment?.status)?<StatusText>Your guard assignment is inactive. Contact the HOA administrator about restoring access.</StatusText>:null}
   <Muted>A confirmed email matching the invitation is required.</Muted>
   <Input autoCapitalize="none" autoCorrect={false} placeholder="LLSTAFF-…" value={invite} onChangeText={setInvite}/>
   <Button title="Claim guard invitation" disabled={working} onPress={claim}/>
  </Card>:<>
- {guardMemberships.filter(g=>g.status==='active').length>1?<Card title="Select assigned subdivision">
-  {guardMemberships.filter(g=>g.status==='active').map(g=><Choice key={g.id} selected={g.id===member.id} onPress={()=>{setVehicle(null);setVisitorDetails(null);setStickerDetails(null);setStickerToken('');setSelectedGuardId(g.id);}}>HOA {g.subdivision_id.slice(0,8)} {g.id===member.id?'✓':''}</Choice>)}
- </Card>:null}
  {(section==='all' || section==='incidents' || section==='profile') && (<Card title="Guard duty, incident logs & handover">
   <Muted>Sign in to start duty. Record incidents during an active shift and leave a handover for the incoming guard.</Muted>
   {!guardShifts.some(x=>!x.ended_at)?<Button title="Start security shift" disabled={working} onPress={startDuty}/>:null}

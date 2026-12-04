@@ -17,7 +17,7 @@ export const TUTORIALS = {
   ],
   resident: [
     ['Welcome to your HOA portal', 'home-outline', 'Your HOA services are available here, separate from your personal financial data.', 'Only approved residents can access protected services.', 'Resident portal'],
-    ['Verify your home address', 'location-outline', 'Apply with your subdivision, phase, block and lot. Supply documents when requested.', 'HOA staff will review your residency. You cannot approve your own application.', 'Resident profile → Verification'],
+    ['Verify your home address', 'location-outline', 'Apply with your registered phase, block, and lot. Supply documents when requested.', 'HOA staff will review your residency application.', 'HOA → Verification'],
     ['Read HOA announcements', 'megaphone-outline', 'See updates from your HOA, including maintenance interruptions and phase-specific notices.', 'Check your resident home page and notifications regularly.', 'Home → Announcements'],
     ['Request documents', 'document-text-outline', 'Choose from documents created by your HOA, review requirements and submit a request.', 'Track its status and download the completed PDF once staff release it.', 'Documents → New request'],
     ['Track HOA payments', 'card-outline', 'View maintenance, garbage collection and other charges, with due dates and history.', 'A payment claim is not paid until authorized staff verify the payment.', 'Payments → Charges'],
@@ -26,7 +26,6 @@ export const TUTORIALS = {
   ],
   guard: [
     ['Welcome to security', 'shield-checkmark-outline', 'The security portal is only for guards invited by an HOA administrator.', 'Sign in using your assigned account and claim the invitation code.', 'Security → Staff activation'],
-    ['Confirm your assigned HOA', 'business-outline', 'Before scanning, ensure that the correct subdivision is selected.', 'All validation happens on the server and is limited to your assigned HOA.', 'Security → Subdivision'],
     ['Scan visitor passes', 'scan-outline', 'Scan the visitor QR, verify the visitor details on screen and confirm entry.', 'Passes are time-limited and single-use. Never admit solely because a QR image exists.', 'Visitor → Scan QR'],
     ['Record visitor exits', 'exit-outline', 'Use the active visitor log to record exit when guests leave.', 'Entry and exit timestamps support an accurate security register.', 'Visitors → Currently inside'],
     ['Verify truck credentials', 'car-outline', 'Scan the permanent garbage-truck QR and check the actual registered vehicle.', 'The QR remains valid until revoked or replaced by the HOA admin; log truck exit too.', 'Trucks → Scan QR'],

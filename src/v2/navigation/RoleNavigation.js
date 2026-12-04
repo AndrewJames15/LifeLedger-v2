@@ -12,6 +12,7 @@ import {ResidentHome} from '../screens/ResidentHome';
 import {HOAModules,HOA_SERVICE_TITLES} from '../screens/HOAModules';
 import {ProfileHub} from '../screens/ProfileHub';
 import {AboutScreen} from '../screens/AboutScreen';
+import {COMMUNITY_NAME} from '../../hoa/community';
 import {HOAResidentScreen,HOAGuardScreen} from '../../hoa/HOAScreens';
 import {SettingsScreen} from '../../screens/MoreScreens';
 import {ContactsScreen} from '../screens/ContactsScreen';
@@ -59,16 +60,15 @@ function GuardProfile({navigation}){return <CommunityProfile navigation={navigat
 function ResidentProfile({navigation}){return <CommunityProfile navigation={navigation} mode="resident"/>;}
 function PersonalProfile({navigation}){return <ProfileHub navigation={navigation} mode="personal"/>;}
 function ResidentServices({route,navigation}){
- const {allowed,active,online,loading,error,refresh}=useMembership();
+ const {allowed,online,loading,error,refresh}=useMembership();
  const section=route.params?.section||'all';
  const title=HOA_SERVICE_TITLES.get(section);
- const header=<Header title={title||'HOA services'} onBack={navigation.goBack}/>;
+ const header=<Header title={title||'HOA services'} subtitle={COMMUNITY_NAME} onBack={navigation.goBack}/>;
  if(online!==true)return <Screen header={header} onRefresh={refresh}><OnlineOnlyNotice onRetry={refresh}/></Screen>;
  if(loading && !allowed)return <Screen header={header}><Skeleton label="Confirming approved residency…"/></Screen>;
  if(!allowed)return <Screen header={header} onRefresh={refresh}><ErrorState message={error||'Your HOA membership is not active. Open the HOA tab to check its status.'} onRetry={refresh}/></Screen>;
  if(!title&&section!=='all')return <Screen header={header}><ErrorState message="This HOA service is not available."/></Screen>;
- return <HOAResidentScreen section={section} header={header}
-   initialMembershipId={route.params?.membershipId||active.id} announcementId={route.params?.announcementId}/>;
+ return <HOAResidentScreen section={section} header={header} announcementId={route.params?.announcementId}/>;
 }
 function GuardAccessCheck(){
  const {colors}=useV2Theme();

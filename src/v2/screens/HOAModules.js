@@ -4,6 +4,7 @@ import {useV2Theme} from '../design/ThemeProvider';
 import {useMembership} from '../services/MembershipProvider';
 import {Screen,Header,SectionHeader,Card,QuickActionTile,OnlineOnlyNotice,EmptyState,Skeleton,ErrorState,Button} from '../components';
 import {HOAResidentScreen} from '../../hoa/HOAScreens';
+import {COMMUNITY_NAME} from '../../hoa/community';
 const GROUPS=[
  {name:'Community',items:[['Announcements','megaphone-outline','announcements'],['Notifications','notifications-outline','notifications'],['Garbage collection','trash-outline','garbage'],['Election notices','people-outline','elections'],['HOA officers','id-card-outline','officers']]},
  {name:'Facilities & Scheduling',items:[['Facility bookings','calendar-outline','bookings'],['Service requests','construct-outline','requests'],['Documents','document-text-outline','documents']]},
@@ -15,7 +16,7 @@ export function HOAModules({navigation}){
  const {colors,spacing,typography,radii}=useV2Theme();
  const {online,loading,allowed,error,refresh}=useMembership();
  const groups=useMemo(()=>GROUPS.map(g=>({...g,items:g.items.filter(x=>x[0].toLowerCase().includes(query.toLowerCase()))})).filter(g=>g.items.length),[query]);
- const header=<Header title="HOA" subtitle="Subdivision services" icon="business-outline"/>;
+ const header=<Header title="HOA" subtitle={COMMUNITY_NAME} icon="business-outline"/>;
  if(online!==true)return <Screen header={header} onRefresh={refresh}><OnlineOnlyNotice onRetry={refresh}/></Screen>;
  if(loading&&!allowed)return <Screen header={header}><Skeleton label="Verifying HOA access…"/></Screen>;
  if(!allowed)return error?<Screen header={header} onRefresh={refresh}><ErrorState message={error} onRetry={refresh}/></Screen>:<HOAResidentScreen header={header}/>;

@@ -16,13 +16,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../auth';
 import { usePortalMode } from './portalState';
+import { COMMUNITY_NAME } from './community';
 import { C } from '../theme';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { AdminAuthHeader, getAdminAuthColors } from '../components/AdminAuthChrome';
 import { AuthTextAction, AuthLinkGroup, AuthInfoNote } from '../components/AuthActionSpacing';
 import { adminColors, adminRadii, adminSpacing, adminTypography, adminShadows } from '../design/adminDesignTokens';
 
-const LABELS = { resident: 'Subdivision resident', guard: 'Security guard' };
+const LABELS = { resident: 'Resident', guard: 'Security guard' };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const s = liveStyleSheet(() => {
@@ -87,10 +88,10 @@ export function PortalSelectionScreen() {
     catch (e) { setError(e?.message || 'Unable to open that portal.'); authTrace('Portal choice', 'request failed'); }
     finally { authTrace('Portal choice', 'state reset'); }
   };
-  return <SafeAreaView style={s.page}><AdminAuthHeader subtitle="Choose a portal"/><ScrollView contentContainerStyle={s.body}>
+  return <SafeAreaView style={s.page}><AdminAuthHeader subtitle={COMMUNITY_NAME}/><ScrollView contentContainerStyle={s.body}>
     <Text style={s.heading}>Choose your LifeLedger portal</Text>
     <Text style={s.lead}>Select the mobile role you use. You can switch between Resident and Guard later.</Text>
-    <PortalCard icon="home-outline" title="Subdivision resident" description="View dues, request services and documents, and manage visitor passes after HOA approval." onPress={() => select('resident')} />
+    <PortalCard icon="home-outline" title="Resident" description="View dues, request services and documents, and manage visitor passes after HOA approval." onPress={() => select('resident')} />
     <PortalCard icon="shield-checkmark-outline" title="Security personnel" description="Verify gate passes and record arrivals and departures with approved staff access." onPress={() => select('guard')} />
     {!!error && <Text style={[s.message, s.error]}>{error}</Text>}
   </ScrollView></SafeAreaView>;
@@ -134,7 +135,7 @@ export function HOALoginScreen({ navigation }) {
     try{await verifySmsOtp(phone,smsCode);}
     finally{setSmsBusy(false);}
   }
-  return <SafeAreaView style={s.page}><AdminAuthHeader subtitle={mode === 'guard' ? 'Security guard' : 'Subdivision resident'}/><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
+  return <SafeAreaView style={s.page}><AdminAuthHeader subtitle={COMMUNITY_NAME}/><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
       <View style={s.authCard}>
       <Header mode={mode}/>
@@ -195,7 +196,7 @@ export function HOASignupScreen({ navigation }) {
       if (ok) setNotice('Account created. Check your email for a confirmation link if required, then sign in to complete your HOA verification.');
     } finally { authTrace('HOA Sign up', 'state reset'); }
   }, error => setNotice(error?.message || 'Account creation failed. Try again.'));
-  return <SafeAreaView style={s.page}><AdminAuthHeader subtitle={mode === 'guard' ? 'Security guard' : 'Subdivision resident'}/><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
+  return <SafeAreaView style={s.page}><AdminAuthHeader subtitle={COMMUNITY_NAME}/><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
       <View style={s.authCard}>
       <Header mode={mode} action="Create account" />

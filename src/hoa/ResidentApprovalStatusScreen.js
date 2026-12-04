@@ -9,6 +9,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Screen } from '../v2/components/Screen';
 import { AppHeader } from '../components/AppHeader';
+import { COMMUNITY_NAME } from './community';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../auth';
 import { C, RADII, SPACE, TYPE, liveStyleSheet } from '../theme';
@@ -58,10 +59,6 @@ const s = liveStyleSheet(() => StyleSheet.create({
   buttonLabelPrimary: { color: C.onPrimary, fontSize: TYPE.sm, fontWeight: '700' },
   buttonLabelSecondary: { color: C.primary, fontSize: TYPE.sm, fontWeight: '700' },
   disabled: { opacity: 0.5 },
-  membership: { minHeight: 44, justifyContent: 'center', paddingHorizontal: SPACE.md,
-    paddingVertical: SPACE.sm, marginTop: SPACE.sm, borderRadius: RADII.md,
-    backgroundColor: C.primaryDim },
-  membershipText: { color: C.ink, fontSize: TYPE.xs, fontWeight: '600' },
 }));
 
 function Action({ title, onPress, disabled, primary = false, loading = false, icon }) {
@@ -81,9 +78,9 @@ function Action({ title, onPress, disabled, primary = false, loading = false, ic
 }
 
 export function ResidentApprovalStatusScreen({
-  membership, memberships = [], attachments = [], working,
-  onUploadEvidence, onRefresh, onSelectMembership,
-  header = <AppHeader title="HOA account" icon="business-outline" />,
+  membership, attachments = [], working,
+  onUploadEvidence, onRefresh,
+  header = <AppHeader title="HOA account" subtitle={COMMUNITY_NAME} icon="business-outline" />,
 }) {
   const signOut = useAuth(state => state.signOut);
   const [busy, setBusy] = useState('');
@@ -144,14 +141,5 @@ export function ResidentApprovalStatusScreen({
         disabled={disabled} loading={busy === 'logout'} onPress={returnToLogin} />
       <Text style={s.hint}>Account approval is handled by authorized HOA staff, not by the app.</Text>
     </View>
-    {memberships.length > 1 ? <View style={[s.card, { marginTop: SPACE.md }]}>
-      <Text style={s.label}>Other HOA memberships</Text>
-      <Text style={s.detail}>Choose another membership if you have more than one.</Text>
-      {memberships.filter(m => m.id !== membership?.id).map(m =>
-        <Pressable key={m.id} accessibilityRole="button" disabled={disabled}
-          onPress={() => onSelectMembership(m.id)} style={s.membership}>
-          <Text style={s.membershipText}>{m.full_name || 'Resident'} · {m.status}</Text>
-        </Pressable>)}
-    </View> : null}
   </Screen>;
 }
