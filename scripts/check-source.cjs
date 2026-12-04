@@ -21,5 +21,14 @@ for(const f of ['App.js','LegacyApp.js','index.js']){
  const sf=ts.createSourceFile(f,src,ts.ScriptTarget.Latest,true,ts.ScriptKind.JSX);
  for(const d of sf.parseDiagnostics)failures.push(f+': '+ts.flattenDiagnosticMessageText(d.messageText,' '));checked++;
 }
+// App.js loads this default export after validating the staging configuration.
+const appEntry=path.join(root,'src','v2','app','FullV2App.js');
+const program=ts.createProgram([appEntry],{allowJs:true,noResolve:true,noLib:true});
+const entrySource=program.getSourceFile(appEntry);
+const checker=program.getTypeChecker();
+const entryModule=entrySource&&checker.getSymbolAtLocation(entrySource);
+if(!entryModule||!checker.getExportsOfModule(entryModule).some(symbol=>symbol.getName()==='default')){
+ failures.push('src/v2/app/FullV2App.js: Missing default export required by App.js.');
+}
 if(failures.length){console.error(failures.join('\n'));process.exit(1);}
 console.log(`[LifeLedger v2] ${checked} JS/JSX files: syntax and relative imports PASS.`);

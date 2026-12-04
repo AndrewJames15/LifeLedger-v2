@@ -65,7 +65,7 @@ function AppRouter(){
    ?<MembershipProvider key={`${portal.mode}:${auth.session.user.id}`} user={auth.session.user} role={portal.mode}>{shell}</MembershipProvider>
    :shell;
 }
-function FullV2App(){
+export default function FullV2App(){
  // The theme provider owns the resolved mode and synchronizes legacy color tokens.
  const {colors,mode:resolved}=useV2Theme();
  return <SafeAreaProvider>
