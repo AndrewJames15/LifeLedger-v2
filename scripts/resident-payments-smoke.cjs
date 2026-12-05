@@ -16,6 +16,8 @@ function contrast(first,second) {
 async function main(){
   const {reservationFee,residentChargeStatus}=await load('src/hoa/residentPayments.js');
   assert.equal(reservationFee('1000.00','20.00'),200);
+  assert.equal(reservationFee('1000.00','20.00',3),600);
+  assert.equal(reservationFee('0.05','50.00',3),0.08);
   assert.equal(reservationFee('499.99','12.50'),62.50);
   assert.equal(reservationFee('1000','0'),0);
   assert.equal(reservationFee('0.05','50.00'),0.03);

@@ -522,7 +522,7 @@ export function HOAResidentScreen({
  const openedLink=useRef(null);
  const serviceScroll=useRef(null);
  const [ticketCategory,setTicketCategory]=useState('repair'),[ticketTitle,setTicketTitle]=useState(''),[ticketDetails,setTicketDetails]=useState(''),[ticketLocation,setTicketLocation]=useState('');
- const [visitDate,setVisitDate]=useState(todayLocal),[visitHours,setVisitHours]=useState('4');
+ const [visitDate,setVisitDate]=useState(todayLocal),[visitDays,setVisitDays]=useState(1);
  const prop=propertyRecord?.id===membership?.property_id ? propertyRecord : null;
  function scrollToTop(){serviceScroll.current?.scrollTo({y:0,animated:false});}
  useEffect(scrollToTop,[section]);
@@ -726,7 +726,7 @@ export function HOAResidentScreen({
  });}
  async function issueVisitor(){await run(async()=>{
   if(!membership?.id || membership.status!=='active')throw new Error('Verified resident access is required.');
-  const {validFrom,validUntil}=visitorValidity(visitDate,visitHours);
+  const {validFrom,validUntil}=visitorValidity(visitDate,visitDays);
   const data=await callHoa('hoa_issue_visitor_pass',{
    p_membership:membership.id,p_visitor_name:visitorName.trim(),p_purpose:visitorPurpose.trim(),
    p_vehicle_plate:visitorPlate.trim(),p_valid_from:validFrom,p_valid_until:validUntil
@@ -953,8 +953,9 @@ export function HOAResidentScreen({
    <Input placeholder="Vehicle plate (optional)" maxLength={30} value={visitorPlate} onChangeText={setVisitorPlate}/>
    <ResidentDateField label="Visit date" value={visitDate} onChange={setVisitDate}
     minDate={todayLocal()} maxDate={manilaDateKey(Date.now()+30*DAY_MS)}/>
-   <Input label="Pass duration in hours" keyboardType="decimal-pad" value={visitHours} onChangeText={setVisitHours}/>
-   <Muted>Choose a duration from 15 minutes to 7 days. Passes for today start immediately. Future passes start at midnight on the selected date.</Muted>
+   <ResidentSelect label="Pass duration" value={visitDays} onChange={setVisitDays}
+    options={Array.from({length:7},(_,index)=>({value:index+1,label:(index+1)+(index===0?' day':' days')}))}/>
+   <Muted>Passes for today start immediately. Future passes start at midnight on the selected date.</Muted>
    <Button title="Generate visitor QR" disabled={working||!visitorName.trim()} onPress={issueVisitor}/>
   </Card>)}
   {(section==='all' || section==='visitorHistory') && (<Card title="My Recent Visitors">

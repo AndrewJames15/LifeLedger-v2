@@ -27,19 +27,26 @@ export function formatResidentDate(value, withTime = false) {
   }).format(date);
 }
 
-export function visitorValidity(day, duration, now = new Date()) {
-  const hours = Number(String(duration).trim().replace(',', '.'));
+export function reservationDays(start, end) {
+  const first = Date.parse(start);
+  const last = Date.parse(end) - 1;
+  if (!Number.isFinite(first) || !Number.isFinite(last) || last < first) return 0;
+  return (Date.parse(manilaDateKey(last)) - Date.parse(manilaDateKey(first))) / DAY + 1;
+}
+
+export function visitorValidity(day, durationDays, now = new Date()) {
+  const days = Number(durationDays);
   const today = manilaDateKey(now);
   const lastDay = manilaDateKey(new Date(+now + 30 * DAY));
   if (!day || day < today || day > lastDay) throw new Error('Choose a visit date within the next 30 days.');
-  if (!Number.isFinite(hours) || hours < 0.25 || hours > 168) {
-    throw new Error('Choose a pass duration between 15 minutes and 7 days.');
+  if (!Number.isInteger(days) || days < 1 || days > 7) {
+    throw new Error('Choose a pass duration from 1 to 7 days.');
   }
   const midnight = Date.parse(day + 'T00:00:00+08:00');
   if (!Number.isFinite(midnight) || manilaDateKey(midnight) !== day) throw new Error('Choose a valid visit date.');
   const start = day === today ? +now : midnight;
   return {
     validFrom: new Date(start).toISOString(),
-    validUntil: new Date(start + hours * HOUR).toISOString(),
+    validUntil: new Date(start + days * DAY).toISOString(),
   };
 }

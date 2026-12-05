@@ -1,7 +1,7 @@
-export function reservationFee(rate, percent) {
+export function reservationFee(rate, percent, days = 1) {
   const rateInCentavos = Math.round(Number(rate) * 100);
   const basisPoints = Math.round(Number(percent) * 100);
-  return Math.round(rateInCentavos * basisPoints / 10000) / 100;
+  return Math.round(rateInCentavos * days * basisPoints / 10000) / 100;
 }
 
 export function residentChargeStatus(charge, today) {
