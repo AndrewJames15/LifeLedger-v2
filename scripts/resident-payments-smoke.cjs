@@ -14,13 +14,17 @@ function contrast(first,second) {
 }
 
 async function main(){
-  const {reservationFee,residentChargeStatus}=await load('src/hoa/residentPayments.js');
+  const {facilityQuote,reservationFee,residentChargeStatus}=await load('src/hoa/residentPayments.js');
   assert.equal(reservationFee('1000.00','20.00'),200);
   assert.equal(reservationFee('1000.00','20.00',3),600);
   assert.equal(reservationFee('0.05','50.00',3),0.08);
   assert.equal(reservationFee('499.99','12.50'),62.50);
   assert.equal(reservationFee('1000','0'),0);
   assert.equal(reservationFee('0.05','50.00'),0.03);
+  assert.deepEqual(facilityQuote(380, 15, 'hourly', 2, 90 * 60000), { total: 570, fee: 85.5 });
+  assert.deepEqual(facilityQuote(700, 25, 'daily', 3), { total: 2100, fee: 525 });
+  assert.deepEqual(facilityQuote(1200, 20, 'event', 4), { total: 1200, fee: 240 });
+  assert.deepEqual(facilityQuote(0.05, 50, 'hourly', 1, 30 * 60000), { total: 0.03, fee: 0.02 });
   const day='2026-12-05';
   assert.equal(residentChargeStatus({status:'paid',due_date:'2026-12-01'},day),'Paid');
   assert.equal(residentChargeStatus({status:'unpaid',due_date:day},day),'Unpaid');

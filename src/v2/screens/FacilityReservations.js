@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Image, Share, Text, View } from 'react-native';
 import { supabase } from '../../lib/supabase';
 import { formatResidentDate, manilaDateKey, reservationDays } from '../../hoa/residentDates';
-import { formatPeso, reservationFee } from '../../hoa/residentPayments';
+import { facilityQuote, facilityRateUnit, formatPeso } from '../../hoa/residentPayments';
 import { useV2Theme } from '../design/ThemeProvider';
 import { Badge, Card, EmptyState } from '../components/Primitives';
 import { Button } from '../components/Button';
@@ -10,20 +10,23 @@ import { FormField } from '../components/Forms';
 import { useScreenRefresh } from '../components/Screen';
 import { ResidentDateField, ResidentFormStack, ResidentSelect, residentLabel } from '../components/ResidentFormControls';
 
-export const FACILITY_FIELDS = 'id,name,description,booking_fee,reservation_fee_percent,active';
-export const BOOKING_FIELDS = 'id,facility_id,starts_at,ends_at,status,purpose,review_note,reservation_reference,rental_days,reservation_fee,daily_rental_rate,reservation_fee_percent,hold_expires_at,payment_method_name,payment_reference,payment_date,payment_verified_at';
+export const FACILITY_FIELDS = 'id,name,description,booking_fee,reservation_fee_percent,rate_type,active';
+export const BOOKING_FIELDS = 'id,facility_id,starts_at,ends_at,status,purpose,review_note,reservation_reference,rental_days,reservation_fee,daily_rental_rate,rate_type,rental_total,reservation_fee_percent,hold_expires_at,payment_method_name,payment_reference,payment_date,payment_verified_at';
 
 function reservationWindow(booking) {
   return formatResidentDate(booking.starts_at, true)+' – '+formatResidentDate(booking.ends_at, true);
 }
 
-function FeeSummary({ rate, days, percent, fee }) {
+function FeeSummary({ rate, rateType, days, elapsed, total, percent, fee }) {
   const { colors, typography, spacing, radii } = useV2Theme();
+  const units = rateType === 'hourly' ? elapsed / 3600000 : rateType === 'event' ? 1 : days;
+  const unit = facilityRateUnit(rateType);
+  const quantity = new Intl.NumberFormat('en-PH', { maximumFractionDigits: 2 }).format(units);
   return <View style={{ backgroundColor: colors.surfaceAlt, padding: spacing.md, borderRadius: radii.md, gap: spacing.xs }}>
     <Text style={[typography.caption, { color: colors.text }]}>
-      {formatPeso(rate)} per day × {days} {days===1?'day':'days'}
+      {formatPeso(rate)} per {unit} × {quantity} {unit}{units === 1 ? '' : 's'}
     </Text>
-    <Text style={[typography.body, { color: colors.text }]}>Rental total {formatPeso(rate*days)}</Text>
+    <Text style={[typography.body, { color: colors.text }]}>Rental total {formatPeso(total ?? rate * days)}</Text>
     <Text style={[typography.label, { color: colors.text }]}>Reservation fee ({Number(percent)}%)</Text>
     <Text style={[typography.sectionTitle, { color: colors.text }]}>{formatPeso(fee)}</Text>
   </View>;
@@ -74,7 +77,9 @@ function ReservationCheckout({ booking, facility, subdivisionId, onSubmit, onCan
       <Text accessibilityRole="header" style={[typography.sectionTitle, { color: colors.text }]}>Reservation payment</Text>
       <Text style={[typography.body, { color: colors.text }]}>{facility?.name || 'Facility'} · {reservationWindow(booking)}</Text>
       <Text selectable style={[typography.label, { color: colors.text }]}>Reservation reference {booking.reservation_reference}</Text>
-      <FeeSummary rate={booking.daily_rental_rate} days={booking.rental_days} percent={booking.reservation_fee_percent} fee={booking.reservation_fee}/>
+      <FeeSummary rate={booking.daily_rental_rate} rateType={booking.rate_type} days={booking.rental_days}
+        elapsed={Date.parse(booking.ends_at) - Date.parse(booking.starts_at)} total={booking.rental_total}
+        percent={booking.reservation_fee_percent} fee={booking.reservation_fee}/>
       {expired ? <Text accessibilityRole="alert" style={[typography.body, { color: colors.status.danger.text }]}>
         This reservation hold expired. If you already paid, contact the HOA office with your reference.
       </Text> : <>
@@ -105,9 +110,9 @@ function ReservationCheckout({ booking, facility, subdivisionId, onSubmit, onCan
   </Card>;
 }
 
-export function FacilityReservations({ section, membership, facilities, bookings, onRefresh, onHistory }) {
+export function FacilityReservations({ section, membership, facilities, bookings, onRefresh, onHistory, initialFacilityId }) {
   const { colors, typography, spacing } = useV2Theme();
-  const [facilityId, setFacilityId] = useState('');
+  const [facilityId, setFacilityId] = useState(initialFacilityId || '');
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
   const [purpose, setPurpose] = useState('');
@@ -117,11 +122,16 @@ export function FacilityReservations({ section, membership, facilities, bookings
   const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
   const [checkout, setCheckout] = useState(null);
-  const selected = facilities.find(item => item.id === facilityId) || facilities[0];
+  const options = facilities.filter(item => item.active !== false);
+  const selected = facilityId ? options.find(item => item.id === facilityId) : options[0];
   const facility = selected?.id;
   const startDay = start ? manilaDateKey(start) : '';
   const days = reservationDays(start,end);
-  const fee = selected && days ? reservationFee(selected.booking_fee,selected.reservation_fee_percent,days) : null;
+  const elapsed = Date.parse(end) - Date.parse(start);
+  const quote = selected && days
+    ? facilityQuote(selected.booking_fee, selected.reservation_fee_percent, selected.rate_type, days, elapsed)
+    : null;
+  const fee = quote?.fee ?? null;
   const requestKey = facility && calendarMonth ? facility + '/' + calendarMonth : null;
   const calendar = availability?.key === requestKey && requestKey ? availability : null;
   const rangeKey = facility && startDay ? facility + '/' + startDay : null;
@@ -219,10 +229,11 @@ export function FacilityReservations({ section, membership, facilities, bookings
     {(section==='bookings'||section==='all') && <Card>
       <ResidentFormStack>
         <Text accessibilityRole="header" style={[typography.sectionTitle,{color:colors.text}]}>Book a facility</Text>
-        {!selected ? <EmptyState title="No facilities available"/> : <>
-          <ResidentSelect label="Facility" value={facility} disabled={busy}
-            onChange={id=>{setFacilityId(id);setStart('');setEnd('');setAvailability(null);}}
-            options={facilities.map(item=>({value:item.id,label:item.name}))}/>
+        {options.length ? <ResidentSelect label="Facility" value={facility} disabled={busy}
+          onChange={id=>{setFacilityId(id);setStart('');setEnd('');setAvailability(null);}}
+          options={options.map(item=>({value:item.id,label:item.name}))}/> : null}
+        {!selected ? <EmptyState title={options.length ? 'This facility is no longer available' : 'No facilities available'}
+          description={options.length ? 'Choose another facility to continue.' : undefined}/> : <>
           {selected.description?<Text style={[typography.body,{color:colors.textSecondary}]}>{selected.description}</Text>:null}
           <ResidentDateField label="Reservation starts" value={start} minDate={manilaDateKey()} withTime disabled={busy}
             onChange={value=>{setStart(value);setEnd('');}} onCalendarMonth={setCalendarMonth}
@@ -243,9 +254,10 @@ export function FacilityReservations({ section, membership, facilities, bookings
             {days?'Choose an end within the available date range.':'Choose an end time after the start.'}
           </Text>:null}
           <FormField label="Reason for reservation" value={purpose} onChangeText={setPurpose} maxLength={400} editable={!busy}/>
-          {days ? <FeeSummary rate={selected.booking_fee} days={days} percent={selected.reservation_fee_percent} fee={fee}/>
+          {quote ? <FeeSummary rate={selected.booking_fee} rateType={selected.rate_type} days={days}
+            elapsed={elapsed} total={quote.total} percent={selected.reservation_fee_percent} fee={fee}/>
             : <Text style={[typography.body,{color:colors.textSecondary}]}>
-              {formatPeso(selected.booking_fee)} per day · {Number(selected.reservation_fee_percent)}% reservation fee
+              {formatPeso(selected.booking_fee)} per {facilityRateUnit(selected.rate_type)} · {Number(selected.reservation_fee_percent)}% reservation fee
             </Text>}
           <Button title={Number(selected.booking_fee)*Number(selected.reservation_fee_percent)>0&&fee!==0
             ?'Continue to payment':'Submit reservation request'} loading={busy} disabled={!ready} onPress={begin}/>

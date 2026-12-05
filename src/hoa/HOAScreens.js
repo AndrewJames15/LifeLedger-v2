@@ -499,7 +499,7 @@ function HOAOnlinePayNow({charge,membership,onRefresh}){
 }
 
 export function HOAResidentScreen({
- section='all', header=<AppHeader title="HOA services" subtitle={COMMUNITY_NAME} icon="business-outline"/>, announcementId, sectionTabs, onSelectSection,
+ section='all', header=<AppHeader title="HOA services" subtitle={COMMUNITY_NAME} icon="business-outline"/>, announcementId, sectionTabs, onSelectSection, initialFacilityId,
 }){
  const { online: hoaOnline, retry: retryHOAConnection } = useHOAConnectivity();
  const [loading,setLoading]=useState(true),[signedIn,setSignedIn]=useState(true),[working,setWorking]=useState(false),[membership,setMembership]=useState(null);
@@ -586,7 +586,7 @@ export function HOAResidentScreen({
   const [rec,tickets,facilityRows,bookingRows,notificationRows]=await Promise.all([
    m.property_id ? supabase.rpc('hoa_resident_payment_history',{p_property:m.property_id}):{data:[]},
    supabase.from('hoa_service_tickets').select('id,category,title,details,location_details,status,priority,staff_note,created_at').eq('subdivision_id',m.subdivision_id).eq('resident_id',user.id).order('created_at',{ascending:false}).limit(50),
-   supabase.from('hoa_facilities').select(FACILITY_FIELDS).eq('subdivision_id',m.subdivision_id).eq('active',true),
+   supabase.from('hoa_facilities').select(FACILITY_FIELDS).eq('subdivision_id',m.subdivision_id).order('name'),
    supabase.from('hoa_facility_bookings').select(BOOKING_FIELDS).eq('subdivision_id',m.subdivision_id).eq('resident_id',user.id).order('created_at',{ascending:false}).limit(50),
    supabase.from('hoa_notification_inbox').select('id,category,source_id,title,body,read_at,created_at').eq('subdivision_id',m.subdivision_id).eq('user_id',user.id).order('created_at',{ascending:false}).limit(70)
   ]);
@@ -898,7 +898,7 @@ export function HOAResidentScreen({
    </View>)}
   </Card>)}
   {['all','bookings','bookingsHistory'].includes(section) && <FacilityReservations section={section} membership={membership}
-   facilities={facilities} bookings={bookings} onRefresh={()=>load({background:true})}
+   facilities={facilities} bookings={bookings} initialFacilityId={initialFacilityId} onRefresh={()=>load({background:true})}
    onHistory={onSelectSection?()=>onSelectSection('bookingsHistory'):undefined}/>}
   {(section==='all' || section==='vehicles') && <Card title="Register a Vehicle">
    <VehicleApplication membership={membership} onSubmitted={async()=>{

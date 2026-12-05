@@ -10,6 +10,7 @@ import {Screen,Header,Card,ListItem,OnlineOnlyNotice,Skeleton,ErrorState} from '
 import {PersonalHome} from '../screens/PersonalHome';
 import {ResidentHome} from '../screens/ResidentHome';
 import {HOAModules,HOA_SECTION_TABS,HOA_SERVICE_TITLES} from '../screens/HOAModules';
+import {FacilitiesScreen,FacilityDetailsScreen} from '../screens/FacilitiesScreen';
 import {NotificationSettings} from '../screens/NotificationSettings';
 import {ProfileHub} from '../screens/ProfileHub';
 import {AboutScreen} from '../screens/AboutScreen';
@@ -72,7 +73,7 @@ function GuardProfile({navigation}){return <CommunityProfile navigation={navigat
 function ResidentProfile({navigation}){return <CommunityProfile navigation={navigation} mode="resident"/>;}
 function PersonalProfile({navigation}){return <ProfileHub navigation={navigation} mode="personal"/>;}
 function ResidentServices({route,navigation}){
- const {allowed,online,loading,error,refresh}=useMembership();
+ const {active,allowed,online,loading,error,refresh}=useMembership();
  const section=route.params?.section||'all';
  const title=HOA_SERVICE_TITLES.get(section);
  const header=<Header title={title||'HOA services'} subtitle={COMMUNITY_NAME} onBack={navigation.goBack}/>;
@@ -80,8 +81,11 @@ function ResidentServices({route,navigation}){
  if(loading && !allowed)return <Screen header={header}><Skeleton label="Confirming approved residency…"/></Screen>;
  if(!allowed)return <Screen header={header} onRefresh={refresh}><ErrorState message={error||'Your HOA membership is not active. Open the HOA tab to check its status.'} onRetry={refresh}/></Screen>;
  if(!title&&section!=='all')return <Screen header={header}><ErrorState message="This HOA service is not available."/></Screen>;
+ if(section==='facilities')return <FacilitiesScreen header={header} navigation={navigation} subdivisionId={active.subdivision_id}/>;
+ if(section==='facilityDetails')return <FacilityDetailsScreen header={header} navigation={navigation} subdivisionId={active.subdivision_id}
+   facilityId={route.params?.facilityId}/>;
  return <HOAResidentScreen section={section} header={header}
-   announcementId={route.params?.announcementId} sectionTabs={HOA_SECTION_TABS.get(section)}
+   announcementId={route.params?.announcementId} initialFacilityId={route.params?.facilityId} sectionTabs={HOA_SECTION_TABS.get(section)}
    onSelectSection={next=>navigation.setParams({section:next})}/>;
 }
 function GuardAccessCheck(){
