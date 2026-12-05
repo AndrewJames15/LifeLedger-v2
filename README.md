@@ -1,66 +1,48 @@
-# LifeLedger v2 — standalone Expo development application
+# LifeLedger Android
 
-This is a **single complete source-project ZIP**, not an installer or a patch for `C:\LL`. It includes the mobile source, role-based navigation, shared UI components, existing finance/business offline data layer, existing HOA RPC-backed workflows, assets, Expo configuration, a one-time setup script, and reference documents.
+LifeLedger connects residents and security guards at North Fields Executive Village with the HOA Admin web panel. The admin panel manages staff access, resident records, HOA services, and payment verification.
 
-## 1. Unzip (do not overwrite your old app)
+## Set up the Android development build
 
-Extract the ZIP to a short path such as **`C:\LL-v2`**. Keep the old project at `C:\LL` and its installed Android app untouched. The new Android application ID is `com.lifeledger.app.v2dev`.
-
-## 2. Configure your STAGING public key
-
-In PowerShell:
+Use Android Studio with an emulator or a connected Android phone. From this repository in PowerShell, copy the example environment file and open it.
 
 ```powershell
-cd C:\LL-v2
 Copy-Item .env.example .env
 notepad .env
 ```
 
-Set `EXPO_PUBLIC_SUPABASE_URL=https://gwblgxlzlchwvdqpnqao.supabase.co` and set `EXPO_PUBLIC_SUPABASE_ANON_KEY` to the **public anon/publishable key for this staging project**. Never put a service-role key, database password, private OAuth secret, or production URL in `.env`. `.env` is excluded from Git by `.gitignore`.
-
-## 3. One-time installation and Android build
-
-Start the Android Studio emulator. Use Node.js, Java JDK 17, Android SDK and Android Studio. Then:
+Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` to the staging project URL and its public publishable or anon key. The setup script checks the staging URL.
 
 ```powershell
-cd C:\LL-v2
 powershell -ExecutionPolicy Bypass -File .\setup-v2.ps1
 ```
 
-The script installs dependencies, aligns Expo SDK-compatible versions, applies the known WatermelonDB Android `BuildConfig` Gradle compatibility setting, checks source syntax, and runs the **new** Android development build. It does **not** scan, patch, or require any dry-run on `C:\LL`.
+After pulling a JavaScript update, start Metro for the installed development build.
 
-For later JavaScript-only changes, from `C:\LL-v2` run `npx.cmd expo start --dev-client -c`. A native rebuild is only necessary after changing native dependencies or native configuration.
+```powershell
+npx.cmd expo start --dev-client --clear
+```
 
-The ZIP excludes `node_modules` (downloaded once during setup), generated `android/` and `ios/` directories, local database records, secrets and an APK. This is a React Native source project, not a compiled release APK.
+## Check each portal
 
-## What is connected
+| Portal | What to check |
+| --- | --- |
+| Resident | Sign in with an approved property-linked account. Check Home, HOA, Shuttle, Contacts, and Profile. Open a notification, request a document, view facility availability, and walk through the two-step vehicle sticker form. |
+| Resident payments | In **HOA → Charges & dues**, check the balance and payment submission. After admin approval, open **HOA → Payment receipts** and use **Download PDF** on a numbered receipt. Choose an Android folder and open the saved file. |
+| Guard | Sign in with an active HOA guard assignment. In **Scan**, verify a resident's visitor QR and record entry. In **Inside**, record the exit. In **Passes**, review the shuttle queue, generate the driver pickup QR, and use **Share map link**. |
+| HOA Admin web | Review the resident's vehicle documents, facility reservation, and submitted payment. Confirm that approvals and payment verification appear in the resident app. |
 
-- **Personal**: Home, Finance, Business, Profile; existing accounts, transactions, bills, grocery, budgets, goals, household, subscriptions, debts and related screens remain available through native tabs and detail routes.
-- **Resident**: Home, HOA, Finance, Business, Profile. HOA Home and the module grid are RLS-backed and online only; active membership is checked before protected screens are mounted. Dues, document requests, bookings, delivery passes, visitor QR, stickers, notifications and election information reuse the existing HOA RPCs/queries.
-- **Guard**: Scan, Inside, Passes, Incidents, Profile only for an **active** guard membership. An unapproved guard sees the invitation screen instead, with a visible Log out control. The original guarded QR lookup/check-in/check-out RPC logic is retained.
-- **Authentication**: Existing Supabase email/password, reset, and Google sign-in UI retained; a shared confirmation-style Log out action is accessible from Profile.
-- **Design**: HOA Admin green colors, dark palette, radii and type tokens; one saved Light/Dark choice with first-launch device appearance; accessible tab targets and safe-area handling.
+On a small Android screen, check the calendar, form buttons, and tab labels in light and dark modes. Test background phone alerts on a build configured for Expo push notifications.
 
-## Data preservation and security
+## Run the source checks
 
-This v2 build uses a **different Android package ID**, so it cannot automatically read WatermelonDB or AsyncStorage records inside the old app's private storage. Never uninstall, clear, or reset the old app to migrate data. Cloud sync **does not guarantee** unsynced records are backed up.
+```powershell
+npm.cmd run check:source
+npm.cmd run check:sms-auth
+npm.cmd run check:list-controls
+node scripts/collection-schedule-smoke.cjs
+node scripts/resident-dates-smoke.cjs
+node scripts/resident-payments-smoke.cjs
+```
 
-The original WatermelonDB schema v4, models, sync functions, and `user_extras` store are included **without schema changes**. Since that schema lacks account-ID columns, v2 associates its new local finance workspace with the first signed-in user and **blocks a different account** from viewing those local records. For a second account, a reviewed multi-account data-transfer strategy is still required. This conservatively prevents cross-account data exposure; it does not delete user data.
-
-All HOA features require internet and Supabase RLS/active membership. No HOA QR credentials or receipts are intentionally saved for offline authorization. Guard checks must never approve a QR pass when offline.
-
-## Google OAuth configuration (one-time, external)
-
-For the development build, authorize **`lifeledger-v2://auth/callback`** in Supabase **Authentication → URL Configuration → Redirect URLs**. In Google Cloud OAuth, the web application's authorized redirect URI points to **`https://gwblgxlzlchwvdqpnqao.supabase.co/auth/v1/callback`** (Supabase's callback, *not* the app custom scheme). Enable Google in the staging Supabase Auth providers with the appropriate client configuration. These settings are not done by the source ZIP. Expo Go and development builds have different URL behavior; use the development build for OAuth.
-
-## Known limitations — important
-
-- The complete source project was **syntax- and import-checked**, but not compiled or tapped on your emulator in this environment. **No screen is marked device-verified or Done**.
-- The current HOA application-address catalog RPC is **proposed as migration 032** and has **not** been approved/applied. The existing guided verification form therefore retains a manual fallback; it never exposes an unrestricted property directory. No new SQL is bundled or applied.
-- Several detailed finance/business/HOA forms retain their proven underlying screen implementation and styling while v2 provides the new shared shell, headers, role tabs and module entry points. A full pixel-by-pixel replacement of every legacy embedded form has **not** been verified. See `docs/BUILD_REPORT.md`.
-- The previous app's device-only records are not automatically transferred, and login/OAuth/RLS need live staging credentials and real test users to verify.
-- The included local WatermelonDB plugin may require platform-specific native build dependencies; the one-time setup handles the previously observed Android `BuildConfig` flag. Other local build-environment issues may require normal Android troubleshooting.
-
-## Documents
-
-See `docs/BUILD_REPORT.md`, `docs/mobile-test-checklist.md`, `docs/feature-parity.md`, `docs/design-tokens-mapping.md`, and `docs/screen-coverage.md`. No admin website code or SQL migration is altered.
+For Google sign-in, add `lifeledger-v2://auth/callback` to the staging Supabase Auth redirect URLs and configure the staging Google provider. Use the Android development build to check the redirect.

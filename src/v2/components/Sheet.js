@@ -1,18 +1,25 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Modal as RNModal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal as RNModal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useV2Theme } from '../design/ThemeProvider';
 import { FormField } from './Forms';
 import { Button } from './Button';
 export function BottomSheet({visible,onClose,title,children}) {
-  const {colors,spacing,radii,typography}=useV2Theme();
+  const {colors,spacing,radii,typography,sizing}=useV2Theme();
+  const {width}=useWindowDimensions();
+  const {bottom}=useSafeAreaInsets();
   return <RNModal visible={!!visible} transparent onRequestClose={onClose||(()=>{})} animationType="slide" statusBarTranslucent>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={{flex:1}}>
       <Pressable onPress={onClose} style={{flex:1,backgroundColor:'rgba(18,30,45,0.65)'}} accessibilityLabel="Close sheet"/>
-      <View style={{maxHeight:'80%',backgroundColor:colors.surface,borderTopLeftRadius:radii.xl,borderTopRightRadius:radii.xl,padding:spacing.xl}}>
-        <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:spacing.md}}>
+      <View style={{
+        width:'100%',maxWidth:640,maxHeight:'85%',alignSelf:'center',gap:spacing.md,backgroundColor:colors.surface,
+        borderTopLeftRadius:radii.xl,borderTopRightRadius:radii.xl,
+        paddingHorizontal:width<480?spacing.lg:spacing.xl,paddingTop:spacing.md,paddingBottom:Math.max(bottom,spacing.lg),
+      }}>
+        <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:spacing.md}}>
           <Text accessibilityRole="header" style={[typography.sectionTitle,{flex:1,color:colors.text}]}>{title}</Text>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={{minWidth:48,minHeight:48,alignItems:'center',justifyContent:'center'}}><Ionicons name="close" size={24} color={colors.text}/></Pressable>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={{minWidth:sizing.mobileTouchTarget,minHeight:sizing.mobileTouchTarget,alignItems:'center',justifyContent:'center'}}><Ionicons name="close" size={24} color={colors.text}/></Pressable>
         </View>
         {children}
       </View>
@@ -23,25 +30,25 @@ export const AppModal=BottomSheet;
 export function ConfirmDialog({visible,title='Confirm',message,onCancel,onConfirm,confirmLabel='Confirm',danger=false}) {
   const {colors,spacing,typography}=useV2Theme();
   return <BottomSheet visible={visible} onClose={onCancel} title={title}>
-    <Text style={[typography.body,{color:colors.textSecondary,marginBottom:spacing.xl}]}>{message}</Text>
-    <View style={{gap:spacing.sm}}><Button title={confirmLabel} variant={danger?'danger':'primary'} onPress={onConfirm}/><Button title="Cancel" variant="secondary" onPress={onCancel}/></View>
+    <Text style={[typography.body,{color:colors.textSecondary}]}>{message}</Text>
+    <View style={{gap:spacing.md}}><Button title={confirmLabel} variant={danger?'danger':'primary'} onPress={onConfirm}/><Button title="Cancel" variant="secondary" onPress={onCancel}/></View>
   </BottomSheet>;
 }
 /** Selection-only searchable list, deliberately no free-text fallback. */
 export function ComboBox({label,value,options=[],onChange,disabled=false,placeholder='Choose an option',error,clearable=true}) {
   const [visible,setVisible]=useState(false);
   const [query,setQuery]=useState('');
-  const {colors,radii,spacing,typography}=useV2Theme();
+  const {colors,radii,spacing,typography,sizing}=useV2Theme();
   const normalized=options.map(x=>typeof x==='string'?{value:x,label:x}:x);
   const shown=normalized.filter(x=>String(x.label).toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>String(a.label).localeCompare(String(b.label),undefined,{numeric:true,sensitivity:'base'}));
   const selected=normalized.find(x=>x.value===value);
-  return <View>
-    <Text style={[typography.label,{color:colors.text,marginBottom:spacing.xs}]}>{label}</Text>
+  return <View style={{gap:spacing.xs}}>
+    <Text style={[typography.label,{color:colors.text}]}>{label}</Text>
     <Pressable accessibilityRole="button" accessibilityLabel={label}
       accessibilityValue={{text:selected?.label||placeholder}} accessibilityState={{disabled,expanded:visible}}
       onPress={()=>{setQuery('');setVisible(true);}} disabled={disabled}
       style={({pressed})=>({
-        minHeight:48,flexDirection:'row',alignItems:'center',gap:spacing.sm,
+        minHeight:sizing.mobileTouchTarget,flexDirection:'row',alignItems:'center',gap:spacing.sm,
         paddingVertical:spacing.sm,paddingHorizontal:spacing.md,borderRadius:radii.md,
         borderWidth:1,borderColor:colors.inputBorder,backgroundColor:colors.inputBackground,
         opacity:disabled||pressed?0.65:1
@@ -54,7 +61,7 @@ export function ComboBox({label,value,options=[],onChange,disabled=false,placeho
       <FormField label="Search" value={query} onChangeText={setQuery} placeholder="Search options"/>
       <ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight:300,flexShrink:1}}>
         {!shown.length?<Text style={[typography.body,{color:colors.textSecondary,padding:spacing.lg}]}>No matching options.</Text>:null}
-        {shown.map(x=><Pressable key={String(x.value)} onPress={()=>{onChange?.(x.value);setVisible(false);}} accessibilityRole="button" accessibilityState={{selected:x.value===value}} style={{minHeight:48,paddingVertical:spacing.md,justifyContent:'center',borderBottomWidth:1,borderBottomColor:colors.border}}>
+        {shown.map(x=><Pressable key={String(x.value)} onPress={()=>{onChange?.(x.value);setVisible(false);}} accessibilityRole="button" accessibilityState={{selected:x.value===value}} style={{minHeight:sizing.mobileTouchTarget,paddingVertical:spacing.md,justifyContent:'center',borderBottomWidth:1,borderBottomColor:colors.border}}>
           <Text style={[typography.body,{color:colors.text}]}>{x.label}{x.value===value?'  ✓':''}</Text>
         </Pressable>)}
       </ScrollView>

@@ -6,7 +6,7 @@ import { useMobileDesign } from '../v2/design/ThemeProvider';
 export function HeaderAction({ icon, label, onPress, disabled = false, count = 0, showLabel = false }) {
   const { colors, spacing, radii, typography, sizing } = useMobileDesign();
   const { width, fontScale } = useWindowDimensions();
-  const visibleLabel = showLabel && width >= 360 && fontScale < 1.25;
+  const visibleLabel = showLabel && width >= 420 && fontScale < 1.25;
   const badge = count > 99 ? '99+' : String(count);
   return (
     <Pressable
@@ -52,7 +52,7 @@ export function AppHeader({ title, subtitle, onBack, right, icon = 'home-outline
           <Ionicons name={icon} size={22} color={colors.brand} />
         </View>
       )}
-      <View style={{ flex: 1, minWidth: 0 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: spacing.xs }}>
         <Text accessibilityRole="header" numberOfLines={2} style={[typography.pageTitle, { color: colors.text }]}>
           {title}
         </Text>

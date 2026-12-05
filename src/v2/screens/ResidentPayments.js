@@ -11,9 +11,9 @@ import { downloadResidentReceipt } from '../services/residentReceiptDownload';
 function PaymentLine({title,amount,detail,children}) {
   const {colors,typography,spacing}=useV2Theme();
   return <Card style={{gap:spacing.sm}}>
-    <View style={{flexDirection:'row',alignItems:'flex-start',gap:spacing.md}}>
-      <Text style={[typography.sectionTitle,{color:colors.text,flex:1}]}>{title}</Text>
-      <Text style={[typography.label,{color:colors.brand}]}>{formatPeso(amount)}</Text>
+    <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'baseline',columnGap:spacing.md,rowGap:spacing.xs}}>
+      <Text style={[typography.sectionTitle,{color:colors.text,flexBasis:144,flexGrow:1}]}>{title}</Text>
+      <Text style={[typography.label,{color:colors.brand,flexShrink:1}]}>{formatPeso(amount)}</Text>
     </View>
     <Text style={[typography.body,{color:colors.textSecondary}]}>{detail}</Text>
     {children}
@@ -47,7 +47,7 @@ export function ReceiptHistory({receipts,hasMore,onLoadMore,loading}) {
     }
   }
 
-  return <View style={{gap:spacing.md,marginBottom:spacing.lg}}>
+  return <View style={{gap:spacing.lg,marginBottom:spacing.lg}}>
     {!receipts.length?<EmptyState title="No verified payments yet" icon="receipt-outline"/>:receipts.map(receipt=>{
       const reference=receipt.receipt_number?'Receipt '+receipt.receipt_number:'Reference '+(receipt.reference_number||'not recorded');
       const date=formatResidentDate(receipt.issued_at);
@@ -55,11 +55,13 @@ export function ReceiptHistory({receipts,hasMore,onLoadMore,loading}) {
       return <PaymentLine key={receipt.id} title={receipt.description} amount={receipt.amount} detail={date}>
         <Text style={[typography.body,{color:colors.text}]}>Payment method: {method}</Text>
         <Text selectable style={[typography.caption,{color:colors.textSecondary}]}>{reference}</Text>
-        {receipt.receipt_number && Platform.OS === 'android'
-          ? <Button title="Download PDF" onPress={() => download(receipt.id)}/>
-          : null}
-        <Button title={receipt.receipt_number?'Share receipt reference':'Share payment reference'} variant="secondary"
-          onPress={()=>Share.share({message:[receipt.description,date,formatPeso(receipt.amount),method,reference].join('\n')})}/>
+        <View style={{gap:spacing.md,marginTop:spacing.xs}}>
+          {receipt.receipt_number && Platform.OS === 'android'
+            ? <Button title="Download PDF" onPress={() => download(receipt.id)}/>
+            : null}
+          <Button title={receipt.receipt_number?'Share receipt reference':'Share payment reference'} variant="secondary"
+            onPress={()=>Share.share({message:[receipt.description,date,formatPeso(receipt.amount),method,reference].join('\n')})}/>
+        </View>
       </PaymentLine>;
     })}
     {hasMore?<Button title="Load older payments" variant="secondary" loading={loading} onPress={onLoadMore}/>:null}

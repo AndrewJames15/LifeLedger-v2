@@ -35,7 +35,7 @@ export function HOAModules({navigation}){
   <View style={{borderWidth:1,borderColor:colors.inputBorder,backgroundColor:colors.surface,borderRadius:radii.md,paddingHorizontal:spacing.md,minHeight:48,justifyContent:'center'}}>
    <TextInput accessibilityLabel="Search HOA modules" value={query} onChangeText={setQuery} placeholder="Find an HOA service" placeholderTextColor={colors.textSecondary} style={[typography.body,{color:colors.text}]}/>
   </View>
-  {!groups.length?<EmptyState title="No matching modules" description="Try another search term."/>:groups.map(g=><View key={g.name}>
+  {!groups.length?<EmptyState title="No matching modules" description="Try another search term."/>:groups.map(g=><View key={g.name} style={{gap:spacing.md}}>
    <SectionHeader title={g.name}/><View style={{flexDirection:'row',flexWrap:'wrap',gap:spacing.md}}>
    {g.items.map(([title,icon,section])=><QuickActionTile key={section} title={title} icon={icon} onPress={()=>navigation.navigate('HOAService',{section})}/>)}</View>
   </View>)}

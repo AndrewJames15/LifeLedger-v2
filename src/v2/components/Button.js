@@ -12,7 +12,7 @@ export function Button({title,children,onPress,variant='primary',disabled=false,
   const bg=variant==='primary'?colors.primaryButton:variant==='secondary'?colors.secondaryButton:isDanger?colors.danger:'transparent';
   const fg=variant==='primary'?colors.primaryButtonText:variant==='secondary'?colors.secondaryButtonText:isDanger?colors.primaryButtonText:colors.brand;
   return <Pressable onPress={run} disabled={disabled||busy||!onPress} accessibilityRole="button" accessibilityState={{disabled:disabled||busy,busy}}
-    hitSlop={4} style={({pressed})=>[{minHeight:sizing.mobileTouchTarget,borderRadius:radii.md,alignItems:'center',justifyContent:'center',paddingHorizontal:spacing.lg,flexDirection:'row',gap:spacing.sm,backgroundColor:bg,borderWidth:variant==='outline'?1:0,borderColor:colors.border,opacity:disabled?0.5:pressed?0.8:1},style]}>
-    {busy?<ActivityIndicator color={fg}/>:<>{icon?<View>{icon}</View>:null}<Text style={[typography.button,{color:fg,textAlign:'center'}]}>{title||children}</Text></>}
+    hitSlop={4} style={({pressed})=>[{minHeight:sizing.mobileTouchTarget,borderRadius:radii.md,alignItems:'center',justifyContent:'center',paddingHorizontal:spacing.lg,paddingVertical:spacing.sm,flexDirection:'row',gap:spacing.sm,backgroundColor:bg,borderWidth:variant==='outline'?1:0,borderColor:colors.border,opacity:disabled?0.5:pressed?0.8:1},style]}>
+    {busy?<ActivityIndicator color={fg}/>:<>{icon?<View>{icon}</View>:null}<Text style={[typography.button,{color:fg,textAlign:'center',flexShrink:1}]}>{title||children}</Text></>}
   </Pressable>;
 }

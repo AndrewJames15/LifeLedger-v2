@@ -54,7 +54,7 @@ function CommunitySettings({navigation}){
    <NotificationSettings/>
    <Card>
      <ListItem title="Account security" icon="shield-checkmark-outline" onPress={()=>navigation.navigate('AccountSecurity')}/>
-     <ListItem title="Help & tutorials" icon="help-circle-outline" onPress={()=>navigation.navigate('Help')}/>
+     <ListItem title="Help & tutorials" icon="help-circle-outline" onPress={()=>navigation.navigate('Help')} divider={false}/>
    </Card>
    <SignOutControl/>
  </Screen>;
@@ -89,13 +89,13 @@ function ResidentServices({route,navigation}){
    onSelectSection={next=>navigation.setParams({section:next})}/>;
 }
 function GuardAccessCheck(){
- const {colors}=useV2Theme();
+ const {colors,spacing}=useV2Theme();
  const {online,loading,allowed,error,refresh}=useMembership();
  if(online!==true)return <Screen header={<Header title="Guard account"/>} onRefresh={refresh}><OnlineOnlyNotice onRetry={refresh}/><SignOutControl/></Screen>;
  if(loading)return <Screen header={<Header title="Guard account"/>}><Skeleton label="Checking staff invitation…"/></Screen>;
  if(!allowed)return <View style={{flex:1}}>
    <View style={{flex:1}}><HOAGuardScreen section="all" onAccessRefresh={refresh}/></View>
-   <View style={{paddingHorizontal:16,paddingBottom:12,backgroundColor:colors.background}}><SignOutControl/></View>
+   <View style={{paddingHorizontal:spacing.lg,paddingBottom:spacing.md,backgroundColor:colors.background}}><SignOutControl/></View>
   </View>;
  return null;
 }

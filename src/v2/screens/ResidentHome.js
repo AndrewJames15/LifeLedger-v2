@@ -140,20 +140,20 @@ export function ResidentHome({ navigation }) {
                   </Text>
                   <Button title="Pay now" onPress={() => open('dues')} />
                 </Card>
-                <View>
+                <View style={{gap:spacing.xs}}>
                   <SectionHeader title="Latest announcement" action="View all" onAction={() => open('announcements')} />
                   {data.announcement ? (
                     <AnnouncementCard announcement={data.announcement} timeZone={timeZone}
                       onReadMore={() => open('announcements', data.announcement.id)} />
                   ) : <EmptyState icon="megaphone-outline" title="No announcements yet" />}
                 </View>
-                <View>
+                <View style={{gap:spacing.xs}}>
                   <SectionHeader title="Garbage collection" action="View schedule" onAction={() => open('garbage')} />
                   <CollectionCard schedules={data.schedules} events={data.events} phaseId={address?.phase_id} timeZone={timeZone} />
                 </View>
               </>
             ) : null}
-            <View>
+            <View style={{gap:spacing.md}}>
               <SectionHeader title="Quick actions" />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
                 {ACTIONS.map(([title, icon, section]) => (

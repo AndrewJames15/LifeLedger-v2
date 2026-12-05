@@ -52,21 +52,21 @@ export function ProfileHub({ navigation, mode = 'personal', membership, allowed,
           ) : null}
         </View>
       </Card>
-      <View>
+      <View style={{gap:spacing.md}}>
         <SectionHeader title="Preferences" />
         <Card>
           <ThemeToggle />
           <ListItem title="Settings" icon="settings-outline" onPress={() => route('Settings')} />
-          <ListItem title="Account security" icon="shield-checkmark-outline" onPress={() => route('AccountSecurity')} />
-          {mode === 'resident' ? <ListItem title="HOA account status" icon="business-outline" onPress={() => route('HOA')} /> : null}
+          <ListItem title="Account security" icon="shield-checkmark-outline" onPress={() => route('AccountSecurity')} divider={mode==='resident'} />
+          {mode === 'resident' ? <ListItem title="HOA account status" icon="business-outline" onPress={() => route('HOA')} divider={false} /> : null}
         </Card>
       </View>
-      <View>
+      <View style={{gap:spacing.md}}>
         <SectionHeader title="Support" />
         <Card>
           <ListItem title="Help & tutorials" icon="help-circle-outline" onPress={() => route('Help')} />
           <ListItem title="About LifeLedger" icon="information-circle-outline" onPress={() => route('About')} />
-          <ListItem title="Choose a different portal" icon="swap-horizontal-outline" onPress={() => switchPortal()} />
+          <ListItem title="Choose a different portal" icon="swap-horizontal-outline" onPress={() => switchPortal()} divider={false} />
         </Card>
       </View>
       <SignOutControl />

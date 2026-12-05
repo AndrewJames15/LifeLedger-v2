@@ -53,10 +53,7 @@ export function ContactsScreen(){
   return <Screen header={header} onRefresh={()=>load({background:true})}>
     {state.error?<ErrorState message={state.error} onRetry={load}/>:state.loading?<Skeleton label="Loading contacts…"/>:contacts.length?contacts.map(contact=><Card key={contact.id}>
       <View style={{flexDirection:'row',alignItems:'center',gap:spacing.md}}>
-        <View style={{width:44,height:44,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:colors.surfaceAlt}}>
-          <Ionicons name="call-outline" size={21} color={colors.brand}/>
-        </View>
-        <View style={{flex:1,gap:spacing.xs}}>
+        <View style={{flex:1,minWidth:0,gap:spacing.xs}}>
           <Text style={[typography.sectionTitle,{color:colors.text}]}>{contact.name}</Text>
           <Text style={[typography.caption,{color:colors.textSecondary}]}>{contact.category}</Text>
           <Text style={[typography.body,{color:colors.text}]}>{contact.phone_number}</Text>

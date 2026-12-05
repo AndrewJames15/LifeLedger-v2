@@ -52,15 +52,15 @@ const styles = liveStyleSheet(() => StyleSheet.create({
     borderRadius:adminRadii.lg, padding:SPACE.lg, marginBottom:SPACE.lg },
   title: { ...adminTypography.pageTitle, color:C.ink, marginBottom:SPACE.lg },
   muted: { ...adminTypography.body, color:C.muted, marginVertical:SPACE.xs },
-  line: { paddingVertical:SPACE.md, borderBottomWidth:adminSizing.borderWidth, borderBottomColor:C.line },
+  line: { paddingVertical:SPACE.md, gap:SPACE.xs, borderBottomWidth:adminSizing.borderWidth, borderBottomColor:C.line },
 }));
 function CameraScanner({isOpen,onScan,onClose,onOpen,openLabel,cancelLabel}){
  const isFocused=useIsFocused();
- return isOpen&&isFocused?<>
+ return isOpen&&isFocused?<View style={{gap:SPACE.sm}}>
   <CameraView style={{height:adminSizing.cameraPreviewHeight,borderRadius:adminRadii.md,overflow:'hidden'}} facing="back"
    barcodeScannerSettings={{barcodeTypes:['qr']}} onBarcodeScanned={({data})=>onScan(data)}/>
   <Button title={cancelLabel} onPress={onClose}/>
- </>:<Button title={openLabel} onPress={onOpen}/>;
+ </View>:<Button title={openLabel} onPress={onOpen}/>;
 }
 function report(error,title='HOA request failed'){
   const detail=String(error?.message||error||'Something went wrong.');
@@ -783,7 +783,7 @@ export function HOAResidentScreen({
   <Button title="Upload residency evidence (PDF / photo)" disabled={working} onPress={()=>uploadEvidence(membership)}/>
   <Muted>An administrator or secretary must approve the application. Rejected applications require staff assistance to reapply.</Muted>
  </Card>:<>
-  {sectionTabs&&onSelectSection?<SectionTabs choices={sectionTabs} value={section} onChange={onSelectSection}/>:null}
+  {sectionTabs&&onSelectSection?<SectionTabs choices={sectionTabs} value={section} onChange={onSelectSection} style={{marginBottom:SPACE.lg}}/>:null}
   {(section==='all' || section==='home') && (<Card title="HOA home"><Muted>Welcome, {membership.full_name||'resident'} · Block {prop?.block||'—'}, Lot {prop?.lot||'—'}</Muted>
    <View style={{flexDirection:'row',flexWrap:'wrap',gap:SPACE.sm,marginVertical:SPACE.md}}>
     <HOAStat label="Unpaid dues" value={charges.filter(c=>c.status==='unpaid').length}/>
@@ -1019,11 +1019,12 @@ export function HOAGuardScreen({section='all',onAccessRefresh}){
  const [assignment,setAssignment]=useState(null);
  const member=assignment?.status==='active'?assignment:null;
  const [loading,setLoading]=useState(true),[signedIn,setSignedIn]=useState(false),[working,setWorking]=useState(false);
- const [invite,setInvite]=useState(''),[token,setToken]=useState(''),[vehicle,setVehicle]=useState(null),[scanOpen,setScanOpen]=useState(false);
+ const [invite,setInvite]=useState(''),[token,setToken]=useState(''),[vehicle,setVehicle]=useState(null);
+ const [scanner,setScanner]=useState(null);
  const [permission,requestPermission]=useCameraPermissions();
  const [visits,setVisits]=useState([]),[trucks,setTrucks]=useState([]),[phases,setPhases]=useState([]),[visitId,setVisitId]=useState(''),[phaseId,setPhaseId]=useState('');
- const [visitorToken,setVisitorToken]=useState(''),[visitorDetails,setVisitorDetails]=useState(null),[visitorScanOpen,setVisitorScanOpen]=useState(false),[openVisitors,setOpenVisitors]=useState([]);
- const [stickerToken,setStickerToken]=useState(''),[stickerPlate,setStickerPlate]=useState(''),[stickerDetails,setStickerDetails]=useState(null),[stickerScanOpen,setStickerScanOpen]=useState(false),[openVehicleVisits,setOpenVehicleVisits]=useState([]);
+ const [visitorToken,setVisitorToken]=useState(''),[visitorDetails,setVisitorDetails]=useState(null),[openVisitors,setOpenVisitors]=useState([]);
+ const [stickerToken,setStickerToken]=useState(''),[stickerPlate,setStickerPlate]=useState(''),[stickerDetails,setStickerDetails]=useState(null),[openVehicleVisits,setOpenVehicleVisits]=useState([]);
  const [guardShifts,setGuardShifts]=useState([]),[guardIncidents,setGuardIncidents]=useState([]);
  const [guardIncidentKind,setGuardIncidentKind]=useState('security'),[guardIncidentDetails,setGuardIncidentDetails]=useState(''),[handoverNotes,setHandoverNotes]=useState('');
  async function load({background=false}={}){if(!background)setLoading(true);try{
@@ -1077,7 +1078,10 @@ export function HOAGuardScreen({section='all',onAccessRefresh}){
   await callHoa('hoa_record_phase_event',{p_visit:visitId,p_phase:phaseId,p_event:kind});
   Alert.alert('Collection status recorded',kind==='phase_started'?'Residents of this phase can now see collection started.':'Residents of this phase can now see collection completed.');
  });}
- async function scan(){if(!permission?.granted){const next=await requestPermission();if(!next.granted)return Alert.alert('Camera permission required','Allow camera access to scan truck QR. A manual entry fallback is available.');}setVehicle(null);setVisitorScanOpen(false);setScanOpen(true);}
+ async function scan(){
+  if(!permission?.granted){const next=await requestPermission();if(!next.granted)return Alert.alert('Camera permission required','Allow camera access to scan truck QR. A manual entry fallback is available.');}
+  setVehicle(null);setScanner('truck');
+ }
  async function verifyVisitor(){await run(async()=>{
   const data=await callHoa('hoa_lookup_visitor_pass',{p_token:visitorToken.trim()});setVisitorDetails(data);
   Alert.alert('Visitor pass verified','Check the visitor identity and any vehicle plate against the person at the gate.');
@@ -1092,7 +1096,7 @@ export function HOAGuardScreen({section='all',onAccessRefresh}){
  });}
  async function scanSticker(){
   if(!permission?.granted){const next=await requestPermission();if(!next.granted)return Alert.alert('Camera permission required','Allow camera access to scan a sticker or search by plate.');}
-  setScanOpen(false);setVisitorScanOpen(false);setStickerDetails(null);setStickerScanOpen(true);
+  setStickerDetails(null);setScanner('sticker');
  }
  async function verifySticker(){await run(async()=>{
   if(!member)throw new Error('An active guard assignment is required.');
@@ -1122,7 +1126,7 @@ export function HOAGuardScreen({section='all',onAccessRefresh}){
  });}
  async function scanVisitor(){
   if(!permission?.granted){const next=await requestPermission();if(!next.granted)return Alert.alert('Camera required','Enable camera permission or enter the visitor token manually.');}
-  setVisitorDetails(null);setVisitorScanOpen(true);setScanOpen(false);
+  setVisitorDetails(null);setScanner('visitor');
  }
  return <Screen header={<AppHeader title={GUARD_TITLES[section]||'Guard account'} subtitle={COMMUNITY_NAME} icon="shield-checkmark-outline"/>}
   onRefresh={async()=>{await load({background:true});await onAccessRefresh?.();}} refreshDisabled={working} contentStyle={{gap:0}}>
@@ -1158,8 +1162,8 @@ export function HOAGuardScreen({section='all',onAccessRefresh}){
  </Card>)}
  {(section==='all' || section==='scan' || section==='passes') && (<Card title="Verify permanent truck QR">
   <Muted>QR codes remain valid until revoked by the HOA admin. A QR can be photographed: always check the truck’s actual plate and contractor.</Muted>
-  <CameraScanner isOpen={scanOpen} onScan={data=>{setScanOpen(false);setToken(data);setVehicle(null);}}
-   onClose={()=>setScanOpen(false)} onOpen={scan} openLabel="Scan truck QR with camera" cancelLabel="Cancel scan"/>
+  <CameraScanner isOpen={scanner==='truck'} onScan={data=>{setScanner(null);setToken(data);setVehicle(null);}}
+   onClose={()=>setScanner(null)} onOpen={scan} openLabel="Scan truck QR with camera" cancelLabel="Cancel scan"/>
   <Input autoCapitalize="none" autoCorrect={false} placeholder="Or enter LLTRUCK token" value={token} onChangeText={v=>{setToken(v);setVehicle(null);}}/>
   <Button title="Verify credential and display truck details" disabled={working||!token.trim()} onPress={validate}/>
   {vehicle?<View style={styles.line}><Heading>Plate: {vehicle.plate_number}</Heading><Text>Contractor / vehicle: {vehicle.description||'Not specified'}</Text>
@@ -1169,8 +1173,8 @@ export function HOAGuardScreen({section='all',onAccessRefresh}){
  </Card>)}
  {(section==='all' || section==='scan' || section==='passes' || section==='inside') && (<Card title="Resident vehicle sticker checkpoint">
   <Muted>Scan the HOA-issued physical vehicle sticker or search by plate. Match the actual vehicle details. The QR alone is not proof of physical identity.</Muted>
-  <CameraScanner isOpen={stickerScanOpen} onScan={data=>{setStickerScanOpen(false);setStickerToken(data);setStickerDetails(null);}}
-   onClose={()=>setStickerScanOpen(false)} onOpen={scanSticker} openLabel="Scan vehicle sticker QR" cancelLabel="Cancel sticker scan"/>
+  <CameraScanner isOpen={scanner==='sticker'} onScan={data=>{setScanner(null);setStickerToken(data);setStickerDetails(null);}}
+   onClose={()=>setScanner(null)} onOpen={scanSticker} openLabel="Scan vehicle sticker QR" cancelLabel="Cancel sticker scan"/>
   <Input placeholder="LLSTICK QR token (optional)" autoCapitalize="none" autoCorrect={false} value={stickerToken} onChangeText={v=>{setStickerToken(v);setStickerDetails(null);}}/>
   <Input placeholder="Or search registered plate" autoCapitalize="characters" autoCorrect={false} value={stickerPlate} onChangeText={v=>{setStickerPlate(v);setStickerDetails(null);}}/>
   <Button title="Verify registered sticker" disabled={working||(!stickerToken.trim()&&!stickerPlate.trim())} onPress={verifySticker}/>
@@ -1193,8 +1197,8 @@ export function HOAGuardScreen({section='all',onAccessRefresh}){
  {(section==='all'||section==='inside'||section==='passes') && <GuardShuttlePanel member={member}/>}
  {(section==='all' || section==='scan' || section==='passes') && (<Card title="Visitor QR security checkpoint">
   <Muted>Visitor QR codes expire and permit one entry only. Confirm the actual visitor identity and vehicle before authorizing access.</Muted>
-  <CameraScanner isOpen={visitorScanOpen} onScan={data=>{setVisitorScanOpen(false);setVisitorToken(data);setVisitorDetails(null);}}
-   onClose={()=>setVisitorScanOpen(false)} onOpen={scanVisitor} openLabel="Scan visitor QR with camera" cancelLabel="Cancel visitor scan"/>
+  <CameraScanner isOpen={scanner==='visitor'} onScan={data=>{setScanner(null);setVisitorToken(data);setVisitorDetails(null);}}
+   onClose={()=>setScanner(null)} onOpen={scanVisitor} openLabel="Scan visitor QR with camera" cancelLabel="Cancel visitor scan"/>
   <Input placeholder="Or enter LLVISIT code" autoCapitalize="none" autoCorrect={false} value={visitorToken} onChangeText={v=>{setVisitorToken(v);setVisitorDetails(null);}}/>
   <Button title="Verify visitor pass" disabled={working||!visitorToken.trim()} onPress={verifyVisitor}/>
   {visitorDetails?<View style={styles.line}>

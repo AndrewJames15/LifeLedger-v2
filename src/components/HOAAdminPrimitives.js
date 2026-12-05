@@ -85,11 +85,11 @@ export function HOACard({ title, children, help, icon }) {
   return <View style={{
     backgroundColor: colors.surface, borderWidth: adminSizing.borderWidth,
     borderColor: colors.border, borderRadius: adminRadii.lg,
-    padding: adminSpacing.lg, marginBottom: adminSpacing.lg,
+    padding: adminSpacing.lg, marginBottom: adminSpacing.lg, gap: adminSpacing.sm,
     ...(dark ? adminShadows.cardDark : adminShadows.cardLight),
   }}>
     {title ? <View style={{ flexDirection: 'row', alignItems: 'center',
-      gap: adminSpacing.sm, marginBottom: adminSpacing.md }}>
+      gap: adminSpacing.md, marginBottom: adminSpacing.xs }}>
       {icon ? <AdminAlignedIcon name={icon} size={adminSizing.iconInline} color={colors.brand} /> : null}
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.3}
         style={{ ...adminTypography.sectionTitle, color: colors.text, flex: 1 }}>{title}</Text>

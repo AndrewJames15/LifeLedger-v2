@@ -10,10 +10,10 @@ export function Card({children,style}) {
   return <View style={[{backgroundColor:colors.surface,borderColor:colors.border,borderWidth:1,borderRadius:radii.lg,padding:spacing.lg},cardShadow,style]}>{children}</View>;
 }
 export function SectionHeader({title,action,onAction}) {
-  const {colors,typography,spacing}=useMobileDesign();
-  return <View style={{minHeight:48,flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:spacing.sm}}>
+  const {colors,typography,spacing,sizing}=useMobileDesign();
+  return <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:spacing.md}}>
     <Text accessibilityRole="header" style={[typography.sectionTitle,{color:colors.text,flex:1}]}>{title}</Text>
-    {action?<Pressable onPress={onAction} accessibilityRole="button" disabled={!onAction} style={{minHeight:48,justifyContent:'center'}}><Text style={[typography.button,{color:colors.brand}]}>{action}</Text></Pressable>:null}
+    {action?<Pressable onPress={onAction} accessibilityRole="button" disabled={!onAction} style={{minHeight:sizing.mobileTouchTarget,maxWidth:'42%',justifyContent:'center',paddingVertical:spacing.xs}}><Text style={[typography.button,{color:colors.brand,textAlign:'right'}]}>{action}</Text></Pressable>:null}
   </View>;
 }
 export function Badge({label,tone='neutral'}) {
@@ -23,11 +23,11 @@ export function Badge({label,tone='neutral'}) {
       <Text style={[typography.label,{color:pair.text}]}>{label}</Text>
   </View>;
 }
-export function ListItem({title,subtitle,icon,right,onPress}) {
+export function ListItem({title,subtitle,icon,right,onPress,divider=true}) {
   const {colors,typography,spacing}=useMobileDesign();
-  return <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress?'button':undefined} style={({pressed})=>({minHeight:56,flexDirection:'row',gap:spacing.md,alignItems:'center',paddingVertical:spacing.sm,borderBottomWidth:1,borderBottomColor:colors.border,opacity:pressed?0.7:1})}>
+  return <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress?'button':undefined} style={({pressed})=>({minHeight:56,flexDirection:'row',gap:spacing.md,alignItems:'center',paddingVertical:spacing.md,borderBottomWidth:divider?1:0,borderBottomColor:colors.border,opacity:pressed?0.7:1})}>
     {icon?<Ionicons name={icon} size={20} color={colors.brand}/>:null}
-    <View style={{flex:1}}><Text style={[typography.body,{color:colors.text}]}>{title}</Text>{subtitle?<Text style={[typography.caption,{color:colors.textSecondary}]}>{subtitle}</Text>:null}</View>
+    <View style={{flex:1,gap:spacing.xs}}><Text style={[typography.body,{color:colors.text}]}>{title}</Text>{subtitle?<Text style={[typography.caption,{color:colors.textSecondary}]}>{subtitle}</Text>:null}</View>
     {right|| (onPress?<Ionicons name="chevron-forward" size={20} color={colors.textSecondary}/>:null)}
   </Pressable>;
 }

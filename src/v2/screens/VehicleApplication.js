@@ -257,14 +257,20 @@ export function VehicleApplication({ membership, vehicle, onSubmitted, onStepCha
           disabled={blocked} onChange={value => edit('registration_ownership', value)}/>
         <Text style={caption}>Choose the registered owner to see which documents you need.</Text>
       </View>
-      <Text accessibilityRole="header" style={heading}>Vehicle Documents</Text>
-      {vehicleDocuments.map(renderUpload)}
-      <Text accessibilityRole="header" style={heading}>Resident Documents</Text>
-      {RESIDENT_DOCUMENTS.map(renderUpload)}
+      <View style={{gap:spacing.md}}>
+        <Text accessibilityRole="header" style={heading}>Vehicle Documents</Text>
+        {vehicleDocuments.map(renderUpload)}
+      </View>
+      <View style={{gap:spacing.md}}>
+        <Text accessibilityRole="header" style={heading}>Resident Documents</Text>
+        {RESIDENT_DOCUMENTS.map(renderUpload)}
+      </View>
       {failure && !failure.key ? <Text accessibilityRole="alert" style={errorStyle}>{failure.message}</Text> : null}
-      <Button title="Back" variant="secondary" disabled={blocked} onPress={() => showStep(1)}/>
-      <Button title={vehicle ? 'Resubmit Vehicle Sticker Request' : 'Submit Vehicle Sticker Request'}
-        loading={sending} disabled={blocked || !canSubmit} onPress={submit}/>
+      <View style={{gap:spacing.md}}>
+        <Button title="Back" variant="secondary" disabled={blocked} onPress={() => showStep(1)}/>
+        <Button title={vehicle ? 'Resubmit Vehicle Sticker Request' : 'Submit Vehicle Sticker Request'}
+          loading={sending} disabled={blocked || !canSubmit} onPress={submit}/>
+      </View>
     </>}
     <VehicleStepProgress step={step}/>
   </ResidentFormStack>;

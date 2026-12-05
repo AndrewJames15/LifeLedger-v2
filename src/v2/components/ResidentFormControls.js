@@ -8,7 +8,7 @@ import { BottomSheet, Select } from './Sheet';
 
 export function ResidentFormStack({ children }) {
   const { spacing } = useMobileDesign();
-  return <View style={{ gap: spacing.md }}>{children}</View>;
+  return <View style={{ gap: spacing.lg }}>{children}</View>;
 }
 
 const WORDS = { gcash: 'GCash', maya: 'Maya', hoa: 'HOA', qr: 'QR', pdf: 'PDF', suv: 'SUV', id: 'ID' };
@@ -36,16 +36,17 @@ export function ResidentSelect({ label, value, options, onChange, disabled, plac
     placeholder={placeholder} clearable={false} />;
 }
 
-export function SectionTabs({ choices, value, onChange }) {
-  const { colors, radii, spacing, typography } = useMobileDesign();
-  return <View accessibilityRole="tablist" style={{
+export function SectionTabs({ choices, value, onChange, style }) {
+  const { colors, radii, spacing, typography, sizing } = useMobileDesign();
+  return <View accessibilityRole="tablist" style={[{
     flexDirection: 'row', padding: spacing.xs, gap: spacing.xs,
-    backgroundColor: colors.surfaceAlt, borderRadius: radii.md, marginBottom: spacing.lg,
-  }}>
+    backgroundColor: colors.surfaceAlt, borderRadius: radii.md,
+  },style]}>
     {choices.map(([id, label]) => (
       <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: value === id }}
         onPress={() => onChange(id)} style={{
-          flex: 1, minHeight: 48, padding: spacing.sm, justifyContent: 'center', alignItems: 'center',
+          flex: 1, minHeight: sizing.mobileTouchTarget, paddingVertical: spacing.sm, paddingHorizontal: spacing.xs,
+          justifyContent: 'center', alignItems: 'center',
           backgroundColor: value === id ? colors.surface : 'transparent', borderRadius: radii.sm,
         }}>
         <Text style={[typography.button, { textAlign: 'center', color: value === id ? colors.brand : colors.textSecondary }]}>{label}</Text>
@@ -117,7 +118,7 @@ export function ResidentDateField({
     setVisible(false);
   }
 
-  return <View style={{ gap: spacing.xs, marginBottom: spacing.sm }}>
+  return <View style={{ gap: spacing.xs }}>
     <Text style={[typography.label, { color: colors.text }]}>{label}</Text>
     <DateControl label={label} text={value ? formatResidentDate(value, withTime) : 'Choose a date'}
       icon="calendar-outline" onPress={open} disabled={disabled} />

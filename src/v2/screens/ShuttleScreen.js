@@ -1,5 +1,5 @@
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {Alert,Linking,Pressable,Text,View} from 'react-native';
+import {Alert,Linking,Pressable,Share,Text,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import MapView,{Marker} from 'react-native-maps';
@@ -37,13 +37,14 @@ function coordsFromRegion(region){
   return {latitude:Number(region.latitude),longitude:Number(region.longitude)};
 }
 
-function LocationMap({pickup,onChange,colors}){
-  if(!pickup)return <View style={{height:190,borderRadius:16,backgroundColor:colors.surfaceAlt,alignItems:'center',justifyContent:'center',padding:20}}>
+function LocationMap({pickup,onChange}){
+  const {colors,spacing,radii,typography}=useV2Theme();
+  if(!pickup)return <View style={{minHeight:160,borderRadius:radii.lg,backgroundColor:colors.surfaceAlt,alignItems:'center',justifyContent:'center',padding:spacing.lg,gap:spacing.sm}}>
     <Ionicons name="location-outline" size={28} color={colors.textSecondary}/>
-    <Text style={{color:colors.textSecondary,textAlign:'center',marginTop:8}}>Use your current location or search for a pickup point.</Text>
+    <Text style={[typography.body,{color:colors.textSecondary,textAlign:'center'}]}>Use your current location or search for a pickup point.</Text>
   </View>;
   const region={...pickup,latitudeDelta:0.008,longitudeDelta:0.008};
-  return <MapView style={{height:220,borderRadius:16,overflow:'hidden'}} region={region}
+  return <MapView style={{height:220,borderRadius:radii.lg,overflow:'hidden'}} region={region}
     onPress={event=>onChange(coordsFromRegion(event.nativeEvent.coordinate))}
     showsUserLocation
     loadingEnabled>
@@ -52,7 +53,7 @@ function LocationMap({pickup,onChange,colors}){
 }
 
 export function ResidentShuttleScreen(){
-  const {colors,typography,spacing,radii}=useV2Theme();
+  const {colors,typography,spacing,radii,sizing}=useV2Theme();
   const {active,allowed,online,loading:checking,refresh}=useMembership();
   const [section,setSection]=useState('request');
   const [pickup,setPickup]=useState(null);
@@ -152,36 +153,33 @@ export function ResidentShuttleScreen(){
   return <Screen header={header} onRefresh={loadRequests} refreshDisabled={state.submitting}>
     <SectionTabs choices={SHUTTLE_SECTIONS} value={section} onChange={setSection}/>
     {state.error?<Text accessibilityRole="alert" style={[typography.body,{color:colors.status.danger.text}]}>{state.error}</Text>:null}
-    {section==='request'?<Card>
+    {section==='request'?<Card style={{gap:spacing.lg}}>
       <Text style={[typography.body,{color:colors.text}]}>Your name, home address, and contact number are shared with the guard. Move the pin or search for another pickup point before sending.</Text>
-      <View style={{marginTop:spacing.md,gap:spacing.md}}>
+      <View style={{gap:spacing.md}}>
         <Button title={state.locating?'Finding your location…':'Use my current location'} variant="secondary" disabled={state.locating||state.submitting} onPress={locate} icon={<Ionicons name="locate-outline" size={18} color={colors.secondaryButtonText}/>}/>
-        <LocationMap colors={colors} pickup={pickup} onChange={coords=>{setAccuracy(null);setPickupCoords(coords);}}/>
+        <LocationMap pickup={pickup} onChange={coords=>{setAccuracy(null);setPickupCoords(coords);}}/>
         <TextInput label="Pickup address or landmark" value={pickupAddress} onChangeText={setPickupAddress} placeholder="Street, gate, or landmark"/>
         <TextInput label="Search for an address" value={search} onChangeText={setSearch} placeholder="Street, gate, or landmark"
           returnKeyType="search" onSubmitEditing={()=>{if(!state.searching&&!state.submitting&&search.trim().length>=3)searchAddress();}}/>
         <Button title="Search" variant="secondary" loading={state.searching}
           disabled={state.submitting||search.trim().length<3} onPress={searchAddress}/>
         {searchResults.map(result=><Pressable key={result.place_id} onPress={()=>{setAccuracy(null);setPickupCoords({latitude:Number(result.lat),longitude:Number(result.lon)},result.display_name);setSearchResults([]);}}
-          style={{paddingVertical:spacing.sm,borderBottomWidth:1,borderBottomColor:colors.border}}>
+          accessibilityRole="button" style={{minHeight:sizing.mobileTouchTarget,justifyContent:'center',paddingVertical:spacing.sm,borderBottomWidth:1,borderBottomColor:colors.border}}>
           <Text style={[typography.body,{color:colors.text}]}>{result.display_name}</Text>
         </Pressable>)}
-        <Button title={state.submitting?'Submitting…':'Request Tricycle'} disabled={state.submitting||!pickup||!pickupAddress.trim()||Boolean(activeRequest)} onPress={submit}/>
-        {activeRequest?<Text style={[typography.caption,{color:colors.textSecondary}]}>You have an active request. Open My Shuttle Requests to check its status or cancel it.</Text>:null}
       </View>
+      <Button title={state.submitting?'Submitting…':'Request Tricycle'} disabled={state.submitting||!pickup||!pickupAddress.trim()||Boolean(activeRequest)} onPress={submit}/>
+      {activeRequest?<Text style={[typography.caption,{color:colors.textSecondary}]}>You have an active request. Open My Shuttle Requests to check its status or cancel it.</Text>:null}
     </Card>:<>
-    {state.loading?<Skeleton label="Loading requests…"/>:requests.length?requests.map(request=><Card key={request.id} style={{marginBottom:spacing.md}}>
-      <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:spacing.sm}}>
-        <Text style={[typography.sectionTitle,{color:colors.text,flex:1}]}>{readableStatus(request.status)}</Text>
-        <Badge label={readableStatus(request.status)} tone={statusTone(request.status)}/>
-      </View>
-      <Text style={[typography.body,{color:colors.text,marginTop:spacing.sm}]}>{request.pickup_address}</Text>
+    {state.loading?<Skeleton label="Loading requests…"/>:requests.length?requests.map(request=><Card key={request.id} style={{gap:spacing.sm}}>
+      <Badge label={readableStatus(request.status)} tone={statusTone(request.status)}/>
+      <Text style={[typography.sectionTitle,{color:colors.text}]}>{request.pickup_address}</Text>
       <Text style={[typography.caption,{color:colors.textSecondary}]}>Requested {formatResidentDate(request.requested_at,true)}</Text>
-      <View style={{gap:spacing.sm,marginTop:spacing.md}}>
+      <View style={{gap:spacing.md,marginTop:spacing.xs}}>
         <Button title="Open pickup map" variant="secondary" onPress={()=>openMap(request)}/>
         {ACTIVE_STATUSES.includes(request.status)?<Button title="Cancel request" variant="danger" onPress={()=>cancel(request)}/>:null}
         {request.cancelled_reason?<Text style={[typography.caption,{color:colors.textSecondary}]}>Reason: {request.cancelled_reason}</Text>:null}
-        {request.pickup_qr_expires_at?<Text style={[typography.caption,{color:colors.textSecondary}]}>Driver map QR valid until {formatResidentDate(request.pickup_qr_expires_at,true)}</Text>:null}
+        {request.pickup_qr_expires_at?<Text style={[typography.caption,{color:colors.textSecondary}]}>Pickup window ends {formatResidentDate(request.pickup_qr_expires_at,true)}</Text>:null}
       </View>
     </Card>):<EmptyState icon="bus-outline" title="No shuttle requests yet" description="Open Request a Tricycle to choose a pickup point."/>}
     </>}
@@ -189,7 +187,7 @@ export function ResidentShuttleScreen(){
 }
 
 export function GuardShuttlePanel({member}){
-  const {colors,typography,spacing}=useV2Theme();
+  const {colors,typography,spacing,radii}=useV2Theme();
   const [requests,setRequests]=useState([]);
   const [qr,setQr]=useState(null);
   const [state,setState]=useState({loading:true,working:false,error:null});
@@ -232,17 +230,18 @@ export function GuardShuttlePanel({member}){
     catch(error){setState(current=>({...current,error:error?.message||'The map could not be opened.'}));}
   }
   if(!member)return null;
-  return <Card style={{marginBottom:spacing.lg}}>
-    <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:spacing.sm}}>
-      <View style={{flex:1}}><Text style={[typography.sectionTitle,{color:colors.text}]}>Tricycle requests</Text><Text style={[typography.caption,{color:colors.textSecondary}]}>Live resident pickup queue</Text></View>
+  return <Card style={{marginBottom:spacing.lg,gap:spacing.md}}>
+    <View style={{gap:spacing.xs}}>
+      <Text accessibilityRole="header" style={[typography.sectionTitle,{color:colors.text}]}>Tricycle requests</Text>
+      <Text style={[typography.caption,{color:colors.textSecondary}]}>Live resident pickup queue</Text>
     </View>
-    {state.error?<Text accessibilityRole="alert" style={[typography.caption,{color:colors.status.danger.text,marginTop:spacing.sm}]}>{state.error}</Text>:null}
-    {state.loading?<Skeleton label="Loading shuttle queue…"/>:requests.length?requests.map(request=><View key={request.id} style={{paddingVertical:spacing.md,borderBottomWidth:1,borderBottomColor:colors.border}}>
+    {state.error?<Text accessibilityRole="alert" style={[typography.caption,{color:colors.status.danger.text}]}>{state.error}</Text>:null}
+    {state.loading?<Skeleton label="Loading shuttle queue…"/>:requests.length?requests.map(request=><View key={request.id} style={{gap:spacing.xs,paddingTop:spacing.md,borderTopWidth:1,borderTopColor:colors.border}}>
       <Text style={[typography.sectionTitle,{color:colors.text}]}>{request.resident_name}</Text>
       <Text style={[typography.body,{color:colors.text}]}>{request.resident_address} · {request.resident_phone||'No phone recorded'}</Text>
-      <Text style={[typography.body,{color:colors.text,marginTop:spacing.xs}]}>{request.pickup_address}</Text>
+      <Text style={[typography.body,{color:colors.text}]}>{request.pickup_address}</Text>
       <Text style={[typography.caption,{color:colors.textSecondary}]}>Coordinates {Number(request.pickup_lat).toFixed(6)}, {Number(request.pickup_lng).toFixed(6)} · {new Date(request.requested_at).toLocaleString()}</Text>
-      <View style={{gap:spacing.sm,marginTop:spacing.md}}>
+      <View style={{gap:spacing.md,marginTop:spacing.sm}}>
         <Badge label={readableStatus(request.status)} tone={statusTone(request.status)}/>
         <Button title="Open pickup on map" variant="secondary" onPress={()=>openMap(request)}/>
         {request.status==='pending'?<Button title="Notify available drivers" disabled={state.working} onPress={()=>update(request,'driver_notified')}/>:null}
@@ -251,13 +250,14 @@ export function GuardShuttlePanel({member}){
         <Button title="Cancel request" variant="danger" disabled={state.working} onPress={()=>update(request,'cancelled')}/>
       </View>
     </View>):<EmptyState icon="bus-outline" title="No active tricycle requests" description="New resident requests will appear here in real time."/>}
-    {qr?<View style={{marginTop:spacing.lg,alignItems:'center',gap:spacing.sm}}>
+    {qr?<View style={{paddingTop:spacing.lg,borderTopWidth:1,borderTopColor:colors.border,alignItems:'center',gap:spacing.md}}>
       <Text style={[typography.sectionTitle,{color:colors.text}]}>Driver pickup QR</Text>
-      <QRCode value={qr.map_url} size={220} ecl="M"/>
+      <View style={{padding:spacing.md,backgroundColor:colors.primaryButtonText,borderRadius:radii.sm}}>
+        <QRCode value={qr.map_url} size={200} ecl="M"/>
+      </View>
       <Text style={[typography.caption,{color:colors.textSecondary,textAlign:'center'}]}>Any phone camera can scan this QR. It opens the pickup coordinates in Google Maps without a driver account.</Text>
-      <Text selectable style={[typography.caption,{color:colors.textSecondary}]}>{qr.map_url}</Text>
-      <Text style={[typography.caption,{color:colors.textSecondary}]}>Valid until {new Date(qr.expires_at).toLocaleString()}</Text>
-      <Button title="Share map link" variant="secondary" onPress={()=>Linking.openURL(qr.map_url)}/>
+      <Text style={[typography.caption,{color:colors.textSecondary}]}>Pickup window ends {formatResidentDate(qr.expires_at,true)}</Text>
+      <Button title="Share map link" variant="secondary" onPress={()=>Share.share({message:qr.map_url})}/>
     </View>:null}
   </Card>;
 }

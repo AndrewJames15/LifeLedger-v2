@@ -50,7 +50,7 @@ export function Screen({
           {scroll ? (
             <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" refreshControl={refreshControl}
               contentContainerStyle={[content, {
-                flexGrow: 1, gap: spacing.md, paddingTop: spacing.lg,
+                flexGrow: 1, gap: spacing.lg, paddingTop: spacing.lg,
                 paddingBottom: Math.max(insets.bottom, spacing.lg) + tabBarHeight + spacing.xl,
               }, contentStyle]}>
               {children}
