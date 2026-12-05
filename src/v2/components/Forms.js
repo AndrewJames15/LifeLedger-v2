@@ -10,7 +10,8 @@ export function FormField({label,helper,error,style,multiline=false,...props}) {
       onContentSizeChange={multiline?e=>setHeight(e.nativeEvent.contentSize.height):undefined}
       multiline={multiline} textAlignVertical={multiline?'top':'center'}
       style={[typography.input,{minHeight:sizing.mobileTouchTarget,maxHeight:160,height:multiline?Math.max(64,Math.min(160,height+16)):undefined,borderWidth:1,borderColor:error?colors.danger:colors.inputBorder,borderRadius:radii.md,backgroundColor:colors.inputBackground,color:colors.text,paddingHorizontal:spacing.md,paddingVertical:spacing.sm}]} {...props}/>
-    <Text accessibilityRole={error?'alert':undefined} style={[typography.caption,{color:error?colors.status.danger.text:colors.textSecondary,minHeight:18}]}>{error||helper||' '}</Text>
+    {error||helper?<Text accessibilityRole={error?'alert':undefined}
+      style={[typography.caption,{color:error?colors.status.danger.text:colors.textSecondary}]}>{error||helper}</Text>:null}
   </View>;
 }
 export function PhoneInput({label='Mobile number',value='',onChangeText,...props}) {

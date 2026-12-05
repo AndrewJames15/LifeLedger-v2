@@ -11,9 +11,14 @@ export function AboutScreen({ navigation }) {
       <Card style={{ gap: spacing.sm }}>
         <Text style={[typography.sectionTitle, { color: colors.text }]}>LifeLedger HOA</Text>
         <Text style={[typography.body, { color: colors.textSecondary }]}>
-          Services for residents and security guards of {COMMUNITY_NAME}.
+          LifeLedger connects residents and security guards with HOA services for {COMMUNITY_NAME}.
         </Text>
-        <Text style={[typography.caption, { color: colors.textSecondary }]}>Android development build</Text>
+        <Text style={[typography.body, { color: colors.textSecondary }]}>
+          Read announcements and notifications, request HOA documents, reserve facilities, and arrange a shuttle pickup.
+        </Text>
+        <Text style={[typography.body, { color: colors.textSecondary }]}>
+          Issue visitor passes, request delivery and construction gate passes, register vehicles for stickers, and review HOA charges, payments, and receipts.
+        </Text>
       </Card>
     </Screen>
   );

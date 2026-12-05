@@ -154,14 +154,14 @@ export function ResidentShuttleScreen(){
     {state.error?<Text accessibilityRole="alert" style={[typography.body,{color:colors.status.danger.text}]}>{state.error}</Text>:null}
     {section==='request'?<Card>
       <Text style={[typography.body,{color:colors.text}]}>Your name, home address, and contact number are shared with the guard. Move the pin or search for another pickup point before sending.</Text>
-      <View style={{marginTop:spacing.md,gap:spacing.sm}}>
-        <Button title={state.locating?'Finding your location…':'Use my current location'} disabled={state.locating||state.submitting} onPress={locate} icon={<Ionicons name="locate-outline" size={18} color={colors.primaryButtonText}/>}/>
+      <View style={{marginTop:spacing.md,gap:spacing.md}}>
+        <Button title={state.locating?'Finding your location…':'Use my current location'} variant="secondary" disabled={state.locating||state.submitting} onPress={locate} icon={<Ionicons name="locate-outline" size={18} color={colors.secondaryButtonText}/>}/>
         <LocationMap colors={colors} pickup={pickup} onChange={coords=>{setAccuracy(null);setPickupCoords(coords);}}/>
         <TextInput label="Pickup address or landmark" value={pickupAddress} onChangeText={setPickupAddress} placeholder="Street, gate, or landmark"/>
-        <View style={{flexDirection:'row',gap:spacing.sm,alignItems:'flex-end'}}>
-          <TextInput style={{flex:1}} label="Search address" value={search} onChangeText={setSearch} placeholder="Search an address"/>
-          <Button title={state.searching?'Searching…':'Search'} disabled={state.searching||state.submitting} onPress={searchAddress} style={{minWidth:96}}/>
-        </View>
+        <TextInput label="Search for an address" value={search} onChangeText={setSearch} placeholder="Street, gate, or landmark"
+          returnKeyType="search" onSubmitEditing={()=>{if(!state.searching&&!state.submitting&&search.trim().length>=3)searchAddress();}}/>
+        <Button title="Search" variant="secondary" loading={state.searching}
+          disabled={state.submitting||search.trim().length<3} onPress={searchAddress}/>
         {searchResults.map(result=><Pressable key={result.place_id} onPress={()=>{setAccuracy(null);setPickupCoords({latitude:Number(result.lat),longitude:Number(result.lon)},result.display_name);setSearchResults([]);}}
           style={{paddingVertical:spacing.sm,borderBottomWidth:1,borderBottomColor:colors.border}}>
           <Text style={[typography.body,{color:colors.text}]}>{result.display_name}</Text>

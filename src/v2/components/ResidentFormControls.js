@@ -1,10 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { HOAButton } from '../../components/HOAAdminPrimitives';
 import { formatResidentDate, manilaClock, manilaDateKey, manilaInstant } from '../../hoa/residentDates';
 import { useMobileDesign } from '../design/ThemeProvider';
 import { BottomSheet, Select } from './Sheet';
+
+export function ResidentFormStack({ children }) {
+  const { spacing } = useMobileDesign();
+  return <View style={{ gap: spacing.md }}>{children}</View>;
+}
 
 const WORDS = { gcash: 'GCash', maya: 'Maya', hoa: 'HOA', qr: 'QR', pdf: 'PDF', suv: 'SUV', id: 'ID' };
 const STATUS_LABELS = {
@@ -70,7 +75,10 @@ function DateControl({ label, text, icon, onPress, disabled, compact = false }) 
   </Pressable>;
 }
 
-export function ResidentDateField({ label, value, onChange, withTime = false, minDate, maxDate, disabled }) {
+export function ResidentDateField({
+  label, value, onChange, withTime = false, minDate, maxDate, disabled,
+  onCalendarMonth, isDateUnavailable, calendarMessage,
+}) {
   const { colors, radii, spacing, typography } = useMobileDesign();
   const [visible, setVisible] = useState(false);
   const [month, setMonth] = useState(() => monthPage(manilaDateKey()));
@@ -91,12 +99,15 @@ export function ResidentDateField({ label, value, onChange, withTime = false, mi
   const firstDay = month.getUTCDay();
   const length = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 0)).getUTCDate();
   const monthKey = month.toISOString().slice(0, 7);
+  useEffect(() => {
+    if (visible) onCalendarMonth?.(monthKey);
+  }, [visible, monthKey, onCalendarMonth]);
   const days = Array.from({ length: firstDay + length }, (_, i) => i < firstDay
     ? null : `${monthKey}-${String(i - firstDay + 1).padStart(2, '0')}`);
   const title = new Intl.DateTimeFormat('en-US', {
     month: 'long', year: 'numeric', timeZone: 'UTC',
   }).format(month);
-  const inRange = !!day && (!minDate || day >= minDate) && (!maxDate || day <= maxDate);
+  const inRange = !!day && (!minDate || day >= minDate) && (!maxDate || day <= maxDate) && !isDateUnavailable?.(day);
   const afternoon = clock.hour >= 12;
   const hour = clock.hour % 12 || 12;
 
@@ -123,22 +134,26 @@ export function ResidentDateField({ label, value, onChange, withTime = false, mi
                   minWidth: 48, minHeight: 48, justifyContent: 'center', alignItems: 'center',
                 }}><Ionicons name={icon} size={20} color={colors.brand} /></Pressable>)}
         </View>
+        {calendarMessage?<Text style={[typography.caption,{color:colors.textSecondary,marginBottom:spacing.sm}]}>{calendarMessage}</Text>:null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.md }}>
           {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(name => (
             <Text key={name} style={[typography.caption, { width: '14.2857%', textAlign: 'center', color: colors.textSecondary }]}>{name}</Text>
           ))}
           {days.map((date, index) => {
             if (!date) return <View key={index} style={{ width: '14.2857%' }} />;
-            const unavailable = !!((minDate && date < minDate) || (maxDate && date > maxDate));
+            const booked = Boolean(isDateUnavailable?.(date));
+            const unavailable = booked || Boolean((minDate && date < minDate) || (maxDate && date > maxDate));
             const selected = date === day;
-            return <Pressable key={date} accessibilityRole="button" accessibilityLabel={formatResidentDate(date)}
+            return <Pressable key={date} accessibilityRole="button"
+              accessibilityLabel={formatResidentDate(date)+(booked?', unavailable':'')}
               accessibilityState={{ selected, disabled: unavailable }} disabled={unavailable}
               onPress={() => setDay(date)} style={{
                 width: '14.2857%', minHeight: 44, alignItems: 'center', justifyContent: 'center',
-                borderRadius: radii.sm, backgroundColor: selected ? colors.primaryButton : 'transparent',
+                borderRadius: radii.sm, backgroundColor: booked ? colors.status.neutral.background
+                  : selected ? colors.primaryButton : 'transparent',
               }}>
-              <Text style={[typography.body, { color: selected ? colors.primaryButtonText : colors.text,
-                opacity: unavailable ? 0.4 : 1 }]}>{Number(date.slice(-2))}</Text>
+              <Text style={[typography.body, { color: booked ? colors.status.neutral.text : selected ? colors.primaryButtonText : colors.text,
+                opacity: unavailable && !booked ? 0.4 : 1 }]}>{Number(date.slice(-2))}</Text>
             </Pressable>;
           })}
         </View>

@@ -1,0 +1,49 @@
+import React from 'react';
+import { Share, Text, View } from 'react-native';
+import { formatResidentDate } from '../../hoa/residentDates';
+import { formatPeso } from '../../hoa/residentPayments';
+import { useV2Theme } from '../design/ThemeProvider';
+import { Badge, Card, EmptyState } from '../components/Primitives';
+import { Button } from '../components/Button';
+
+function PaymentLine({title,amount,detail,children}) {
+  const {colors,typography,spacing}=useV2Theme();
+  return <Card style={{gap:spacing.sm}}>
+    <View style={{flexDirection:'row',alignItems:'flex-start',gap:spacing.md}}>
+      <Text style={[typography.sectionTitle,{color:colors.text,flex:1}]}>{title}</Text>
+      <Text style={[typography.label,{color:colors.brand}]}>{formatPeso(amount)}</Text>
+    </View>
+    <Text style={[typography.body,{color:colors.textSecondary}]}>{detail}</Text>
+    {children}
+  </Card>;
+}
+
+export function ChargeEntry({charge,description,status,children}) {
+  const {colors,typography}=useV2Theme();
+  return <PaymentLine title={description} amount={charge.amount}
+    detail={charge.due_date?'Due '+formatResidentDate(charge.due_date):'Due date not recorded'}>
+    <Badge label={status} tone={status==='Paid'?'success':status==='Overdue'?'overdue':'pending'}/>
+    {charge.status==='pending_verification'?<Text style={[typography.caption,{color:colors.textSecondary}]}>
+      Payment under review
+    </Text>:null}
+    {children}
+  </PaymentLine>;
+}
+
+export function ReceiptHistory({receipts,hasMore,onLoadMore,loading}) {
+  const {colors,typography,spacing}=useV2Theme();
+  return <View style={{gap:spacing.md,marginBottom:spacing.lg}}>
+    {!receipts.length?<EmptyState title="No verified payments yet" icon="receipt-outline"/>:receipts.map(receipt=>{
+      const reference=receipt.receipt_number?'Receipt '+receipt.receipt_number:'Reference '+(receipt.reference_number||'not recorded');
+      const date=formatResidentDate(receipt.issued_at);
+      const method=receipt.payment_method||'Not recorded';
+      return <PaymentLine key={receipt.id} title={receipt.description} amount={receipt.amount} detail={date}>
+        <Text style={[typography.body,{color:colors.text}]}>Payment method: {method}</Text>
+        <Text selectable style={[typography.caption,{color:colors.textSecondary}]}>{reference}</Text>
+        <Button title={receipt.receipt_number?'Share receipt reference':'Share payment reference'} variant="secondary"
+          onPress={()=>Share.share({message:[receipt.description,date,formatPeso(receipt.amount),method,reference].join('\n')})}/>
+      </PaymentLine>;
+    })}
+    {hasMore?<Button title="Load older payments" variant="secondary" loading={loading} onPress={onLoadMore}/>:null}
+  </View>;
+}

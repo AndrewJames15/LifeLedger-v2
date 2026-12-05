@@ -6,7 +6,7 @@ import {useV2Theme} from '../design/ThemeProvider';
 import {withAppearanceRefresh} from '../design/withAppearanceRefresh';
 import {V2TabBar} from './V2TabBar';
 import {useMembership} from '../services/MembershipProvider';
-import {Screen,Header,OnlineOnlyNotice,Skeleton,ErrorState} from '../components';
+import {Screen,Header,Card,ListItem,OnlineOnlyNotice,Skeleton,ErrorState} from '../components';
 import {PersonalHome} from '../screens/PersonalHome';
 import {ResidentHome} from '../screens/ResidentHome';
 import {HOAModules,HOA_SECTION_TABS,HOA_SERVICE_TITLES} from '../screens/HOAModules';
@@ -48,8 +48,15 @@ const ThemedGuardProfile = withAppearanceRefresh(GuardProfile);
 const ThemedResidentProfile = withAppearanceRefresh(ResidentProfile);
 const ThemedPersonalProfile = withAppearanceRefresh(PersonalProfile);
 const ThemedCommunitySettings = withAppearanceRefresh(CommunitySettings);
-function CommunitySettings(props){
- return <SettingsScreen {...props} phoneNotifications={<NotificationSettings/>}/>;
+function CommunitySettings({navigation}){
+ return <Screen header={<Header title="Settings" onBack={navigation.goBack}/>}>
+   <NotificationSettings/>
+   <Card>
+     <ListItem title="Account security" icon="shield-checkmark-outline" onPress={()=>navigation.navigate('AccountSecurity')}/>
+     <ListItem title="Help & tutorials" icon="help-circle-outline" onPress={()=>navigation.navigate('Help')}/>
+   </Card>
+   <SignOutControl/>
+ </Screen>;
 }
 function GuardWorkTab({section}) {return <HOAGuardScreen section={section}/>;}
 function GuardScan(){return <GuardWorkTab section="scan"/>;}

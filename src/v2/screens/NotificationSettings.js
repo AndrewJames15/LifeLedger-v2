@@ -13,7 +13,7 @@ import { useMembership } from '../services/MembershipProvider';
 const PREFERENCES = [
   ['announcement_enabled', 'Announcements'],
   ['collection_enabled', 'Garbage collection'],
-  ['payment_enabled', 'New HOA charges'],
+  ['payment_enabled', 'HOA dues and charges'],
 ];
 const DEFAULT_PREFERENCES = {
   announcement_enabled: true, collection_enabled: true, payment_enabled: true,

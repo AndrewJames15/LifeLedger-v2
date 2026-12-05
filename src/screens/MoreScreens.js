@@ -11,7 +11,6 @@ import { bizSummary } from '../workspaces';
 import { C, R, peso, fmtDate, todayISO, addDays } from '../theme';
 import { Screen, SectionTitle, Row, Stat, StatGrid, Pill, Progress, Btn, BtnRow, Empty, FormSheet, Group, GroupRow, GroupSwitch } from '../ui';
 import { Section, sum } from '../generic';
-import { ResidentSelect } from '../v2/components/ResidentFormControls';
 
 /* ---------------- MORE HUB ---------------- */
 const TILES = [
@@ -395,7 +394,7 @@ const NOTIFY = [
 ];
 const REMIND_OPTIONS = [1, 2, 3, 7];
 
-export function SettingsScreen({ navigation, phoneNotifications }) {
+export function SettingsScreen({ navigation }) {
   const st = useStore();
   const { settings, toggleNotify, setReminderDays, resetAllData } = st;
   const { user, signOut } = useAuth();
@@ -422,12 +421,8 @@ export function SettingsScreen({ navigation, phoneNotifications }) {
       </Group>
       <SignOutControl />
 
-      {phoneNotifications}
       <SectionTitle>Remind me, before things are due</SectionTitle>
-      {phoneNotifications ? <View style={{ marginBottom: SPACE.lg }}>
-        <ResidentSelect label="Reminder lead time" value={settings.days} onChange={setReminderDays}
-          options={REMIND_OPTIONS.map(days=>({value:days,label:days+' day'+(days===1?'':'s')}))}/>
-      </View> : <View style={m.segRow}>
+      <View style={m.segRow}>
         {REMIND_OPTIONS.map((d) => {
           const on = settings.days === d;
           return (
@@ -436,7 +431,7 @@ export function SettingsScreen({ navigation, phoneNotifications }) {
             </Pressable>
           );
         })}
-      </View>}
+      </View>
 
       <SectionTitle>Notifications</SectionTitle>
       <Group>
@@ -461,7 +456,6 @@ export function SettingsScreen({ navigation, phoneNotifications }) {
         <GroupRow icon="trash-outline" title="Reset all data" subtitle="Permanently clear everything and start over" destructive onPress={wipe} />
       </Group>
 
-      <Text style={m.footer}>LifeLedger — one place for your money, your home, and your hustle.{'\n'}Made with care. Version 1.0.0</Text>
     </Screen>
   );
 }
@@ -495,5 +489,4 @@ const m = liveStyleSheet(() => StyleSheet.create({
   segText: { fontSize: TYPE.xs, fontWeight: '600', color: C.ink },
   segTextOn: { color: C.onPrimary },
 
-  footer: { fontSize: TYPE.xs, color: C.muted, textAlign: 'center', lineHeight: 17, marginTop: SPACE.xs, marginBottom: SPACE.sm },
 }));

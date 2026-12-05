@@ -34,8 +34,10 @@ export function ResidentNotifications({ inbox, onOpen, onMarkAll, markingAll, ti
         const [category, icon] = NOTICE_TYPES[notice.category] || ['HOA update', 'notifications-outline'];
         const isOpen = expanded === notice.id;
         const isUnread = !notice.read_at;
+        const metaColor = isUnread ? colors.text : colors.textSecondary;
         return (
-          <Card key={notice.id} style={{ gap: spacing.sm, ...(isUnread && { borderColor: colors.brand }) }}>
+          <Card key={notice.id} style={{ gap: spacing.sm, backgroundColor: isUnread ? colors.status.info.background : colors.surface,
+            borderColor: isUnread ? colors.brand : colors.border }}>
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: isOpen }}
               accessibilityLabel={[notice.title, category, isUnread && 'Unread'].filter(Boolean).join(', ')}
               onPress={() => {
@@ -51,15 +53,15 @@ export function ResidentNotifications({ inbox, onOpen, onMarkAll, markingAll, ti
                   <Ionicons name={icon} size={20} color={colors.brand} />
                 </View>
                 <View style={{ flex: 1, gap: spacing.xs }}>
-                  <Text style={[typography.label, { color: colors.brand }]}>{category}</Text>
-                  <Text style={[typography.caption, { color: colors.textSecondary }]}>{formatCommunityDate(notice.created_at, timeZone)}</Text>
+                  <Text style={[typography.label, { color: metaColor }]}>{category}</Text>
+                  <Text style={[typography.caption, { color: metaColor }]}>{formatCommunityDate(notice.created_at, timeZone)}</Text>
                 </View>
                 <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSecondary} />
               </View>
-              <Text style={[typography.sectionTitle, { color: colors.text }]}>{notice.title}</Text>
+              <Text style={[typography.sectionTitle, { color: colors.text, fontWeight: isUnread ? '700' : '400' }]}>{notice.title}</Text>
               {isUnread ? <Badge label="Unread" tone="info" /> : null}
             </Pressable>
-            {isOpen && notice.body ? <Text style={[typography.body, { color: colors.textSecondary }]}>{notice.body}</Text> : null}
+            {isOpen && notice.body ? <Text style={[typography.body, { color: metaColor }]}>{notice.body}</Text> : null}
           </Card>
         );
       }) : <EmptyState icon="notifications-outline" title="No notifications yet" />}
