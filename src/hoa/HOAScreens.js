@@ -550,11 +550,11 @@ export function HOAResidentScreen({
    supabase.from('hoa_document_types').select('id,name,requirements,fee,active,template_path,template_filename').eq('subdivision_id',m.subdivision_id),
    supabase.from('hoa_document_requests').select('id,type_id,purpose,status,staff_note,created_at').eq('subdivision_id',m.subdivision_id).eq('resident_id',user.id).order('created_at',{ascending:false}).limit(40),
    supabase.from('hoa_collection_alerts').select('id,phase_id,event_type,title,body,created_at').eq('subdivision_id',m.subdivision_id).order('created_at',{ascending:false}).limit(20),
-   supabase.from('hoa_private_attachments').select('id,kind,reference_id,display_name').eq('subdivision_id',m.subdivision_id).eq('uploader_id',user.id),
+   supabase.from('hoa_private_attachments').select('id,kind,reference_id,display_name,object_path').eq('subdivision_id',m.subdivision_id).eq('uploader_id',user.id),
    supabase.from('hoa_collection_schedules').select('id,phase_id,day_of_week,scheduled_time').eq('subdivision_id',m.subdivision_id).eq('active',true),
    supabase.from('hoa_visitor_passes').select('id,visitor_name,purpose,vehicle_plate,valid_from,valid_until,status,created_at,hoa_visitor_entries(entered_at,exited_at)').eq('subdivision_id',m.subdivision_id).eq('resident_id',user.id).order('created_at',{ascending:false}).limit(30),
    supabase.from('hoa_issued_documents').select('request_id,object_path,filename,uploaded_at,released_at').eq('subdivision_id',m.subdivision_id).eq('resident_id',user.id).limit(40),
-   supabase.from('hoa_vehicles').select('id,plate_number,vehicle_type,make,model,color,status,review_note,fee_amount,payment_status,registration_ownership,created_at').eq('subdivision_id',m.subdivision_id).eq('resident_id',user.id).order('created_at',{ascending:false}).limit(40),
+   supabase.from('hoa_vehicles').select('id,plate_number,vehicle_type,make,model,color,status,review_note,fee_amount,payment_status,registration_ownership,evidence_batch_id,created_at').eq('subdivision_id',m.subdivision_id).eq('resident_id',user.id).order('created_at',{ascending:false}).limit(40),
    supabase.from('hoa_vehicle_stickers').select('id,vehicle_id,serial,issued_at,expires_at,revoked_at').eq('subdivision_id',m.subdivision_id).order('issued_at',{ascending:false}).limit(100),
    supabase.from('hoa_elections').select('id,title,scheduled_on,description,status').eq('subdivision_id',m.subdivision_id).eq('status','announced').order('scheduled_on',{ascending:false}).limit(25),
    supabase.from('hoa_election_candidates').select('id,election_id,full_name,position,profile,status').eq('subdivision_id',m.subdivision_id).eq('status','qualified').limit(200),
@@ -916,7 +916,8 @@ export function HOAResidentScreen({
       {sticker?.expires_at?<Muted>Expires {shortDate(sticker.expires_at)}</Muted>:null}
       {v.review_note?<Muted>HOA review: {v.review_note}</Muted>:null}
       {v.status==='pending'?<>
-       {attachments.filter(a=>a.kind==='vehicle'&&a.reference_id===v.id).map(a=>
+       {attachments.filter(a=>a.kind==='vehicle'&&a.reference_id===v.id&&
+        (!v.evidence_batch_id||a.object_path?.split('/')[3]===v.evidence_batch_id)).map(a=>
         <Text key={a.id} style={styles.muted}>Uploaded: {a.display_name}</Text>)}
        {!v.registration_ownership?<Button title="Upload vehicle proof (PDF / photo)" disabled={working}
         onPress={()=>uploadVehicleProof(v)}/>:null}
