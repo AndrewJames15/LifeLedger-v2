@@ -11,6 +11,7 @@ import { bizSummary } from '../workspaces';
 import { C, R, peso, fmtDate, todayISO, addDays } from '../theme';
 import { Screen, SectionTitle, Row, Stat, StatGrid, Pill, Progress, Btn, BtnRow, Empty, FormSheet, Group, GroupRow, GroupSwitch } from '../ui';
 import { Section, sum } from '../generic';
+import { ResidentSelect } from '../v2/components/ResidentFormControls';
 
 /* ---------------- MORE HUB ---------------- */
 const TILES = [
@@ -394,7 +395,7 @@ const NOTIFY = [
 ];
 const REMIND_OPTIONS = [1, 2, 3, 7];
 
-export function SettingsScreen({ navigation }) {
+export function SettingsScreen({ navigation, phoneNotifications }) {
   const st = useStore();
   const { settings, toggleNotify, setReminderDays, resetAllData } = st;
   const { user, signOut } = useAuth();
@@ -421,8 +422,12 @@ export function SettingsScreen({ navigation }) {
       </Group>
       <SignOutControl />
 
+      {phoneNotifications}
       <SectionTitle>Remind me, before things are due</SectionTitle>
-      <View style={m.segRow}>
+      {phoneNotifications ? <View style={{ marginBottom: SPACE.lg }}>
+        <ResidentSelect label="Reminder lead time" value={settings.days} onChange={setReminderDays}
+          options={REMIND_OPTIONS.map(days=>({value:days,label:days+' day'+(days===1?'':'s')}))}/>
+      </View> : <View style={m.segRow}>
         {REMIND_OPTIONS.map((d) => {
           const on = settings.days === d;
           return (
@@ -431,7 +436,7 @@ export function SettingsScreen({ navigation }) {
             </Pressable>
           );
         })}
-      </View>
+      </View>}
 
       <SectionTitle>Notifications</SectionTitle>
       <Group>

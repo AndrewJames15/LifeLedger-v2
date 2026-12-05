@@ -4,6 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { supabase } from '../../lib/supabase';
 import { QuickStartCard } from '../../uiPolish';
 import { COMMUNITY_NAME } from '../../hoa/community';
+import { formatResidentDate } from '../../hoa/residentDates';
 import { useV2Theme } from '../design/ThemeProvider';
 import { useMembership } from '../services/MembershipProvider';
 import {
@@ -31,7 +32,7 @@ async function loadHome(userId, subdivisionId, propertyId) {
   if (initialFailure) throw initialFailure.error;
 
   const phaseId = address.data?.phase_id;
-  const announcementQuery = supabase.from('hoa_announcements').select('id,title,body,published_at')
+  const announcementQuery = supabase.from('hoa_announcements').select('id,title,body,published_at,hoa_announcement_reads(read_at)')
     .eq('subdivision_id', subdivisionId).eq('status', 'published')
     .is('archived_at', null).order('published_at', { ascending: false }).limit(1);
   const [announcement, schedules, events] = await Promise.all([
@@ -135,7 +136,7 @@ export function ResidentHome({ navigation }) {
                     {'₱' + total.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </Text>
                   <Text style={[typography.body, { color: colors.textSecondary }]}>
-                    {nextDue ? 'Next due ' + nextDue.due_date : 'No unpaid due date recorded'}
+                    {nextDue ? 'Next due ' + formatResidentDate(nextDue.due_date) : 'No unpaid due date recorded'}
                   </Text>
                   <Button title="Pay now" onPress={() => open('dues')} />
                 </Card>

@@ -1,17 +1,18 @@
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {Alert,Linking,Platform,Pressable,Text,View} from 'react-native';
+import {Alert,Linking,Pressable,Text,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import MapView,{Marker} from 'react-native-maps';
 import QRCode from 'react-native-qrcode-svg';
-import * as Notifications from 'expo-notifications';
-import Constants from 'expo-constants';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {supabase} from '../../lib/supabase';
 import {useV2Theme} from '../design/ThemeProvider';
 import {useMembership} from '../services/MembershipProvider';
 import {Screen,Header,Card,Button,TextInput,EmptyState,ErrorState,Skeleton,OnlineOnlyNotice,Badge,useScreenRefresh} from '../components';
 
+import {SectionTabs} from '../components/ResidentFormControls';
+import {formatResidentDate} from '../../hoa/residentDates';
+
+const SHUTTLE_SECTIONS=[['request','Request a Tricycle'],['history','My Shuttle Requests']];
 const DEFAULT_REGION={latitude:14.5995,longitude:120.9842,latitudeDelta:0.02,longitudeDelta:0.02};
 const ACTIVE_STATUSES=['pending','driver_notified','driver_on_way'];
 
@@ -53,6 +54,7 @@ function LocationMap({pickup,onChange,colors}){
 export function ResidentShuttleScreen(){
   const {colors,typography,spacing,radii}=useV2Theme();
   const {active,allowed,online,loading:checking,refresh}=useMembership();
+  const [section,setSection]=useState('request');
   const [pickup,setPickup]=useState(null);
   const [pickupAddress,setPickupAddress]=useState('');
   const [accuracy,setAccuracy]=useState(null);
@@ -124,6 +126,7 @@ export function ResidentShuttleScreen(){
     if(error){setState(current=>({...current,submitting:false,error:error.message||'The tricycle request could not be submitted.'}));return;}
     setState(current=>({...current,submitting:false,error:null}));
     setSearchResults([]);
+    setSection('history');
     await loadRequests();
     Alert.alert('Request submitted','The subdivision guard has been notified and will contact an available tricycle driver.');
   }
@@ -147,12 +150,13 @@ export function ResidentShuttleScreen(){
   if(checking&&!allowed)return <Screen header={header}><Skeleton label="Checking HOA access…"/></Screen>;
   if(!allowed)return <Screen header={header} onRefresh={refresh}><ErrorState message="An approved resident membership is required to request a tricycle." onRetry={refresh}/></Screen>;
   return <Screen header={header} onRefresh={loadRequests} refreshDisabled={state.submitting}>
-    <Card style={{marginBottom:spacing.lg}}>
-      <Text style={[typography.body,{color:colors.text}]}>Your name, address/unit, and contact number are attached automatically. Drag the pin or search for another pickup point before sending.</Text>
+    <SectionTabs choices={SHUTTLE_SECTIONS} value={section} onChange={setSection}/>
+    {state.error?<Text accessibilityRole="alert" style={[typography.body,{color:colors.status.danger.text}]}>{state.error}</Text>:null}
+    {section==='request'?<Card>
+      <Text style={[typography.body,{color:colors.text}]}>Your name, home address, and contact number are shared with the guard. Move the pin or search for another pickup point before sending.</Text>
       <View style={{marginTop:spacing.md,gap:spacing.sm}}>
-        <Button title={state.locating?'Finding your location…':'Use current GPS location'} disabled={state.locating||state.submitting} onPress={locate} icon={<Ionicons name="locate-outline" size={18} color={colors.primaryButtonText}/>}/>
+        <Button title={state.locating?'Finding your location…':'Use my current location'} disabled={state.locating||state.submitting} onPress={locate} icon={<Ionicons name="locate-outline" size={18} color={colors.primaryButtonText}/>}/>
         <LocationMap colors={colors} pickup={pickup} onChange={coords=>{setAccuracy(null);setPickupCoords(coords);}}/>
-        {pickup?<Text style={[typography.caption,{color:colors.textSecondary}]}>Pickup coordinates {pickup.latitude.toFixed(6)}, {pickup.longitude.toFixed(6)}</Text>:null}
         <TextInput label="Pickup address or landmark" value={pickupAddress} onChangeText={setPickupAddress} placeholder="Street, gate, or landmark"/>
         <View style={{flexDirection:'row',gap:spacing.sm,alignItems:'flex-end'}}>
           <TextInput style={{flex:1}} label="Search address" value={search} onChangeText={setSearch} placeholder="Search an address"/>
@@ -162,47 +166,33 @@ export function ResidentShuttleScreen(){
           style={{paddingVertical:spacing.sm,borderBottomWidth:1,borderBottomColor:colors.border}}>
           <Text style={[typography.body,{color:colors.text}]}>{result.display_name}</Text>
         </Pressable>)}
-        {state.error?<Text accessibilityRole="alert" style={[typography.caption,{color:colors.status.danger.text}]}>{state.error}</Text>:null}
         <Button title={state.submitting?'Submitting…':'Request Tricycle'} disabled={state.submitting||!pickup||!pickupAddress.trim()||Boolean(activeRequest)} onPress={submit}/>
-        {activeRequest?<Text style={[typography.caption,{color:colors.textSecondary}]}>You already have an active request below. Complete or cancel it before creating another.</Text>:null}
+        {activeRequest?<Text style={[typography.caption,{color:colors.textSecondary}]}>You have an active request. Open My Shuttle Requests to check its status or cancel it.</Text>:null}
       </View>
-    </Card>
-    <Text style={[typography.sectionTitle,{color:colors.text,marginBottom:spacing.md}]}>My shuttle requests</Text>
+    </Card>:<>
     {state.loading?<Skeleton label="Loading requests…"/>:requests.length?requests.map(request=><Card key={request.id} style={{marginBottom:spacing.md}}>
       <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:spacing.sm}}>
         <Text style={[typography.sectionTitle,{color:colors.text,flex:1}]}>{readableStatus(request.status)}</Text>
         <Badge label={readableStatus(request.status)} tone={statusTone(request.status)}/>
       </View>
       <Text style={[typography.body,{color:colors.text,marginTop:spacing.sm}]}>{request.pickup_address}</Text>
-      <Text style={[typography.caption,{color:colors.textSecondary}]}>Requested {new Date(request.requested_at).toLocaleString()}</Text>
-      <Text style={[typography.caption,{color:colors.textSecondary}]}>Location {Number(request.pickup_lat).toFixed(6)}, {Number(request.pickup_lng).toFixed(6)}</Text>
+      <Text style={[typography.caption,{color:colors.textSecondary}]}>Requested {formatResidentDate(request.requested_at,true)}</Text>
       <View style={{gap:spacing.sm,marginTop:spacing.md}}>
         <Button title="Open pickup map" variant="secondary" onPress={()=>openMap(request)}/>
         {ACTIVE_STATUSES.includes(request.status)?<Button title="Cancel request" variant="danger" onPress={()=>cancel(request)}/>:null}
         {request.cancelled_reason?<Text style={[typography.caption,{color:colors.textSecondary}]}>Reason: {request.cancelled_reason}</Text>:null}
-        {request.pickup_qr_expires_at?<Text style={[typography.caption,{color:colors.textSecondary}]}>Driver map QR valid until {new Date(request.pickup_qr_expires_at).toLocaleString()}</Text>:null}
+        {request.pickup_qr_expires_at?<Text style={[typography.caption,{color:colors.textSecondary}]}>Driver map QR valid until {formatResidentDate(request.pickup_qr_expires_at,true)}</Text>:null}
       </View>
-    </Card>):<EmptyState icon="bus-outline" title="No shuttle requests yet" description="Choose a pickup point above and request a tricycle when you need one."/>}
+    </Card>):<EmptyState icon="bus-outline" title="No shuttle requests yet" description="Open Request a Tricycle to choose a pickup point."/>}
+    </>}
   </Screen>;
-}
-
-async function registerGuardPush(){
-  if(Platform.OS==='android')await Notifications.setNotificationChannelAsync('hoa-shuttle',{name:'Shuttle requests',importance:Notifications.AndroidImportance.HIGH});
-  let permissions=await Notifications.getPermissionsAsync();
-  if(!permissions.granted)permissions=await Notifications.requestPermissionsAsync();
-  if(!permissions.granted)throw new Error('Notifications permission was not granted.');
-  const projectId=Constants.expoConfig?.extra?.eas?.projectId;
-  if(!projectId)throw new Error('Configure the Expo EAS project ID before enabling guard push notifications.');
-  const token=(await Notifications.getExpoPushTokenAsync({projectId})).data;
-  await supabase.rpc('hoa_register_push_token',{p_token:token,p_platform:Platform.OS});
-  return token;
 }
 
 export function GuardShuttlePanel({member}){
   const {colors,typography,spacing}=useV2Theme();
   const [requests,setRequests]=useState([]);
   const [qr,setQr]=useState(null);
-  const [state,setState]=useState({loading:true,working:false,error:null,push:false});
+  const [state,setState]=useState({loading:true,working:false,error:null});
   const subdivisionId=member?.subdivision_id;
   const load=useCallback(async()=>{
     if(!subdivisionId){setRequests([]);setState(current=>({...current,loading:false}));return;}
@@ -225,14 +215,6 @@ export function GuardShuttlePanel({member}){
       }).subscribe();
     return()=>{supabase.removeChannel(channel);};
   },[subdivisionId,load]);
-  async function enablePush(){
-    setState(current=>({...current,working:true,error:null}));
-    try{
-      const token=await registerGuardPush();
-      await AsyncStorage.setItem(`hoaPush:guard:${token}`,token);
-      setState(current=>({...current,working:false,push:true}));
-    }catch(error){setState(current=>({...current,working:false,error:error?.message||'Guard notifications could not be enabled.'}));}
-  }
   async function update(request,status){
     setState(current=>({...current,working:true,error:null}));
     const {error}=await supabase.rpc('hoa_update_shuttle_request_status',{p_request:request.id,p_status:status,p_reason:null});
@@ -253,7 +235,6 @@ export function GuardShuttlePanel({member}){
   return <Card style={{marginBottom:spacing.lg}}>
     <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:spacing.sm}}>
       <View style={{flex:1}}><Text style={[typography.sectionTitle,{color:colors.text}]}>Tricycle requests</Text><Text style={[typography.caption,{color:colors.textSecondary}]}>Live resident pickup queue</Text></View>
-      <Button title={state.push?'Push on':'Enable push'} variant="secondary" disabled={state.working||state.push} onPress={enablePush} style={{minWidth:120}}/>
     </View>
     {state.error?<Text accessibilityRole="alert" style={[typography.caption,{color:colors.status.danger.text,marginTop:spacing.sm}]}>{state.error}</Text>:null}
     {state.loading?<Skeleton label="Loading shuttle queue…"/>:requests.length?requests.map(request=><View key={request.id} style={{paddingVertical:spacing.md,borderBottomWidth:1,borderBottomColor:colors.border}}>

@@ -28,19 +28,28 @@ export function CardAction({ label, onPress, disabled = false, icon = 'arrow-for
   );
 }
 
-export function AnnouncementCard({ announcement, timeZone, onReadMore }) {
+export function announcementReadAt(announcement) {
+  return announcement?.hoa_announcement_reads?.[0]?.read_at || null;
+}
+
+export function AnnouncementCard({ announcement, timeZone, onReadMore, expanded = false }) {
   const { colors, spacing, typography } = useMobileDesign();
   const date = formatCommunityDate(announcement.published_at, timeZone);
+  const unread = !announcementReadAt(announcement);
   return (
-    <Card style={{ gap: spacing.sm }}>
-      {date ? <Badge label={date} tone="info" /> : null}
+    <Card style={{ gap: spacing.sm, ...(unread && { borderColor: colors.brand }) }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+        {date ? <Badge label={date} tone="neutral" /> : null}
+        {unread ? <Badge label="Unread" tone="info" /> : null}
+      </View>
       <Text accessibilityRole="header" style={[typography.sectionTitle, { color: colors.text }]}>{announcement.title}</Text>
       {announcement.body ? (
-        <Text numberOfLines={onReadMore ? 3 : undefined} style={[typography.body, { color: colors.textSecondary }]}>
+        <Text numberOfLines={onReadMore && !expanded ? 3 : undefined} style={[typography.body, { color: colors.textSecondary }]}>
           {announcement.body}
         </Text>
       ) : null}
-      {onReadMore ? <CardAction label="Read more" onPress={onReadMore} /> : null}
+      {onReadMore ? <CardAction label={expanded ? 'Show less' : 'Read more'} onPress={onReadMore}
+        icon={expanded ? 'chevron-up' : 'arrow-forward'} /> : null}
     </Card>
   );
 }

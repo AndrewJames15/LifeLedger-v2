@@ -9,7 +9,8 @@ import {useMembership} from '../services/MembershipProvider';
 import {Screen,Header,OnlineOnlyNotice,Skeleton,ErrorState} from '../components';
 import {PersonalHome} from '../screens/PersonalHome';
 import {ResidentHome} from '../screens/ResidentHome';
-import {HOAModules,HOA_SERVICE_TITLES} from '../screens/HOAModules';
+import {HOAModules,HOA_SECTION_TABS,HOA_SERVICE_TITLES} from '../screens/HOAModules';
+import {NotificationSettings} from '../screens/NotificationSettings';
 import {ProfileHub} from '../screens/ProfileHub';
 import {AboutScreen} from '../screens/AboutScreen';
 import {COMMUNITY_NAME} from '../../hoa/community';
@@ -46,6 +47,10 @@ const ThemedGuardIncidents = withAppearanceRefresh(GuardIncidents);
 const ThemedGuardProfile = withAppearanceRefresh(GuardProfile);
 const ThemedResidentProfile = withAppearanceRefresh(ResidentProfile);
 const ThemedPersonalProfile = withAppearanceRefresh(PersonalProfile);
+const ThemedCommunitySettings = withAppearanceRefresh(CommunitySettings);
+function CommunitySettings(props){
+ return <SettingsScreen {...props} phoneNotifications={<NotificationSettings/>}/>;
+}
 function GuardWorkTab({section}) {return <HOAGuardScreen section={section}/>;}
 function GuardScan(){return <GuardWorkTab section="scan"/>;}
 function GuardInside(){return <GuardWorkTab section="inside"/>;}
@@ -68,7 +73,9 @@ function ResidentServices({route,navigation}){
  if(loading && !allowed)return <Screen header={header}><Skeleton label="Confirming approved residency…"/></Screen>;
  if(!allowed)return <Screen header={header} onRefresh={refresh}><ErrorState message={error||'Your HOA membership is not active. Open the HOA tab to check its status.'} onRetry={refresh}/></Screen>;
  if(!title&&section!=='all')return <Screen header={header}><ErrorState message="This HOA service is not available."/></Screen>;
- return <HOAResidentScreen section={section} header={header} announcementId={route.params?.announcementId}/>;
+ return <HOAResidentScreen section={section} header={header}
+   announcementId={route.params?.announcementId} sectionTabs={HOA_SECTION_TABS.get(section)}
+   onSelectSection={next=>navigation.setParams({section:next})}/>;
 }
 function GuardAccessCheck(){
  const {colors}=useV2Theme();
@@ -111,7 +118,8 @@ export function SignedInNavigation({mode}){
  return <Stack.Navigator key={mode} screenOptions={{headerShown:false}}>
    <Stack.Screen name="Tabs">{()=> <TabsForRole mode={mode}/>}</Stack.Screen>
    {THEMED_DETAIL.filter(([name])=>mode!=='guard'||name!=='Profile').map(([name,Comp,title])=>
-     <Stack.Screen key={name} name={name} options={{title}} component={Comp}/>)}
+     <Stack.Screen key={name} name={name} options={{title}}
+       component={name==='Settings'&&['resident','guard'].includes(mode)?ThemedCommunitySettings:Comp}/>)}
    {mode==='resident'?<Stack.Screen name="HOAService" component={ThemedResidentServices} options={{title:'HOA Service'}}/>:null}
   </Stack.Navigator>;
 }

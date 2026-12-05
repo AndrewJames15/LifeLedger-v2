@@ -1,0 +1,187 @@
+import React, { useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { HOAButton } from '../../components/HOAAdminPrimitives';
+import { formatResidentDate, manilaClock, manilaDateKey, manilaInstant } from '../../hoa/residentDates';
+import { useMobileDesign } from '../design/ThemeProvider';
+import { BottomSheet, Select } from './Sheet';
+
+const WORDS = { gcash: 'GCash', maya: 'Maya', hoa: 'HOA', qr: 'QR', pdf: 'PDF', suv: 'SUV', id: 'ID' };
+const STATUS_LABELS = {
+  needs_info: 'More Information Needed', draft_upload: 'Receipt Upload Incomplete',
+  pending_verification: 'Awaiting Verification', needs_resubmission: 'New Receipt Needed',
+};
+
+export function residentLabel(value) {
+  const label = String(value ?? '');
+  if (Object.hasOwn(STATUS_LABELS, label)) return STATUS_LABELS[label];
+  return label.replace(/_/g, ' ').replace(/\b[a-zA-Z][a-zA-Z0-9]*(?:['’][a-zA-Z]+)?\b/g, word => {
+    const lower = word.toLowerCase();
+    if (Object.hasOwn(WORDS, lower)) return WORDS[lower];
+    return word[0].toUpperCase() + (word === word.toUpperCase() ? lower.slice(1) : word.slice(1));
+  });
+}
+
+export function ResidentSelect({ label, value, options, onChange, disabled, placeholder }) {
+  return <Select label={label} value={value}
+    options={options.map(option => typeof option === 'string'
+      ? { value: option, label: residentLabel(option) }
+      : { value: option.value, label: option.preserveLabel ? option.label : residentLabel(option.label) })}
+    onChange={onChange} disabled={disabled || options.length === 0}
+    placeholder={placeholder} clearable={false} />;
+}
+
+export function SectionTabs({ choices, value, onChange }) {
+  const { colors, radii, spacing, typography } = useMobileDesign();
+  return <View accessibilityRole="tablist" style={{
+    flexDirection: 'row', padding: spacing.xs, gap: spacing.xs,
+    backgroundColor: colors.surfaceAlt, borderRadius: radii.md, marginBottom: spacing.lg,
+  }}>
+    {choices.map(([id, label]) => (
+      <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: value === id }}
+        onPress={() => onChange(id)} style={{
+          flex: 1, minHeight: 48, padding: spacing.sm, justifyContent: 'center', alignItems: 'center',
+          backgroundColor: value === id ? colors.surface : 'transparent', borderRadius: radii.sm,
+        }}>
+        <Text style={[typography.button, { textAlign: 'center', color: value === id ? colors.brand : colors.textSecondary }]}>{label}</Text>
+      </Pressable>
+    ))}
+  </View>;
+}
+
+function monthPage(day, delta = 0) {
+  const date = new Date(day.slice(0, 7) + '-01T00:00:00Z');
+  date.setUTCMonth(date.getUTCMonth() + delta);
+  return date;
+}
+
+function DateControl({ label, text, icon, onPress, disabled, compact = false }) {
+  const { colors, radii, spacing, typography } = useMobileDesign();
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityValue={{ text }}
+    accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
+    style={({ pressed }) => ({
+      minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
+      paddingHorizontal: compact ? spacing.sm : spacing.md, paddingVertical: spacing.sm, borderRadius: radii.md,
+      borderWidth: 1, borderColor: colors.inputBorder, backgroundColor: colors.inputBackground,
+      opacity: disabled || pressed ? 0.65 : 1,
+    })}>
+    <Text style={[typography.body, { flex: 1, color: colors.text }]}>{text}</Text>
+    <Ionicons name={icon} size={compact ? 15 : 19} color={colors.brand} />
+  </Pressable>;
+}
+
+export function ResidentDateField({ label, value, onChange, withTime = false, minDate, maxDate, disabled }) {
+  const { colors, radii, spacing, typography } = useMobileDesign();
+  const [visible, setVisible] = useState(false);
+  const [month, setMonth] = useState(() => monthPage(manilaDateKey()));
+  const [day, setDay] = useState('');
+  const [clock, setClock] = useState(() => manilaClock());
+  const [panel, setPanel] = useState('calendar');
+
+  function open() {
+    const date = value ? (withTime ? manilaDateKey(value) : value) : '';
+    const today = manilaDateKey();
+    setDay(date);
+    setMonth(monthPage(date || (minDate && minDate > today ? minDate : today)));
+    setClock(manilaClock(withTime && value ? value : new Date()));
+    setPanel('calendar');
+    setVisible(true);
+  }
+
+  const firstDay = month.getUTCDay();
+  const length = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 0)).getUTCDate();
+  const monthKey = month.toISOString().slice(0, 7);
+  const days = Array.from({ length: firstDay + length }, (_, i) => i < firstDay
+    ? null : `${monthKey}-${String(i - firstDay + 1).padStart(2, '0')}`);
+  const title = new Intl.DateTimeFormat('en-US', {
+    month: 'long', year: 'numeric', timeZone: 'UTC',
+  }).format(month);
+  const inRange = !!day && (!minDate || day >= minDate) && (!maxDate || day <= maxDate);
+  const afternoon = clock.hour >= 12;
+  const hour = clock.hour % 12 || 12;
+
+  function apply() {
+    if (!inRange) return;
+    onChange(withTime ? manilaInstant(day, clock.hour, clock.minute) : day);
+    setVisible(false);
+  }
+
+  return <View style={{ gap: spacing.xs, marginBottom: spacing.sm }}>
+    <Text style={[typography.label, { color: colors.text }]}>{label}</Text>
+    <DateControl label={label} text={value ? formatResidentDate(value, withTime) : 'Choose a date'}
+      icon="calendar-outline" onPress={open} disabled={disabled} />
+    <BottomSheet visible={visible} onClose={() => setVisible(false)} title={label}>
+      <ScrollView style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+      {panel === 'calendar' ? <>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+          {[[-1, 'Previous month', 'chevron-back'], [0, title], [1, 'Next month', 'chevron-forward']].map(([shift, name, icon]) =>
+            shift === 0 ? <Text key={shift} accessibilityRole="header"
+              style={[typography.button, { color: colors.text, flex: 1, textAlign: 'center' }]}>{name}</Text>
+              : <Pressable key={shift} accessibilityRole="button" accessibilityLabel={name}
+                disabled={shift<0 ? Boolean(minDate&&minDate.slice(0,7)>=monthKey) : Boolean(maxDate&&maxDate.slice(0,7)<=monthKey)}
+                onPress={() => setMonth(current => monthPage(current.toISOString(), shift))} style={{
+                  minWidth: 48, minHeight: 48, justifyContent: 'center', alignItems: 'center',
+                }}><Ionicons name={icon} size={20} color={colors.brand} /></Pressable>)}
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.md }}>
+          {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(name => (
+            <Text key={name} style={[typography.caption, { width: '14.2857%', textAlign: 'center', color: colors.textSecondary }]}>{name}</Text>
+          ))}
+          {days.map((date, index) => {
+            if (!date) return <View key={index} style={{ width: '14.2857%' }} />;
+            const unavailable = !!((minDate && date < minDate) || (maxDate && date > maxDate));
+            const selected = date === day;
+            return <Pressable key={date} accessibilityRole="button" accessibilityLabel={formatResidentDate(date)}
+              accessibilityState={{ selected, disabled: unavailable }} disabled={unavailable}
+              onPress={() => setDay(date)} style={{
+                width: '14.2857%', minHeight: 44, alignItems: 'center', justifyContent: 'center',
+                borderRadius: radii.sm, backgroundColor: selected ? colors.primaryButton : 'transparent',
+              }}>
+              <Text style={[typography.body, { color: selected ? colors.primaryButtonText : colors.text,
+                opacity: unavailable ? 0.4 : 1 }]}>{Number(date.slice(-2))}</Text>
+            </Pressable>;
+          })}
+        </View>
+        <HOAButton title={withTime ? 'Choose time' : 'Use selected date'} disabled={!inRange}
+          onPress={withTime ? () => setPanel('time') : apply} />
+      </> : <>
+        <Text style={[typography.body, { color: colors.textSecondary }]}>Philippine time</Text>
+        <View style={{ flexDirection: 'row', gap: spacing.sm, marginVertical: spacing.sm }}>
+          {[
+            ['Hour', String(hour), 'chevron-down', () => setPanel('hour')],
+            ['Minute', String(clock.minute).padStart(2, '0'), 'chevron-down', () => setPanel('minute')],
+            ['AM or PM', afternoon ? 'PM' : 'AM', 'swap-vertical-outline',
+              () => setClock(current => ({ ...current, hour: (current.hour + 12) % 24 }))],
+          ].map(([name, text, icon, onPress]) => <View key={name} style={{ flex: 1, gap: spacing.xs }}>
+            <Text style={[typography.caption,{ color: colors.textSecondary }]}>{name}</Text>
+            <DateControl label={name} text={text} icon={icon} onPress={onPress} compact />
+          </View>)}
+        </View>
+        {panel === 'hour' || panel === 'minute' ? (
+          <ScrollView nestedScrollEnabled style={{ maxHeight: 175 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {Array.from({ length: panel === 'hour' ? 12 : 60 }, (_, index) => {
+              const isHour = panel === 'hour';
+              const number = isHour ? index + 1 : index;
+              const option = isHour ? String(number) : String(number).padStart(2, '0');
+              const selected = number === (isHour ? hour : clock.minute);
+              return <Pressable key={index} accessibilityRole="button" accessibilityLabel={`${isHour ? 'Hour' : 'Minute'} ${option}`}
+                accessibilityState={{ selected }} onPress={() => {
+                  setClock(current => isHour ? { ...current, hour: number % 12 + (afternoon ? 12 : 0) }
+                    : { ...current, minute: number });
+                  setPanel('time');
+                }} style={{
+                  width: '16.6666%', minHeight: 48, alignItems: 'center', justifyContent: 'center',
+                  borderRadius: radii.sm, backgroundColor: selected ? colors.surfaceAlt : 'transparent',
+                }}>
+                <Text style={[typography.body, { color: colors.text }]}>{option}</Text>
+              </Pressable>;
+            })}
+          </ScrollView>
+        ) : null}
+        <HOAButton title="Use date and time" onPress={apply} />
+        <HOAButton title="Back to calendar" variant="secondary" onPress={() => setPanel('calendar')} />
+      </>}
+      </ScrollView>
+    </BottomSheet>
+  </View>;
+}
