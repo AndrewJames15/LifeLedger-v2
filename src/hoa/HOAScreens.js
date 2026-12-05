@@ -901,7 +901,7 @@ export function HOAResidentScreen({
    facilities={facilities} bookings={bookings} initialFacilityId={initialFacilityId} onRefresh={()=>load({background:true})}
    onHistory={onSelectSection?()=>onSelectSection('bookingsHistory'):undefined}/>}
   {(section==='all' || section==='vehicles') && <Card title="Register a Vehicle">
-   <VehicleApplication membership={membership} onSubmitted={async()=>{
+   <VehicleApplication membership={membership} onStepChange={section==='vehicles'?scrollToTop:undefined} onSubmitted={async()=>{
     await load({background:true});onSelectSection?.('vehiclesHistory');
    }}/>
   </Card>}
