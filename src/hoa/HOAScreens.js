@@ -39,7 +39,7 @@ import { Button as FormButton } from '../v2/components/Button';
 import { FormField } from '../v2/components/Forms';
 import { FacilityReservations, FACILITY_FIELDS, BOOKING_FIELDS } from '../v2/screens/FacilityReservations';
 import { VehicleApplication } from '../v2/screens/VehicleApplication';
-import { ChargeEntry, ReceiptHistory } from '../v2/screens/ResidentPayments';
+import { ChargeEntry, loadPayMongoOption, PayMongoCheckout, ReceiptHistory } from '../v2/screens/ResidentPayments';
 import { residentChargeStatus } from './residentPayments';
 
 
@@ -507,6 +507,7 @@ export function HOAResidentScreen({
  const [property,setProperty]=useState(''),[matchedAddress,setMatchedAddress]=useState(null),[address,setAddress]=useState({phase:'',block:'',lot:''}),[name,setName]=useState(''),[phone,setPhone]=useState('');
  const [announcements,setAnnouncements]=useState([]),[alerts,setAlerts]=useState([]),[schedules,setSchedules]=useState([]),[charges,setCharges]=useState([]),[feeTypes,setFeeTypes]=useState([]),[documents,setDocuments]=useState([]);
  const [requests,setRequests]=useState([]),[docType,setDocType]=useState(''),[purpose,setPurpose]=useState(''),[paymentRefs,setPaymentRefs]=useState({});
+ const [payMongoOption,setPayMongoOption]=useState(null);
  const [attachments,setAttachments]=useState([]),[promptText,setPromptText]=useState({});
  const [issuedDocuments,setIssuedDocuments]=useState([]);
  const [visitorPasses,setVisitorPasses]=useState([]),[issuedVisitor,setIssuedVisitor]=useState(null);
@@ -523,6 +524,7 @@ export function HOAResidentScreen({
  const serviceScroll=useRef(null);
  const [ticketCategory,setTicketCategory]=useState('repair'),[ticketTitle,setTicketTitle]=useState(''),[ticketDetails,setTicketDetails]=useState(''),[ticketLocation,setTicketLocation]=useState('');
  const [visitDate,setVisitDate]=useState(todayLocal),[visitDays,setVisitDays]=useState(1);
+ const showsDues=section==='dues'||section==='all';
  const prop=propertyRecord?.id===membership?.property_id ? propertyRecord : null;
  function scrollToTop(){serviceScroll.current?.scrollTo({y:0,animated:false});}
  useEffect(scrollToTop,[section]);
@@ -530,6 +532,7 @@ export function HOAResidentScreen({
   setIssuedDocuments([]);setMyVehicles([]);setMyStickers([]);setInbox([]);setAnnouncements([]);
   setElectionNotices([]);setElectionCandidates([]);setPastOfficers([]);
   setElectionEligibility({});setPracticeChoices({});
+  setPayMongoOption(null);
  }
  async function load({background=false}={}){if(!background)setLoading(true);try{
   const user=await authenticatedUser();setSignedIn(true);
@@ -583,15 +586,17 @@ export function HOAResidentScreen({
    const data=await callHoa('hoa_my_election_eligibility',{p_election:e.id});return [e.id,data];
   }));
   setElectionEligibility(Object.fromEntries(eligibilityResults));
-  const [rec,tickets,facilityRows,bookingRows,notificationRows]=await Promise.all([
+  const [rec,tickets,facilityRows,bookingRows,notificationRows,paymentOption]=await Promise.all([
    m.property_id ? supabase.rpc('hoa_resident_payment_history',{p_property:m.property_id}):{data:[]},
    supabase.from('hoa_service_tickets').select('id,category,title,details,location_details,status,priority,staff_note,created_at').eq('subdivision_id',m.subdivision_id).eq('resident_id',user.id).order('created_at',{ascending:false}).limit(50),
    supabase.from('hoa_facilities').select(FACILITY_FIELDS).eq('subdivision_id',m.subdivision_id).order('name'),
    supabase.from('hoa_facility_bookings').select(BOOKING_FIELDS).eq('subdivision_id',m.subdivision_id).eq('resident_id',user.id).order('created_at',{ascending:false}).limit(50),
-   supabase.from('hoa_notification_inbox').select('id,category,source_id,title,body,read_at,created_at').eq('subdivision_id',m.subdivision_id).eq('user_id',user.id).order('created_at',{ascending:false}).limit(70)
+   supabase.from('hoa_notification_inbox').select('id,category,source_id,title,body,read_at,created_at').eq('subdivision_id',m.subdivision_id).eq('user_id',user.id).order('created_at',{ascending:false}).limit(70),
+   showsDues ? loadPayMongoOption() : null,
   ]);
   for(const x of [rec,tickets,facilityRows,bookingRows,notificationRows])if(x.error)throw x.error;
   setReceipts(rec.data||[]);setMoreReceipts(rec.data?.length===50);setServiceTickets(tickets.data||[]);setFacilities(facilityRows.data||[]);setBookings(bookingRows.data||[]);
+  setPayMongoOption(paymentOption);
   setInbox(previous=>{
    const saved=new Map(previous.map(row=>[row.id,row.read_at]));
    return (notificationRows.data||[]).map(row=>({...row,read_at:row.read_at||saved.get(row.id)||null}));
@@ -599,7 +604,7 @@ export function HOAResidentScreen({
   const available=(t.data||[]).filter(x=>x.active);
   setDocType(old=>available.some(x=>x.id===old)?old:(available[0]?.id||''));
  }catch(e){if(String(e.message).includes('Sign in'))setSignedIn(false);report(e,'Unable to load resident services');}finally{setLoading(false);}}
- useEffect(()=>{if(hoaOnline === true) load()},[hoaOnline,announcementId]);
+ useEffect(()=>{if(hoaOnline === true) load()},[hoaOnline,announcementId,showsDues]);
  async function run(fn,{reload=true}={}){
   if(working)return;
   setWorking(true);
@@ -854,17 +859,22 @@ export function HOAResidentScreen({
   {(section==='all' || section==='collectionUpdates') && (<Card title="Collection updates">
    {phaseAlerts.length?phaseAlerts.map(a=><View key={a.id} style={styles.line}><StrongText>{a.title}</StrongText><Text>{a.body}</Text><Muted>{shortDate(a.created_at)}</Muted></View>):<HOAEmpty message="No collection updates for your phase."/>}
   </Card>)}
-  {(section==='all' || section==='dues') && <ResidentFormStack>
-   {charges.length ? [...charges].sort((a,b)=>(a.due_date||'9999').localeCompare(b.due_date||'9999')).map(c=>
-    <ChargeEntry key={c.id} charge={c} description={feeTypes.find(f=>f.id===c.fee_type_id)?.name||'HOA fee'}
-     status={residentChargeStatus(c,todayLocal())}>
-     {c.status==='unpaid'?<ResidentFormStack>
+  {showsDues && <ResidentFormStack>
+   {charges.length ? [...charges].sort((a,b)=>(a.due_date||'9999').localeCompare(b.due_date||'9999')).map(c=>{
+    const testCheckout=payMongoOption?.charge_id===c.id;
+    const checkoutPending=testCheckout&&['creating','open','review'].includes(payMongoOption.state);
+    return <ChargeEntry key={c.id} charge={c} description={feeTypes.find(f=>f.id===c.fee_type_id)?.name||'HOA fee'}
+     status={residentChargeStatus(c,todayLocal())} pendingLabel={checkoutPending
+      ?(payMongoOption.state==='review'?'PayMongo payment needs HOA review':'Awaiting PayMongo confirmation'):undefined}>
+     {testCheckout?<PayMongoCheckout charge={c} state={payMongoOption.state} onRefresh={()=>load({background:true})}/>:null}
+     {c.status==='unpaid'&&!checkoutPending?<ResidentFormStack>
       <FormField label="Payment reference" value={paymentRefs[c.id]||''} onChangeText={v=>setPaymentRefs(prev=>({...prev,[c.id]:v}))}/>
       <FormButton title="Submit payment for verification" variant="secondary" disabled={working} onPress={()=>submitPayment(c)}/>
      </ResidentFormStack>:null}
-     {(c.status==='unpaid'||c.status==='pending_verification')&&membership?.status==='active'?
+     {!checkoutPending&&(c.status==='unpaid'||c.status==='pending_verification')&&membership?.status==='active'?
       <HOAOnlinePayNow charge={c} membership={membership} onRefresh={load}/>:null}
-    </ChargeEntry>):<HOAEmpty message="No dues assigned to this lot."/>}
+    </ChargeEntry>;
+   }):<HOAEmpty message="No dues assigned to this lot."/>}
    <Button title="Share account statement" onPress={()=>Share.share({message:[
     `LifeLedger HOA statement — ${membership.full_name||'Resident'} · Block ${prop?.block||'—'} Lot ${prop?.lot||'—'}`,
     ...charges.map(c=>`${feeTypes.find(f=>f.id===c.fee_type_id)?.name||'Fee'}: ${peso(c.amount)} due ${shortDate(c.due_date)} [${c.status}]`),
@@ -872,7 +882,7 @@ export function HOAResidentScreen({
     ...receipts.filter(r=>r.receipt_number).map(r=>`Verified receipt ${r.receipt_number}: ${peso(r.amount)} on ${shortDate(r.issued_at)}`),
     'Reference only. Obtain an official signed receipt from HOA administration where required.'
    ].join('\n')})}/>
-   <Muted>This app does not collect money. Pay only through official HOA channels and submit your transaction reference. A reference alone does not prove payment.</Muted>
+   <Muted>For manual payments, use an official HOA channel and submit your transaction reference for verification.</Muted>
   </ResidentFormStack>}
   {(section==='all' || section==='receipts') && <ReceiptHistory receipts={receipts} hasMore={moreReceipts}
     loading={loadingReceipts} onLoadMore={loadOlderReceipts}/>}

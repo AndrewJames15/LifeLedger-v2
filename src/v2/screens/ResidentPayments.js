@@ -1,5 +1,7 @@
 import React, { useRef } from 'react';
 import { Platform, Share, Text, View } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
+import { supabase } from '../../lib/supabase';
 import { formatResidentDate } from '../../hoa/residentDates';
 import { formatPeso } from '../../hoa/residentPayments';
 import { useV2Theme } from '../design/ThemeProvider';
@@ -20,16 +22,77 @@ function PaymentLine({title,amount,detail,children}) {
   </Card>;
 }
 
-export function ChargeEntry({charge,description,status,children}) {
+export function ChargeEntry({charge,description,status,pendingLabel='Payment under review',children}) {
   const {colors,typography}=useV2Theme();
   return <PaymentLine title={description} amount={charge.amount}
     detail={charge.due_date?'Due '+formatResidentDate(charge.due_date):'Due date not recorded'}>
     <Badge label={status} tone={status==='Paid'?'success':status==='Overdue'?'overdue':'pending'}/>
     {charge.status==='pending_verification'?<Text style={[typography.caption,{color:colors.textSecondary}]}>
-      Payment under review
+      {pendingLabel}
     </Text>:null}
     {children}
   </PaymentLine>;
+}
+
+async function checkoutAction(action, chargeId) {
+  const {data,error}=await supabase.functions.invoke('hoa-paymongo-checkout',{
+    body:{action,charge_id:chargeId},
+  });
+  if (error) {
+    const response = await error.context?.json?.().catch(() => null);
+    throw new Error(response?.error || 'PayMongo is unavailable. Try checking the payment status again.');
+  }
+  return data;
+}
+
+export async function loadPayMongoOption() {
+  try {
+    const option = await checkoutAction('options');
+    return option?.enabled ? option : null;
+  } catch {
+    // Manual payment remains available when staging checkout is unconfigured.
+    return null;
+  }
+}
+
+export function PayMongoCheckout({ charge, state, onRefresh }) {
+  const {colors,spacing,typography}=useV2Theme();
+  const busy = useRef(false);
+  const active = state==='open' || state==='creating';
+  if (charge.status!=='unpaid' && !active && state!=='review') return null;
+
+  async function run(action) {
+    if (busy.current) return;
+    busy.current=true;
+    try {
+      const result=await checkoutAction(action,charge.id);
+      await onRefresh();
+      if (result?.url) {
+        const url=new URL(result.url);
+        if (url.origin!=='https://checkout.paymongo.com' || url.username || url.password) {
+          throw new Error('The PayMongo checkout address was invalid.');
+        }
+        await WebBrowser.openBrowserAsync(url.href);
+      }
+    } finally {
+      busy.current=false;
+    }
+  }
+
+  return <View style={{gap:spacing.sm,paddingTop:spacing.sm}}>
+    <Text style={[typography.label,{color:colors.text}]}>PayMongo test checkout</Text>
+    <Text style={[typography.caption,{color:colors.textSecondary}]}>
+      {state==='review'?'The HOA needs to review this test payment.':
+        active?'PayMongo will confirm the test payment. Check its status when you return.':
+        'Use a PayMongo test card to record a sample payment and receipt.'}
+    </Text>
+    {state!=='review' && state!=='creating' ?
+      <Button title={state==='open'?'Resume PayMongo checkout':'Pay with PayMongo (test)'} onPress={()=>run('start')}/> : null}
+    {active ? <>
+      <Button title="Check payment status" variant="secondary" onPress={()=>run('check')}/>
+      <Button title="Cancel test checkout" variant="secondary" onPress={()=>run('cancel')}/>
+    </> : null}
+  </View>;
 }
 
 export function ReceiptHistory({receipts,hasMore,onLoadMore,loading}) {

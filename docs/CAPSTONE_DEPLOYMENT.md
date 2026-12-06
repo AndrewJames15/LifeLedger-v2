@@ -52,6 +52,8 @@ The generated template uses its test signing key and writes the rehearsal APK to
 - Open the Guard portal on the other phone. Claim an invitation for the confirmed Guard email if needed. Scan a Resident visitor QR, verify the person, and record entry and exit.
 - Keep the Admin web session ready with the enrolled authenticator. Use the existing staging receipt and test records for the demonstration.
 
+For direct payment rehearsal, connect [PayMongo test checkout](https://github.com/AndrewJames15/LifeLedger-HOA-Admin/blob/main/PAYMONGO_DEFENSE_SETUP.md) to a sample dues charge. The checkout button appears on that charge after staging is configured.
+
 Background phone alerts need the linked Expo/Firebase push configuration and a registered test device. Plan the core walkthrough around the in-app records until a phone receives a staging alert during rehearsal.
 
 See the [EAS APK guide](https://docs.expo.dev/build-reference/apk/), [EAS environments](https://docs.expo.dev/eas/environment-variables/), and [Maps SDK setup](https://docs.expo.dev/versions/latest/sdk/map-view/).

@@ -64,6 +64,7 @@ export async function buildResidentReceiptPdf(receipt) {
   const bold = await document.embedFont(StandardFonts.HelveticaBold);
   const characters = new Set(regular.getCharacterSet());
   const issuer = receipt.hoa_name === COMMUNITY_REGISTRY_NAME ? COMMUNITY_NAME : receipt.hoa_name;
+  const sandbox = receipt.receipt_number.startsWith('TEST-HOA-');
   const property = [receipt.phase_name, 'Block ' + receipt.block + ', Lot ' + receipt.lot].filter(Boolean).join(' - ');
   const total = 'PHP ' + currency.format(amount);
   const fields = [
@@ -85,18 +86,20 @@ export async function buildResidentReceiptPdf(receipt) {
     page = document.addPage(PageSizes.A4);
     page.drawRectangle({ x: 0, y: height - 140, width, height: 140, color: green });
     page.drawText('LifeLedger', { x: margin, y: height - 47, size: 13, font: bold, color: white });
-    page.drawText('HOA Payment Receipt', { x: margin, y: height - 82, size: 24, font: bold, color: white });
+    page.drawText(sandbox ? 'HOA Test Payment Receipt' : 'HOA Payment Receipt',
+      { x: margin, y: height - 82, size: 24, font: bold, color: white });
     page.drawText(printable(issuer || COMMUNITY_NAME, characters), {
       x: margin, y: height - 110, size: 12, font: regular, color: white,
     });
     y = height - 175;
     if (first) {
       page.drawRectangle({ x: margin, y: y - 54, width: width - margin * 2, height: 64, color: pale });
-      page.drawText('Verified amount paid', { x: margin + 16, y: y - 9, size: 11, font: regular, color: muted });
+      page.drawText(sandbox ? 'Simulated payment amount' : 'Verified amount paid',
+        { x: margin + 16, y: y - 9, size: 11, font: regular, color: muted });
       page.drawText(total, { x: margin + 16, y: y - 36, size: 21, font: bold, color: ink });
       y -= 85;
     }
-    page.drawText('Keep the receipt number for HOA verification.', {
+    page.drawText(sandbox ? 'PayMongo sandbox. No money was transferred.' : 'Keep the receipt number for HOA verification.', {
       x: margin, y: 38, size: 9, font: regular, color: muted,
     });
   }
