@@ -29,7 +29,8 @@ for (const contract of [
   assert.ok(login.includes(contract) || security.includes(contract), `Missing Android UI contract: ${contract}`);
 }
 
-assert.match(auth, /E\.164|international format|\\\+\[1-9\]/i);
+assert.ok(auth.includes(String.raw`const INTERNATIONAL_PHONE_PATTERN = /^\+[1-9]\d{7,14}$/;`));
+assert.ok(auth.includes(String.raw`const SMS_CODE_PATTERN = /^\d{6}$/;`));
 assert.match(security, /phone_confirmed_at/);
 
 console.log('PASS Android SMS login and phone verification source contracts');

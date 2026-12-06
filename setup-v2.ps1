@@ -16,7 +16,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Write-Host 'Aligning SDK 58-compatible versions (one-time setup)...'
 & npx.cmd expo install --fix
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-& node scripts/patch-watermelondb-gradle.cjs
+& node scripts/patch-android-build-config.cjs
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & npm.cmd run check:source
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

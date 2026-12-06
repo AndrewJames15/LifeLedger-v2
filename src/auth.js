@@ -6,6 +6,9 @@ import { secureAuthStorage } from './lib/secureAuthStorage';
 import NetInfo from '@react-native-community/netinfo';
 import { authTrace } from './v2/debug/authTapTrace';
 
+const INTERNATIONAL_PHONE_PATTERN = /^\+[1-9]\d{7,14}$/;
+const SMS_CODE_PATTERN = /^\d{6}$/;
+
 // Sign-out is serialized across the menu, Profile, Settings and Account Security.
 let signOutInFlight = null;
 
@@ -67,7 +70,7 @@ export const useAuth = create((set) => ({
   sendSmsOtp: async (phone) => {
     set({ error: null });
     const normalized = String(phone || '').trim();
-    if (!/^\\+[1-9]\\d{7,14}$/.test(normalized)) {
+    if (!INTERNATIONAL_PHONE_PATTERN.test(normalized)) {
       set({ error: 'Enter a phone number in international format, for example +639171234567.' });
       return false;
     }
@@ -85,7 +88,7 @@ export const useAuth = create((set) => ({
     set({ error: null });
     const normalized = String(phone || '').trim();
     const code = String(token || '').trim();
-    if (!/^\\+[1-9]\\d{7,14}$/.test(normalized) || !/^\\d{6}$/.test(code)) {
+    if (!INTERNATIONAL_PHONE_PATTERN.test(normalized) || !SMS_CODE_PATTERN.test(code)) {
       set({ error: 'Enter the international phone number and six-digit SMS code.' });
       return false;
     }
@@ -102,7 +105,7 @@ export const useAuth = create((set) => ({
   sendPhoneChangeOtp: async (phone) => {
     set({ error: null });
     const normalized = String(phone || '').trim();
-    if (!/^\\+[1-9]\\d{7,14}$/.test(normalized)) {
+    if (!INTERNATIONAL_PHONE_PATTERN.test(normalized)) {
       set({ error: 'Enter a phone number in international format, for example +639171234567.' });
       return false;
     }
@@ -120,7 +123,7 @@ export const useAuth = create((set) => ({
     set({ error: null });
     const normalized = String(phone || '').trim();
     const code = String(token || '').trim();
-    if (!/^\\+[1-9]\\d{7,14}$/.test(normalized) || !/^\\d{6}$/.test(code)) {
+    if (!INTERNATIONAL_PHONE_PATTERN.test(normalized) || !SMS_CODE_PATTERN.test(code)) {
       set({ error: 'Enter the international phone number and six-digit SMS code.' });
       return false;
     }
