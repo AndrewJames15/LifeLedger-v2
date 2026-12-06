@@ -1,6 +1,7 @@
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {Alert,Linking,Pressable,Share,Text,View} from 'react-native';
+import {Alert,Linking,Platform,Pressable,Share,Text,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
+import Constants from 'expo-constants';
 import * as Location from 'expo-location';
 import MapView,{Marker} from 'react-native-maps';
 import QRCode from 'react-native-qrcode-svg';
@@ -8,10 +9,10 @@ import {supabase} from '../../lib/supabase';
 import {useV2Theme} from '../design/ThemeProvider';
 import {useMembership} from '../services/MembershipProvider';
 import {Screen,Header,Card,Button,TextInput,EmptyState,ErrorState,Skeleton,OnlineOnlyNotice,Badge,useScreenRefresh} from '../components';
-
 import {SectionTabs} from '../components/ResidentFormControls';
 import {formatResidentDate} from '../../hoa/residentDates';
 
+const showPickupMap = Platform.OS !== 'android' || Constants.expoConfig?.extra?.androidMapsConfigured !== false;
 const SHUTTLE_SECTIONS=[['request','Request a Tricycle'],['history','My Shuttle Requests']];
 const DEFAULT_REGION={latitude:14.5995,longitude:120.9842,latitudeDelta:0.02,longitudeDelta:0.02};
 const ACTIVE_STATUSES=['pending','driver_notified','driver_on_way'];
@@ -154,10 +155,14 @@ export function ResidentShuttleScreen(){
     <SectionTabs choices={SHUTTLE_SECTIONS} value={section} onChange={setSection}/>
     {state.error?<Text accessibilityRole="alert" style={[typography.body,{color:colors.status.danger.text}]}>{state.error}</Text>:null}
     {section==='request'?<Card style={{gap:spacing.lg}}>
-      <Text style={[typography.body,{color:colors.text}]}>Your name, home address, and contact number are shared with the guard. Move the pin or search for another pickup point before sending.</Text>
+      <Text style={[typography.body,{color:colors.text}]}>
+        Your name, home address, and contact number are shared with the guard. {showPickupMap
+          ? 'Move the pin or search for another pickup point before sending.'
+          : 'Use your current location or search for a pickup point before sending.'}
+      </Text>
       <View style={{gap:spacing.md}}>
         <Button title={state.locating?'Finding your location…':'Use my current location'} variant="secondary" disabled={state.locating||state.submitting} onPress={locate} icon={<Ionicons name="locate-outline" size={18} color={colors.secondaryButtonText}/>}/>
-        <LocationMap pickup={pickup} onChange={coords=>{setAccuracy(null);setPickupCoords(coords);}}/>
+        {showPickupMap && <LocationMap pickup={pickup} onChange={coords=>{setAccuracy(null);setPickupCoords(coords);}}/>}
         <TextInput label="Pickup address or landmark" value={pickupAddress} onChangeText={setPickupAddress} placeholder="Street, gate, or landmark"/>
         <TextInput label="Search for an address" value={search} onChangeText={setSearch} placeholder="Street, gate, or landmark"
           returnKeyType="search" onSubmitEditing={()=>{if(!state.searching&&!state.submitting&&search.trim().length>=3)searchAddress();}}/>

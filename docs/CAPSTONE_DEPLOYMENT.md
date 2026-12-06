@@ -18,7 +18,7 @@ If EAS asks you to add its project ID manually, put the ID shown by EAS in `expo
 
 In the linked Expo project, open **Environment variables** and add `EXPO_PUBLIC_SUPABASE_ANON_KEY` to **Preview** with the `sb_publishable_` key from **Life Ledger Staging**. This is the existing Expo variable name for the app's public client key. The `defense` profile already sets the staging URL.
 
-For the embedded Android shuttle map, use `LIFELEDGER_ANDROID_MAPS_API_KEY` in the same environment if you have a Maps SDK for Android key. Restrict it in Google Cloud to `com.lifeledger.app.defense` and your defense build's signing certificate SHA-1.
+For the embedded Android shuttle map, use `LIFELEDGER_ANDROID_MAPS_API_KEY` in the same environment if you have a Maps SDK for Android key. Restrict it in Google Cloud to `com.lifeledger.app.defense` and your defense build's signing certificate SHA-1. With the key omitted, residents can still use their current location or search for a shuttle pickup address.
 
 For Google sign-in or password-reset links, add `lifeledger-defense://auth/callback` in the staging Supabase redirect allowlist. Keep the existing development and web redirects.
 
