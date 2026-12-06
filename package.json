@@ -44,6 +44,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "postinstall": "node scripts/patch-watermelondb-gradle.cjs",
+    "eas-build-pre-install": "node scripts/check-defense-environment.cjs",
     "check:source": "node scripts/check-source.cjs",
     "check:sms-auth": "node scripts/auth-sms-source-smoke.cjs",
     "check:list-controls": "node scripts/list-controls-source-smoke.cjs"

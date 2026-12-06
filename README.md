@@ -23,6 +23,8 @@ After pulling a JavaScript update, start Metro for the installed development bui
 npx.cmd expo start --dev-client --clear
 ```
 
+For the installable APK used in the capstone defense, follow the [Android deployment guide](docs/CAPSTONE_DEPLOYMENT.md).
+
 ## Check each portal
 
 | Portal | What to check |

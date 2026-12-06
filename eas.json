@@ -11,6 +11,18 @@
     "preview": {
       "distribution": "internal"
     },
+    "defense": {
+      "developmentClient": false,
+      "distribution": "internal",
+      "environment": "preview",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "LIFELEDGER_BUILD_VARIANT": "defense",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://gwblgxlzlchwvdqpnqao.supabase.co"
+      }
+    },
     "production": {
       "autoIncrement": true
     }
