@@ -6,6 +6,7 @@ import {supabase} from '../../lib/supabase';
 import {useV2Theme} from '../design/ThemeProvider';
 import {Badge,Button,Card,TextInput} from '../components';
 import {SectionTabs} from '../components/ResidentFormControls';
+import { OperationPhotoGallery } from '../components/OperationMedia';
 
 const TYPES={
   verification_evidence:'Verification evidence',
@@ -125,7 +126,7 @@ export function ResidentCommunityRequests({membership,property,onUpload,allowCre
   </View>;
 }
 
-export function ResidentPropertyLocation({propertyId,property}) {
+export function ResidentPropertyLocation({propertyId,property,subdivision}) {
   const {colors,typography,spacing,radii}=useV2Theme();
   const [result,setResult]=useState(null), [shown,setShown]=useState(false);
   const request=useRef(0);
@@ -133,13 +134,17 @@ export function ResidentPropertyLocation({propertyId,property}) {
     setShown(false);
     if(!propertyId)return;
     const generation=++request.current;
-    supabase.rpc('hoa_resident_community_property',{p_property:propertyId}).then(({data})=>{
-      if(generation===request.current)setResult({id:propertyId,address:data?.[0]||null});
-    }).catch(()=>{});
+    Promise.allSettled([
+      supabase.rpc('hoa_resident_community_property',{p_property:propertyId}),
+      supabase.rpc('hoa_resident_household_summary',{p_property:propertyId}),
+    ]).then(([address,household])=>{
+      if(generation===request.current)setResult({id:propertyId,address:address.value?.data?.[0]||null,household:household.value?.data||null});
+    });
     return ()=>{request.current++;};
   },[propertyId]);
   if(!propertyId||!property)return null;
   const address=result?.id===propertyId?result.address:null;
+  const household=result?.id===propertyId?result.household:null;
   const latitude=address?.latitude,longitude=address?.longitude;
   const hasPin=Number.isFinite(latitude)&&Number.isFinite(longitude);
   const mapsReady=Platform.OS!=='web'&&(Platform.OS!=='android'||Constants.expoConfig?.extra?.androidMapsConfigured!==false);
@@ -158,6 +163,19 @@ export function ResidentPropertyLocation({propertyId,property}) {
         Linking.openURL('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(latitude+','+longitude))
           .catch(()=>Alert.alert('Map unavailable','Open Google Maps and enter the property address.'));
       }}/>:null}
+      <OperationPhotoGallery subdivision={subdivision} purpose="property_photo" target={propertyId} label="View approved property photos"/>
+      {household?<View style={{gap:spacing.xs}}>
+        <Text style={[typography.sectionTitle,{color:colors.text}]}>Household</Text>
+        <Text style={[typography.caption,{color:colors.textSecondary}]}>
+          {(label(household.occupancy)||'Occupancy unverified')+(household.capacity?' · Capacity '+household.capacity:'')}
+        </Text>
+        {household.affiliation?<Text style={[typography.body,{color:colors.text}]}>Your verified affiliation: {label(household.affiliation)}</Text>:null}
+        {(household.owners||[]).map((name,i)=><Text key={name+'-'+i} style={[typography.body,{color:colors.text}]}>Verified owner: {name}</Text>)}
+        {(household.members||[]).map((member,i)=><Text key={member.name+'-'+i} style={[typography.body,{color:colors.text}]}>
+          {member.name} · {label(member.role)}{member.primary?' · Primary contact':''}
+        </Text>)}
+        {!household.members?.length?<Text style={[typography.caption,{color:colors.textSecondary}]}>No household members recorded.</Text>:null}
+      </View>:null}
     </View>
   </Card>;
 }

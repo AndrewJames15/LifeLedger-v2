@@ -52,6 +52,48 @@ export function receiptPdfFilename(receiptNumber) {
   return 'LifeLedger-Receipt' + (name ? '-' + name : '') + '.pdf';
 }
 
+export async function buildResidentStatementPdf(property, charges) {
+  const document=await PDFDocument.create();
+  const font=await document.embedFont(StandardFonts.Helvetica);
+  const bold=await document.embedFont(StandardFonts.HelveticaBold);
+  const characters=new Set(font.getCharacterSet());
+  const outstanding=charges.reduce((sum,row)=>sum+(['paid','waived'].includes(row.status)?0:Number(row.amount)),0);
+  const address=[property.hoa_phases?.name,'Block '+property.block+', Lot '+property.lot].filter(Boolean).join(' - ');
+  const prepared=formatResidentDate(new Date().toISOString(),true);
+  let page;
+  let y;
+  function line(text,x,at,size=10,type=font){
+    page.drawText(printable(text,characters),{x,y:at,size,font:type,color:ink});
+  }
+  function nextPage(){
+    page=document.addPage(PageSizes.A4);
+    line('LifeLedger property statement',margin,height-margin,19,bold);
+    line(address,margin,height-margin-22);
+    line('Prepared '+prepared,margin,height-margin-38);
+    line('Outstanding: PHP '+currency.format(outstanding),margin,height-margin-54,10,bold);
+    y=height-margin-86;
+    line('Due date',margin,y,10,bold);
+    line('Assessment',margin+85,y,10,bold);
+    line('Status',width-219,y,10,bold);
+    line('Amount (PHP)',width-133,y,10,bold);
+    y-=21;
+  }
+  document.setTitle('LifeLedger property statement');
+  nextPage();
+  for(const charge of charges){
+    const descriptions=wrapText(printable(charge.hoa_fee_types?.name||'HOA assessment',characters),font,10,width-360);
+    const rowHeight=Math.max(21,12*descriptions.length+7);
+    if(y-rowHeight<margin)nextPage();
+    line(formatResidentDate(charge.due_date)||'—',margin,y,9);
+    descriptions.forEach((value,i)=>line(value,margin+85,y-12*i));
+    line(String(charge.status).replaceAll('_',' '),width-219,y,9);
+    line(currency.format(Number(charge.amount)),width-133,y);
+    y-=rowHeight;
+  }
+  if(!charges.length)line('No charges recorded.',margin,y);
+  return document.save();
+}
+
 export async function buildResidentReceiptPdf(receipt) {
   const amount = Number(receipt.amount);
   const issued = formatResidentDate(receipt.issued_at, true);

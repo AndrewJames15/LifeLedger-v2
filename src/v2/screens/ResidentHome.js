@@ -122,7 +122,7 @@ export function ResidentHome({ navigation }) {
                 Welcome, {active.full_name || 'resident'}
               </Text>
             </View>
-            {address ? <ResidentPropertyLocation key={scope} propertyId={propertyId} property={address} /> : null}
+            {address ? <ResidentPropertyLocation key={scope} propertyId={propertyId} property={address} subdivision={subdivisionId} /> : null}
             {error ? <ErrorState message={error} onRetry={load} /> : null}
             {!data && !error ? <Skeleton label="Loading HOA updates…" /> : null}
             {data ? (

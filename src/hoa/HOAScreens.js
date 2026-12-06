@@ -31,6 +31,7 @@ import { GuardShuttlePanel } from '../v2/screens/ShuttleScreen';
 import { Screen, useScreenRefresh } from '../v2/components/Screen';
 import { AppHeader } from '../components/AppHeader';
 import { AnnouncementCard, CollectionCard, announcementReadAt, visibleAnnouncement, useAnnouncementClock } from '../v2/components/CommunityCards';
+import { GuardNotices, OperationPhotoGallery } from '../v2/components/OperationMedia';
 import { ResidentNotifications } from '../v2/screens/ResidentNotifications';
 import { COMMUNITY_NAME, COMMUNITY_REGISTRY_NAME } from './community';
 import { formatResidentDate, manilaDateKey, visitorValidity } from './residentDates';
@@ -42,6 +43,7 @@ import { FacilityReservations, FACILITY_FIELDS, BOOKING_FIELDS } from '../v2/scr
 import { VehicleApplication } from '../v2/screens/VehicleApplication';
 import { ChargeEntry, loadPayMongoOption, PayMongoCheckout, ReceiptHistory } from '../v2/screens/ResidentPayments';
 import { residentChargeStatus } from './residentPayments';
+import { downloadResidentStatement } from '../v2/services/residentReceiptDownload';
 
 
 // Apply a semantic default to legacy bare Text nodes so HOA forms remain readable in dark mode.
@@ -854,7 +856,7 @@ export function HOAResidentScreen({
    {announcementId&&!visibleAnnouncements.some(row=>row.id===announcementId)
     ? <Muted>This announcement is no longer available.</Muted> : null}
    {visibleAnnouncements.length
-    ? visibleAnnouncements.map(row=><AnnouncementCard key={row.id} announcement={row} timeZone={timeZone}
+    ? visibleAnnouncements.map(row=><AnnouncementCard key={row.id} announcement={row} timeZone={timeZone} subdivision={membership.subdivision_id}
       expanded={expandedAnnouncement===row.id}
       onReadMore={()=>expandedAnnouncement===row.id?setExpandedAnnouncement(null):openAnnouncement(row)}/>)
     : <HOAEmpty message="No announcements."/>}
@@ -893,6 +895,13 @@ export function HOAResidentScreen({
    ].join('\n')})}/>
    <Muted>For manual payments, use an official HOA channel and submit your transaction reference for verification.</Muted>
   </ResidentFormStack>}
+  {(section==='all'||section==='dues'||section==='receipts')&&membership?.property_id?<Card title="Property account statement">
+    <Button title="Save account statement as PDF" disabled={working} onPress={()=>run(async()=>{
+      if(await downloadResidentStatement(membership.subdivision_id,membership.property_id)){
+        Alert.alert('Statement saved','The PDF was saved in your selected folder.');
+      }
+    })}/>
+  </Card>:null}
   {(section==='all' || section==='receipts') && <ReceiptHistory receipts={receipts} hasMore={moreReceipts}
     loading={loadingReceipts} onLoadMore={loadOlderReceipts}/>}
   {(section==='all' || section==='requests') && (<Card title="Maintenance requests & complaints">
@@ -996,7 +1005,7 @@ export function HOAResidentScreen({
   {(section==='all'||section==='delivery'||section==='deliveryHistory') &&
    <HOADeliveryResidentPanel membership={membership} section={section} onStepChange={scrollToTop} onHistory={onSelectSection?()=>onSelectSection('deliveryHistory'):undefined}/>}
   {(section==='all'||section==='home'||section==='communityRequests')&&<ResidentPropertyLocation
-   key={membership.id} propertyId={membership.property_id} property={prop}/>}
+   key={membership.id} propertyId={membership.property_id} property={prop} subdivision={membership.subdivision_id}/>}
   {(section==='all'||section==='communityRequests')&&<ResidentCommunityRequests
    membership={membership} property={prop} onUpload={uploadCommunityEvidence} allowCreate/>}
   {(section==='documents'||section==='documentsHistory')&&<View style={{gap:SPACE.md}}>
@@ -1187,9 +1196,12 @@ export function HOAGuardScreen({section='all',onAccessRefresh}){
   {guardShifts.filter(x=>x.ended_at).slice(0,8).map(s=><Text key={s.id} style={styles.line}>{new Date(s.started_at).toLocaleString()} – {new Date(s.ended_at).toLocaleString()}
 {s.handover_notes||''}</Text>)}
   <Heading>My recent incident reports</Heading>
-  {guardIncidents.slice(0,8).map(i=><Text key={i.id} style={styles.line}>{i.kind} · {shortDate(i.occurred_at)}
-{i.details}</Text>)}
+  {guardIncidents.slice(0,8).map(i=><View key={i.id} style={styles.line}>
+   <Text>{i.kind} · {shortDate(i.occurred_at)}</Text><Text>{i.details}</Text>
+   <OperationPhotoGallery subdivision={member.subdivision_id} purpose="incident_evidence" target={i.id} writable label="Incident photos"/>
+  </View>)}
  </Card>)}
+ {(section==='all'||section==='incidents'||section==='passes')&&<GuardNotices key={member.subdivision_id} subdivision={member.subdivision_id}/>}
  {(section==='all' || section==='scan' || section==='passes') && (<Card title="Verify permanent truck QR">
   <Muted>QR codes remain valid until revoked by the HOA admin. A QR can be photographed: always check the truck’s actual plate and contractor.</Muted>
   <CameraScanner isOpen={scanner==='truck'} onScan={data=>{setScanner(null);setToken(data);setVehicle(null);}}
