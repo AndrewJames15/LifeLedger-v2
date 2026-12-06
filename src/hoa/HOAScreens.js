@@ -26,10 +26,11 @@ import { supabase } from '../lib/supabase';
 import { ResidentVerificationForm, validateResidentAddress, validateResidentDetails } from './ResidentVerificationForm';
 import { usePortalMode } from './portalState';
 import { ResidentApprovalStatusScreen } from './ResidentApprovalStatusScreen';
+import { ResidentCommunityRequests, ResidentPropertyLocation } from '../v2/screens/ResidentCommunity';
 import { GuardShuttlePanel } from '../v2/screens/ShuttleScreen';
 import { Screen, useScreenRefresh } from '../v2/components/Screen';
 import { AppHeader } from '../components/AppHeader';
-import { AnnouncementCard, CollectionCard, announcementReadAt } from '../v2/components/CommunityCards';
+import { AnnouncementCard, CollectionCard, announcementReadAt, visibleAnnouncement, useAnnouncementClock } from '../v2/components/CommunityCards';
 import { ResidentNotifications } from '../v2/screens/ResidentNotifications';
 import { COMMUNITY_NAME, COMMUNITY_REGISTRY_NAME } from './community';
 import { formatResidentDate, manilaDateKey, visitorValidity } from './residentDates';
@@ -79,7 +80,7 @@ function peso(value){return '₱'+Number(value||0).toFixed(2);}
 function shortDate(value){return value?formatResidentDate(value):'—';}
 const todayLocal = manilaDateKey;
 const DAY_MS = 86400000;
-const ANNOUNCEMENT_FIELDS = 'id,title,body,phase_id,published_at,hoa_announcement_reads(read_at)';
+const ANNOUNCEMENT_FIELDS = 'id,title,body,phase_id,published_at,expires_at,pinned,priority,hoa_announcement_reads(read_at)';
 // Supabase performs authorization; this helper only propagates RPC errors.
 async function callHoa(name,args){
  const {data,error}=await supabase.rpc(name,args);
@@ -519,6 +520,7 @@ export function HOAResidentScreen({
  const [receipts,setReceipts]=useState([]),[serviceTickets,setServiceTickets]=useState([]),[facilities,setFacilities]=useState([]),[bookings,setBookings]=useState([]);
  const [moreReceipts,setMoreReceipts]=useState(false),[loadingReceipts,setLoadingReceipts]=useState(false);
  const [inbox,setInbox]=useState([]),[markingAll,setMarkingAll]=useState(false);
+ const announcementNow=useAnnouncementClock(section==='all'||section==='announcements');
  const [expandedAnnouncement,setExpandedAnnouncement]=useState(null);
  const openedLink=useRef(null);
  const serviceScroll=useRef(null);
@@ -547,7 +549,7 @@ export function HOAResidentScreen({
    if(ea.error)throw ea.error;setAttachments(ea.data||[]);return;
   }
   const [a,c,f,t,r,al,at,sch,vp,issued,vehicles,stickers,electionRows,candidateRows,officerRows,registeredProperty,subdivision,selectedAnnouncement]=await Promise.all([
-   supabase.from('hoa_announcements').select(ANNOUNCEMENT_FIELDS).eq('subdivision_id',m.subdivision_id).order('published_at',{ascending:false}).limit(25),
+   supabase.from('hoa_announcements').select(ANNOUNCEMENT_FIELDS).eq('subdivision_id',m.subdivision_id).order('pinned',{ascending:false}).order('published_at',{ascending:false}).limit(25),
    supabase.from('hoa_charges').select('id,fee_type_id,amount,due_date,status').eq('property_id',m.property_id).order('due_date',{ascending:true}),
    supabase.from('hoa_fee_types').select('id,name').eq('subdivision_id',m.subdivision_id),
    supabase.from('hoa_document_types').select('id,name,requirements,fee,active,template_path,template_filename').eq('subdivision_id',m.subdivision_id),
@@ -700,6 +702,7 @@ export function HOAResidentScreen({
   finally{if(all)setMarkingAll(false);}
  }
  function openAnnouncement(row){
+  if(!visibleAnnouncement(row))return;
   setExpandedAnnouncement(row.id);
   if(!announcementReadAt(row))markResidentUpdates({announcement:row});
  }
@@ -717,6 +720,10 @@ export function HOAResidentScreen({
   await callHoa('hoa_submit_payment_claim',{p_charge:c.id,p_reference:ref});setPaymentRefs(prev=>({...prev,[c.id]:''}));
   Alert.alert('Payment submitted','Your payment is pending independent verification by HOA staff.');
  });}
+ async function uploadCommunityEvidence(requestId){
+  const user=await authenticatedUser();
+  return privateUpload('community_request',membership.subdivision_id,user.id,requestId);
+ }
  async function uploadVehicleProof(v){await run(async()=>{
   const user=await authenticatedUser();
   const file=await privateUpload('vehicle',membership.subdivision_id,user.id,v.id);
@@ -760,10 +767,11 @@ export function HOAResidentScreen({
    attachments={attachments}
    working={working}
    onUploadEvidence={() => uploadEvidence(membership)}
+   onCommunityUpload={uploadCommunityEvidence}
    onRefresh={()=>load({background:true})}
   />;
  }
- const visibleAnnouncements=announcements.filter(row=>!row.phase_id||row.phase_id===prop?.phase_id);
+ const visibleAnnouncements=announcements.filter(row=>visibleAnnouncement(row,announcementNow)&&(!row.phase_id||row.phase_id===prop?.phase_id));
  const phaseSchedules=schedules.filter(row=>row.phase_id===prop?.phase_id);
  const phaseAlerts=alerts.filter(row=>row.phase_id===prop?.phase_id);
  return <Screen header={header} scrollRef={serviceScroll} onRefresh={()=>load({background:true})} refreshDisabled={working} contentStyle={{gap:0}}>
@@ -839,7 +847,8 @@ export function HOAResidentScreen({
   </Card>)}
   {(section==='all' || section==='notifications') && <View style={{gap:SPACE.md,marginBottom:SPACE.lg}}>
    <ResidentNotifications inbox={inbox} timeZone={timeZone} markingAll={markingAll}
-    onOpen={notice=>markResidentUpdates({notice})} onMarkAll={()=>markResidentUpdates()}/>
+    onOpen={notice=>markResidentUpdates({notice})} onMarkAll={()=>markResidentUpdates()}
+    onViewRequest={onSelectSection?()=>onSelectSection('communityRequests'):undefined}/>
   </View>}
   {(section==='all' || section==='announcements') && <View style={{gap:SPACE.md,marginBottom:SPACE.lg}}>
    {announcementId&&!visibleAnnouncements.some(row=>row.id===announcementId)
@@ -986,6 +995,17 @@ export function HOAResidentScreen({
   </Card>)}
   {(section==='all'||section==='delivery'||section==='deliveryHistory') &&
    <HOADeliveryResidentPanel membership={membership} section={section} onStepChange={scrollToTop} onHistory={onSelectSection?()=>onSelectSection('deliveryHistory'):undefined}/>}
+  {(section==='all'||section==='home'||section==='communityRequests')&&<ResidentPropertyLocation
+   key={membership.id} propertyId={membership.property_id} property={prop}/>}
+  {(section==='all'||section==='communityRequests')&&<ResidentCommunityRequests
+   membership={membership} property={prop} onUpload={uploadCommunityEvidence} allowCreate/>}
+  {(section==='documents'||section==='documentsHistory')&&<View style={{gap:SPACE.md}}>
+    <Card title="Verified payment receipts"><Muted>Save PDFs for payments verified for your account.</Muted></Card>
+    <ReceiptHistory receipts={receipts.filter(row=>row.receipt_number)} hasMore={moreReceipts}
+      loading={loadingReceipts} onLoadMore={loadOlderReceipts}/>
+    {onSelectSection?<Button title="Community requests and profile corrections" variant="secondary"
+      onPress={()=>onSelectSection('communityRequests')}/>:null}
+  </View>}
   {(section==='all' || section==='documents') && (<Card title="Request an HOA document">
    <View style={styles.line}>
     <Muted>Registered address</Muted>

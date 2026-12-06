@@ -58,6 +58,8 @@ export function ProfileHub({ navigation, mode = 'personal', membership, allowed,
           <ThemeToggle />
           <ListItem title="Settings" icon="settings-outline" onPress={() => route('Settings')} />
           <ListItem title="Account security" icon="shield-checkmark-outline" onPress={() => route('AccountSecurity')} divider={mode==='resident'} />
+          {mode === 'resident' && allowed ? <ListItem title="Profile and address corrections" icon="create-outline"
+            onPress={() => navigation.navigate('HOAService',{section:'communityRequests'})} /> : null}
           {mode === 'resident' ? <ListItem title="HOA account status" icon="business-outline" onPress={() => route('HOA')} divider={false} /> : null}
         </Card>
       </View>

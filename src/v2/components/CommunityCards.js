@@ -32,6 +32,22 @@ export function announcementReadAt(announcement) {
   return announcement?.hoa_announcement_reads?.[0]?.read_at || null;
 }
 
+export function visibleAnnouncement(announcement, now=Date.now()) {
+  return Boolean(announcement && Date.parse(announcement.published_at) <= now
+    && (!announcement.expires_at || Date.parse(announcement.expires_at) > now));
+}
+
+export function useAnnouncementClock(enabled=true) {
+  const [now,setNow]=useState(Date.now);
+  useEffect(()=>{
+    if(!enabled)return;
+    setNow(Date.now());
+    const timer=setInterval(()=>setNow(Date.now()),15000);
+    return ()=>clearInterval(timer);
+  },[enabled]);
+  return now;
+}
+
 export function AnnouncementCard({ announcement, timeZone, onReadMore, expanded = false }) {
   const { colors, spacing, typography } = useMobileDesign();
   const date = formatCommunityDate(announcement.published_at, timeZone);
@@ -40,6 +56,9 @@ export function AnnouncementCard({ announcement, timeZone, onReadMore, expanded 
     <Card style={{ gap: spacing.sm, ...(unread && { borderColor: colors.brand }) }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {date ? <Badge label={date} tone="neutral" /> : null}
+        {announcement.pinned ? <Badge label="Pinned" tone="info" /> : null}
+        {announcement.priority==='urgent' ? <Badge label="Urgent" tone="danger" /> : null}
+        {announcement.expires_at ? <Badge label={'Ends '+formatCommunityDate(announcement.expires_at,timeZone)} tone="neutral" /> : null}
         {unread ? <Badge label="Unread" tone="info" /> : null}
       </View>
       <Text accessibilityRole="header" style={[typography.sectionTitle, { color: colors.text }]}>{announcement.title}</Text>

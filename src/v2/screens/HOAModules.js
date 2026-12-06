@@ -6,7 +6,7 @@ import {Screen,Header,SectionHeader,Card,QuickActionTile,OnlineOnlyNotice,EmptyS
 import {HOAResidentScreen} from '../../hoa/HOAScreens';
 import {COMMUNITY_NAME} from '../../hoa/community';
 const GROUPS=[
- {name:'Community',items:[['Announcements','megaphone-outline','announcements'],['Notifications','notifications-outline','notifications'],['Garbage collection','trash-outline','garbage'],['Election notices','people-outline','elections'],['HOA officers','id-card-outline','officers']]},
+ {name:'Community',items:[['Announcements','megaphone-outline','announcements'],['Notifications','notifications-outline','notifications'],['Community requests','create-outline','communityRequests'],['Garbage collection','trash-outline','garbage'],['Election notices','people-outline','elections'],['HOA officers','id-card-outline','officers']]},
  {name:'Facilities & Scheduling',items:[['View Facilities','business-outline','facilities'],['Facility bookings','calendar-outline','bookings'],['Service requests','construct-outline','requests'],['Documents','document-text-outline','documents']]},
  {name:'Finance',items:[['Charges & dues','wallet-outline','dues'],['Payment receipts','receipt-outline','receipts']]},
  {name:'Operations',items:[['Visitor Passes','qr-code-outline','visitor'],['Delivery & Gate Passes','car-outline','delivery'],['Vehicle Stickers','pricetag-outline','vehicles']]},

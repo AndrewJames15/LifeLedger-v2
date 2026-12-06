@@ -11,7 +11,8 @@ import {
   Screen, Header, HeaderAction, Card, Badge, SectionHeader, QuickActionTile,
   Skeleton, EmptyState, ErrorState, OnlineOnlyNotice, Button,
 } from '../components';
-import { AnnouncementCard, CollectionCard } from '../components/CommunityCards';
+import { AnnouncementCard, CollectionCard, visibleAnnouncement, useAnnouncementClock } from '../components/CommunityCards';
+import { ResidentPropertyLocation } from './ResidentCommunity';
 
 const ACTIONS = [
   ['Pay Dues', 'card-outline', 'dues'], ['Visitor Pass', 'qr-code-outline', 'visitor'],
@@ -32,9 +33,9 @@ async function loadHome(userId, subdivisionId, propertyId) {
   if (initialFailure) throw initialFailure.error;
 
   const phaseId = address.data?.phase_id;
-  const announcementQuery = supabase.from('hoa_announcements').select('id,title,body,published_at,hoa_announcement_reads(read_at)')
+  const announcementQuery = supabase.from('hoa_announcements').select('id,title,body,published_at,expires_at,pinned,priority,hoa_announcement_reads(read_at)')
     .eq('subdivision_id', subdivisionId).eq('status', 'published')
-    .is('archived_at', null).order('published_at', { ascending: false }).limit(1);
+    .is('archived_at', null).order('pinned', { ascending: false }).order('published_at', { ascending: false }).limit(1);
   const [announcement, schedules, events] = await Promise.all([
     phaseId ? announcementQuery.or(`phase_id.is.null,phase_id.eq.${phaseId}`) : announcementQuery.is('phase_id', null),
     phaseId && supabase.from('hoa_collection_schedules').select('id,phase_id,day_of_week,scheduled_time')
@@ -59,6 +60,7 @@ export function ResidentHome({ navigation }) {
   const scope = id ? `${userId}/${id}/${subdivisionId}/${propertyId}` : null;
   const [snapshot, setSnapshot] = useState(EMPTY);
   const currentRequest = useRef(0);
+  const announcementNow = useAnnouncementClock(Boolean(allowed));
 
   const load = useCallback(async () => {
     if (!allowed || !scope) return;
@@ -84,7 +86,7 @@ export function ResidentHome({ navigation }) {
   const open = (section, announcementId = null) => {
     navigation.navigate('HOAService', { section, announcementId });
   };
-  const dues = (data?.charges || []).filter(charge => !['paid', 'verified'].includes(charge.status));
+  const dues = (data?.charges || []).filter(charge => !['paid', 'verified', 'waived'].includes(charge.status));
   const total = dues.reduce((sum, charge) => sum + Math.max(0, Number(charge.amount) || 0), 0);
   const nextDue = dues.filter(charge => charge.due_date).sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
   const unread = data?.unread || 0;
@@ -119,10 +121,8 @@ export function ResidentHome({ navigation }) {
               <Text accessibilityRole="header" style={[typography.pageTitle, { color: colors.text }]}>
                 Welcome, {active.full_name || 'resident'}
               </Text>
-              {address ? (
-                <Text style={[typography.body, { color: colors.textSecondary }]}>Block {address.block}, Lot {address.lot}</Text>
-              ) : null}
             </View>
+            {address ? <ResidentPropertyLocation key={scope} propertyId={propertyId} property={address} /> : null}
             {error ? <ErrorState message={error} onRetry={load} /> : null}
             {!data && !error ? <Skeleton label="Loading HOA updates…" /> : null}
             {data ? (
@@ -142,7 +142,7 @@ export function ResidentHome({ navigation }) {
                 </Card>
                 <View style={{gap:spacing.xs}}>
                   <SectionHeader title="Latest announcement" action="View all" onAction={() => open('announcements')} />
-                  {data.announcement ? (
+                  {visibleAnnouncement(data.announcement,announcementNow) ? (
                     <AnnouncementCard announcement={data.announcement} timeZone={timeZone}
                       onReadMore={() => open('announcements', data.announcement.id)} />
                   ) : <EmptyState icon="megaphone-outline" title="No announcements yet" />}
