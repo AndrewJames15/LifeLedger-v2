@@ -67,17 +67,29 @@ export async function loadPayMongoOption() {
   }
 }
 
-export function PayMongoCheckout({ charge, state, onRefresh }) {
+export async function loadServicePayMongoOptions(kind, ids) {
+  if (!ids.length) return {};
+  try {
+    const response = await checkoutAction('options', {service_kind:kind, service_ids:ids});
+    return response?.options || {};
+  } catch {
+    return null;
+  }
+}
+
+export function PayMongoCheckout({ charge, service, state, onRefresh, disabled = false }) {
   const {colors,spacing,typography}=useV2Theme();
   const busy = useRef(false);
   const active = state==='open' || state==='creating';
-  if (charge.status!=='unpaid' && !active && state!=='review') return null;
+  const eligible = service ? service.eligible : charge?.status==='unpaid' || state==='open';
+  if (!eligible && !active && state!=='review') return null;
+  const target = service ? {service_kind:service.kind, service_id:service.id} : {charge_id:charge.id};
 
   async function run(action) {
     if (busy.current) return;
     busy.current=true;
     try {
-      const result=await checkoutAction(action,{charge_id:charge.id});
+      const result=await checkoutAction(action,target);
       await onRefresh();
       if (result?.url) await openPayMongoCheckout(result.url);
     } finally {
@@ -90,15 +102,27 @@ export function PayMongoCheckout({ charge, state, onRefresh }) {
     <Text style={[typography.caption,{color:colors.textSecondary}]}>
       {state==='review'?'The HOA needs to review this test payment.':
         active?'PayMongo will confirm the test payment. Check its status when you return.':
-        'Use a PayMongo test card to record a sample payment and receipt.'}
+        'Use a PayMongo test card to record a sample payment.'}
     </Text>
-    {state!=='review' && state!=='creating' ?
-      <Button title={state==='open'?'Resume PayMongo checkout':'Pay with PayMongo (test)'} onPress={()=>run('start')}/> : null}
+    {eligible && state!=='review' && state!=='creating' ?
+      <Button title={state==='open'?'Resume PayMongo checkout':'Pay with PayMongo (test)'}
+        disabled={disabled} onPress={()=>run('start')}/> : null}
     {active ? <>
-      <Button title="Check payment status" variant="secondary" onPress={()=>run('check')}/>
-      <Button title="Cancel test checkout" variant="secondary" onPress={()=>run('cancel')}/>
+      <Button title="Check payment status" variant="secondary" disabled={disabled} onPress={()=>run('check')}/>
+      <Button title="Cancel test checkout" variant="secondary" disabled={disabled} onPress={()=>run('cancel')}/>
     </> : null}
   </View>;
+}
+
+export function ServiceFeePayment({kind,id,option,onRefresh,disabled,children}) {
+  const {colors,typography}=useV2Theme();
+  const state = option?.state;
+  return <>
+    {option && state!=='paid'?<PayMongoCheckout
+      service={{kind,id,eligible:option.eligible}} state={state} disabled={disabled} onRefresh={onRefresh}/>:null}
+    {state==='paid'?<Text style={[typography.label,{color:colors.text}]}>PayMongo test payment verified</Text>:null}
+    {!['creating','open','review','paid'].includes(state)?children:null}
+  </>;
 }
 
 export function ReceiptHistory({receipts,hasMore,onLoadMore,loading}) {
