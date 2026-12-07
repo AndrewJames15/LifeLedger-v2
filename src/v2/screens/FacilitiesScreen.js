@@ -6,6 +6,8 @@ import { facilityQuote, facilityRateUnit, formatPeso } from '../../hoa/residentP
 import { useFacilityCatalog } from '../services/facilityCatalog';
 import { useV2Theme } from '../design/ThemeProvider';
 import { Badge, Button, Card, EmptyState, ErrorState, Screen, Skeleton } from '../components';
+import { GoogleMapsButton } from '../components/GoogleMapsButton';
+import { googleMapsUrl } from '../services/googleMaps';
 
 function FacilityImage({ uri, label, fit = 'cover', style }) {
   const { colors } = useV2Theme();
@@ -141,6 +143,9 @@ export function FacilityDetailsScreen({ header, navigation, subdivisionId, facil
 
   const unit = facilityRateUnit(facility.rate_type);
   const quote = facilityQuote(facility.booking_fee, facility.reservation_fee_percent, facility.rate_type);
+  const legacyLink = googleMapsUrl(facility.location);
+  const mapUrl = googleMapsUrl(facility.google_maps_url) || legacyLink;
+  const writtenLocation = legacyLink ? null : facility.location;
   return <Screen header={header} onRefresh={refresh}>
     <FacilityGallery key={facility.id} facility={facility}/>
     <Card style={{ gap: spacing.md }}>
@@ -159,7 +164,8 @@ export function FacilityDetailsScreen({ header, navigation, subdivisionId, facil
     <Card style={{ gap: spacing.md }}>
       <FacilityFact label="Maximum Guests" value={facility.capacity ? String(facility.capacity) : null}/>
       <FacilityFact label="Operating Hours" value={facility.operating_hours}/>
-      <FacilityFact label="Location" value={facility.location}/>
+      {writtenLocation || !mapUrl ? <FacilityFact label="Location" value={writtenLocation}/> : null}
+      <GoogleMapsButton url={mapUrl}/>
       <FacilityFact label="Amenities Included" value={facility.amenities}/>
       <FacilityFact label="Rules and Guidelines" value={facility.rules}/>
       <FacilityFact label="Contact" value={facility.contact}/>

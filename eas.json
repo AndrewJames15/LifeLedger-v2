@@ -20,11 +20,18 @@
       },
       "env": {
         "LIFELEDGER_BUILD_VARIANT": "defense",
-        "EXPO_PUBLIC_SUPABASE_URL": "https://gwblgxlzlchwvdqpnqao.supabase.co"
+        "EXPO_PUBLIC_SUPABASE_URL": "https://gwblgxlzlchwvdqpnqao.supabase.co",
+        "EXPO_PUBLIC_LIFELEDGER_RELEASE": "staging"
       }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "environment": "production",
+      "env": {
+        "LIFELEDGER_BUILD_VARIANT": "production",
+        "EXPO_PUBLIC_LIFELEDGER_RELEASE": "production",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://zwsztvujodjbnqlzffhh.supabase.co"
+      }
     }
   },
   "submit": {

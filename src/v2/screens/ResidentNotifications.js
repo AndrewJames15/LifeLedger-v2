@@ -12,12 +12,13 @@ const NOTICE_TYPES = {
   payment: ['Payment', 'card-outline'],
   document: ['Document', 'document-text-outline'],
   service: ['Service request', 'construct-outline'],
+  community_request: ['Community request', 'create-outline'],
   booking: ['Reservation', 'calendar-outline'],
   delivery: ['Gate pass', 'log-in-outline'],
   shuttle: ['Shuttle', 'bus-outline'],
 };
 
-export function ResidentNotifications({ inbox, onOpen, onMarkAll, markingAll, timeZone }) {
+export function ResidentNotifications({ inbox, onOpen, onMarkAll, markingAll, timeZone, onViewRequest }) {
   const { colors, spacing, radii, typography } = useMobileDesign();
   const [expanded, setExpanded] = useState(null);
   const unread = inbox.filter(notice => !notice.read_at).length;
@@ -61,6 +62,8 @@ export function ResidentNotifications({ inbox, onOpen, onMarkAll, markingAll, ti
               <Text style={[typography.sectionTitle, { color: colors.text, fontWeight: isUnread ? '700' : '400' }]}>{notice.title}</Text>
               {isUnread ? <Badge label="Unread" tone="info" /> : null}
             </Pressable>
+            {isOpen && notice.category==='community_request' && onViewRequest ?
+              <Button title="Open Community requests" variant="secondary" onPress={onViewRequest}/> : null}
             {isOpen && notice.body ? <Text style={[typography.body, { color: metaColor }]}>{notice.body}</Text> : null}
           </Card>
         );

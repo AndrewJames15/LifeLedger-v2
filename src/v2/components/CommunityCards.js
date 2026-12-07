@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMobileDesign } from '../design/ThemeProvider';
 import { collectionTimeLabel, collectionTimeZone, getCollectionSummary } from '../services/collectionSchedule';
 import { Badge, Card } from './Primitives';
+import { OperationPhotoGallery } from './OperationMedia';
 
 export function formatCommunityDate(value, timeZone) {
   const date = value && new Date(value);
@@ -32,7 +33,23 @@ export function announcementReadAt(announcement) {
   return announcement?.hoa_announcement_reads?.[0]?.read_at || null;
 }
 
-export function AnnouncementCard({ announcement, timeZone, onReadMore, expanded = false }) {
+export function visibleAnnouncement(announcement, now=Date.now()) {
+  return Boolean(announcement && Date.parse(announcement.published_at) <= now
+    && (!announcement.expires_at || Date.parse(announcement.expires_at) > now));
+}
+
+export function useAnnouncementClock(enabled=true) {
+  const [now,setNow]=useState(Date.now);
+  useEffect(()=>{
+    if(!enabled)return;
+    setNow(Date.now());
+    const timer=setInterval(()=>setNow(Date.now()),15000);
+    return ()=>clearInterval(timer);
+  },[enabled]);
+  return now;
+}
+
+export function AnnouncementCard({ announcement, timeZone, onReadMore, expanded = false, subdivision }) {
   const { colors, spacing, typography } = useMobileDesign();
   const date = formatCommunityDate(announcement.published_at, timeZone);
   const unread = !announcementReadAt(announcement);
@@ -40,6 +57,9 @@ export function AnnouncementCard({ announcement, timeZone, onReadMore, expanded 
     <Card style={{ gap: spacing.sm, ...(unread && { borderColor: colors.brand }) }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {date ? <Badge label={date} tone="neutral" /> : null}
+        {announcement.pinned ? <Badge label="Pinned" tone="info" /> : null}
+        {announcement.priority==='urgent' ? <Badge label="Urgent" tone="danger" /> : null}
+        {announcement.expires_at ? <Badge label={'Ends '+formatCommunityDate(announcement.expires_at,timeZone)} tone="neutral" /> : null}
         {unread ? <Badge label="Unread" tone="info" /> : null}
       </View>
       <Text accessibilityRole="header" style={[typography.sectionTitle, { color: colors.text }]}>{announcement.title}</Text>
@@ -48,6 +68,7 @@ export function AnnouncementCard({ announcement, timeZone, onReadMore, expanded 
           {announcement.body}
         </Text>
       ) : null}
+      {expanded&&subdivision?<OperationPhotoGallery subdivision={subdivision} purpose="announcement_media" target={announcement.id}/>:null}
       {onReadMore ? <CardAction label={expanded ? 'Show less' : 'Read more'} onPress={onReadMore}
         icon={expanded ? 'chevron-up' : 'arrow-forward'} /> : null}
     </Card>

@@ -1,4 +1,5 @@
 /**
+import { ResidentCommunityRequests } from '../v2/screens/ResidentCommunity';
  * HOA resident membership status screen (mobile-only UI).
  *
  * Every status comes from existing RLS-protected hoa_memberships data.
@@ -79,7 +80,7 @@ function Action({ title, onPress, disabled, primary = false, loading = false, ic
 
 export function ResidentApprovalStatusScreen({
   membership, attachments = [], working,
-  onUploadEvidence, onRefresh,
+  onUploadEvidence, onCommunityUpload, onRefresh,
   header = <AppHeader title="HOA account" subtitle={COMMUNITY_NAME} icon="business-outline" />,
 }) {
   const signOut = useAuth(state => state.signOut);
@@ -141,5 +142,6 @@ export function ResidentApprovalStatusScreen({
         disabled={disabled} loading={busy === 'logout'} onPress={returnToLogin} />
       <Text style={s.hint}>Account approval is handled by authorized HOA staff, not by the app.</Text>
     </View>
+    {isPending?<ResidentCommunityRequests membership={membership} onUpload={onCommunityUpload}/>:null}
   </Screen>;
 }

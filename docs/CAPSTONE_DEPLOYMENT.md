@@ -56,4 +56,10 @@ For direct payment rehearsal, connect [PayMongo test checkout](https://github.co
 
 Background phone alerts need the linked Expo/Firebase push configuration and a registered test device. Plan the core walkthrough around the in-app records until a phone receives a staging alert during rehearsal.
 
+## Production Android profile
+
+The EAS `production` profile selects the Life Ledger production URL and its own public key. Configure `EXPO_PUBLIC_SUPABASE_ANON_KEY` in the EAS Production environment using that project's publishable key.
+
+The production app checks `hoa_ops_schema_ready` before sign-in. The production database needs the applicable feature migrations, including the visitor-pass compatibility changes and migrations 074–075. Confirm the schema difference and run the release checks on a test environment before the production rollout.
+
 See the [EAS APK guide](https://docs.expo.dev/build-reference/apk/), [EAS environments](https://docs.expo.dev/eas/environment-variables/), and [Maps SDK setup](https://docs.expo.dev/versions/latest/sdk/map-view/).
