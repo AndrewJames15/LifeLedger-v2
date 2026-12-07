@@ -1,8 +1,8 @@
 import React,{useMemo,useState} from 'react';
-import {Text,TextInput,View} from 'react-native';
+import {View} from 'react-native';
 import {useV2Theme} from '../design/ThemeProvider';
 import {useMembership} from '../services/MembershipProvider';
-import {Screen,Header,SectionHeader,Card,QuickActionTile,OnlineOnlyNotice,EmptyState,Skeleton,ErrorState,Button} from '../components';
+import {Screen,Header,SectionHeader,TextInput,QuickActionTile,OnlineOnlyNotice,EmptyState,Skeleton,ErrorState} from '../components';
 import {HOAResidentScreen} from '../../hoa/HOAScreens';
 import {COMMUNITY_NAME} from '../../hoa/community';
 const GROUPS=[
@@ -24,7 +24,7 @@ const PAIRED_SECTIONS=[
 export const HOA_SECTION_TABS=new Map(PAIRED_SECTIONS.flatMap(pair=>pair.map(([id])=>[id,pair])));
 export function HOAModules({navigation}){
  const [query,setQuery]=useState('');
- const {colors,spacing,typography,radii}=useV2Theme();
+ const {spacing}=useV2Theme();
  const {online,loading,allowed,error,refresh}=useMembership();
  const groups=useMemo(()=>GROUPS.map(g=>({...g,items:g.items.filter(x=>x[0].toLowerCase().includes(query.toLowerCase()))})).filter(g=>g.items.length),[query]);
  const header=<Header title="HOA" subtitle={COMMUNITY_NAME} icon="business-outline"/>;
@@ -32,9 +32,7 @@ export function HOAModules({navigation}){
  if(loading&&!allowed)return <Screen header={header}><Skeleton label="Verifying HOA access…"/></Screen>;
  if(!allowed)return error?<Screen header={header} onRefresh={refresh}><ErrorState message={error} onRetry={refresh}/></Screen>:<HOAResidentScreen header={header} section="home"/>;
  return <Screen header={header} onRefresh={refresh}>
-  <View style={{borderWidth:1,borderColor:colors.inputBorder,backgroundColor:colors.surface,borderRadius:radii.md,paddingHorizontal:spacing.md,minHeight:48,justifyContent:'center'}}>
-   <TextInput accessibilityLabel="Search HOA modules" value={query} onChangeText={setQuery} placeholder="Find an HOA service" placeholderTextColor={colors.textSecondary} style={[typography.body,{color:colors.text}]}/>
-  </View>
+  <TextInput label="Search HOA services" value={query} onChangeText={setQuery} autoCorrect={false} returnKeyType="search"/>
   {!groups.length?<EmptyState title="No matching modules" description="Try another search term."/>:groups.map(g=><View key={g.name} style={{gap:spacing.md}}>
    <SectionHeader title={g.name}/><View style={{flexDirection:'row',flexWrap:'wrap',gap:spacing.md}}>
    {g.items.map(([title,icon,section])=><QuickActionTile key={section} title={title} icon={icon} onPress={()=>navigation.navigate('HOAService',{section})}/>)}</View>

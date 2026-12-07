@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { HOAButton } from '../../components/HOAAdminPrimitives';
 import { formatResidentDate, manilaClock, manilaDateKey, manilaInstant } from '../../hoa/residentDates';
@@ -38,17 +38,20 @@ export function ResidentSelect({ label, value, options, onChange, disabled, plac
 
 export function SectionTabs({ choices, value, onChange, style }) {
   const { colors, radii, spacing, typography, sizing } = useMobileDesign();
+  const {width,fontScale}=useWindowDimensions();
+  const stacked=width<sizing.compactWidth||fontScale>=sizing.largeFontScale;
   return <View accessibilityRole="tablist" style={[{
-    flexDirection: 'row', padding: spacing.xs, gap: spacing.xs,
+    flexDirection: stacked ? 'column' : 'row', padding: spacing.xs, gap: spacing.xs,
     backgroundColor: colors.surfaceAlt, borderRadius: radii.md,
   },style]}>
     {choices.map(([id, label]) => (
       <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: value === id }}
-        onPress={() => onChange(id)} style={{
-          flex: 1, minHeight: sizing.mobileTouchTarget, paddingVertical: spacing.sm, paddingHorizontal: spacing.xs,
+        onPress={() => onChange(id)} style={({pressed})=>({
+          flex: stacked ? undefined : 1, minWidth: 0, minHeight: sizing.mobileTouchTarget,
+          paddingVertical: spacing.sm, paddingHorizontal: spacing.sm,
           justifyContent: 'center', alignItems: 'center',
-          backgroundColor: value === id ? colors.surface : 'transparent', borderRadius: radii.sm,
-        }}>
+          backgroundColor: value === id ? colors.surface : pressed ? colors.hover : 'transparent', borderRadius: radii.sm,
+        })}>
         <Text style={[typography.button, { textAlign: 'center', color: value === id ? colors.brand : colors.textSecondary }]}>{label}</Text>
       </Pressable>
     ))}
@@ -62,11 +65,11 @@ function monthPage(day, delta = 0) {
 }
 
 function DateControl({ label, text, icon, onPress, disabled, compact = false }) {
-  const { colors, radii, spacing, typography } = useMobileDesign();
+  const { colors, radii, spacing, typography, sizing } = useMobileDesign();
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityValue={{ text }}
     accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
     style={({ pressed }) => ({
-      minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
+      minHeight: sizing.mobileTouchTarget, minWidth: sizing.mobileTouchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
       paddingHorizontal: compact ? spacing.sm : spacing.md, paddingVertical: spacing.sm, borderRadius: radii.md,
       borderWidth: 1, borderColor: colors.inputBorder, backgroundColor: colors.inputBackground,
       opacity: disabled || pressed ? 0.65 : 1,
@@ -80,7 +83,11 @@ export function ResidentDateField({
   label, value, onChange, withTime = false, minDate, maxDate, disabled,
   onCalendarMonth, isDateUnavailable, calendarMessage,
 }) {
-  const { colors, radii, spacing, typography } = useMobileDesign();
+  const { colors, radii, spacing, typography, sizing } = useMobileDesign();
+  const {width,fontScale}=useWindowDimensions();
+  const sheetWidth=Math.min(width,sizing.sheetMaxWidth)-2*(width<480?sizing.mobileSideGutter:spacing.xl);
+  const calendarCell=Math.max(sizing.mobileTouchTarget,Math.floor(sheetWidth/7));
+  const timeColumns=Math.max(1,Math.min(6,Math.floor(sheetWidth/sizing.mobileTouchTarget)));
   const [visible, setVisible] = useState(false);
   const [month, setMonth] = useState(() => monthPage(manilaDateKey()));
   const [day, setDay] = useState('');
@@ -126,22 +133,27 @@ export function ResidentDateField({
       <ScrollView style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
       {panel === 'calendar' ? <>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-          {[[-1, 'Previous month', 'chevron-back'], [0, title], [1, 'Next month', 'chevron-forward']].map(([shift, name, icon]) =>
-            shift === 0 ? <Text key={shift} accessibilityRole="header"
-              style={[typography.button, { color: colors.text, flex: 1, textAlign: 'center' }]}>{name}</Text>
-              : <Pressable key={shift} accessibilityRole="button" accessibilityLabel={name}
-                disabled={shift<0 ? Boolean(minDate&&minDate.slice(0,7)>=monthKey) : Boolean(maxDate&&maxDate.slice(0,7)<=monthKey)}
-                onPress={() => setMonth(current => monthPage(current.toISOString(), shift))} style={{
-                  minWidth: 48, minHeight: 48, justifyContent: 'center', alignItems: 'center',
-                }}><Ionicons name={icon} size={20} color={colors.brand} /></Pressable>)}
+          {[[-1, 'Previous month', 'chevron-back'], [0, title], [1, 'Next month', 'chevron-forward']].map(([shift, name, icon]) => {
+            if(!shift)return <Text key={shift} accessibilityRole="header"
+              style={[typography.button,{color:colors.text,flex:1,textAlign:'center'}]}>{name}</Text>;
+            const blocked=shift<0?Boolean(minDate&&minDate.slice(0,7)>=monthKey):Boolean(maxDate&&maxDate.slice(0,7)<=monthKey);
+            return <Pressable key={shift} accessibilityRole="button" accessibilityLabel={name}
+              accessibilityState={{disabled:blocked}} disabled={blocked}
+              onPress={() => setMonth(current => monthPage(current.toISOString(), shift))} style={({pressed})=>({
+                minWidth:sizing.mobileTouchTarget,minHeight:sizing.mobileTouchTarget,justifyContent:'center',alignItems:'center',
+                borderRadius:radii.sm,backgroundColor:pressed?colors.hover:'transparent',opacity:blocked?0.45:1,
+              })}><Ionicons name={icon} size={sizing.iconInline} color={colors.brand} /></Pressable>;
+          })}
         </View>
         {calendarMessage?<Text style={[typography.caption,{color:colors.textSecondary,marginBottom:spacing.sm}]}>{calendarMessage}</Text>:null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.md }}>
+        <ScrollView horizontal nestedScrollEnabled persistentScrollbar={7*calendarCell>sheetWidth}
+          contentContainerStyle={{flexGrow:1,justifyContent:'center'}} style={{flexGrow:0,marginBottom:spacing.md}}>
+        <View style={{ width:7*calendarCell, flexDirection:'row', flexWrap:'wrap' }}>
           {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(name => (
-            <Text key={name} style={[typography.caption, { width: '14.2857%', textAlign: 'center', color: colors.textSecondary }]}>{name}</Text>
+            <Text key={name} style={[typography.caption, { width:calendarCell, textAlign:'center', color:colors.textSecondary }]}>{name}</Text>
           ))}
           {days.map((date, index) => {
-            if (!date) return <View key={index} style={{ width: '14.2857%' }} />;
+            if (!date) return <View key={index} style={{ width:calendarCell }} />;
             const booked = Boolean(isDateUnavailable?.(date));
             const unavailable = booked || Boolean((minDate && date < minDate) || (maxDate && date > maxDate));
             const selected = date === day;
@@ -149,7 +161,7 @@ export function ResidentDateField({
               accessibilityLabel={formatResidentDate(date)+(booked?', unavailable':'')}
               accessibilityState={{ selected, disabled: unavailable }} disabled={unavailable}
               onPress={() => setDay(date)} style={{
-                width: '14.2857%', minHeight: 44, alignItems: 'center', justifyContent: 'center',
+                width:calendarCell,minHeight:sizing.mobileTouchTarget,alignItems:'center',justifyContent:'center',
                 borderRadius: radii.sm, backgroundColor: booked ? colors.status.neutral.background
                   : selected ? colors.primaryButton : 'transparent',
               }}>
@@ -158,11 +170,12 @@ export function ResidentDateField({
             </Pressable>;
           })}
         </View>
+        </ScrollView>
         <HOAButton title={withTime ? 'Choose time' : 'Use selected date'} disabled={!inRange}
           onPress={withTime ? () => setPanel('time') : apply} />
       </> : <>
         <Text style={[typography.body, { color: colors.textSecondary }]}>Philippine time</Text>
-        <View style={{ flexDirection: 'row', gap: spacing.sm, marginVertical: spacing.sm }}>
+        <View style={{ flexDirection:fontScale>=sizing.largeFontScale?'column':'row',gap:spacing.sm,marginVertical:spacing.md }}>
           {[
             ['Hour', String(hour), 'chevron-down', () => setPanel('hour')],
             ['Minute', String(clock.minute).padStart(2, '0'), 'chevron-down', () => setPanel('minute')],
@@ -186,7 +199,8 @@ export function ResidentDateField({
                     : { ...current, minute: number });
                   setPanel('time');
                 }} style={{
-                  width: '16.6666%', minHeight: 48, alignItems: 'center', justifyContent: 'center',
+                  width:`${100/timeColumns}%`,minWidth:sizing.mobileTouchTarget,minHeight:sizing.mobileTouchTarget,
+                  alignItems:'center',justifyContent:'center',
                   borderRadius: radii.sm, backgroundColor: selected ? colors.surfaceAlt : 'transparent',
                 }}>
                 <Text style={[typography.body, { color: colors.text }]}>{option}</Text>

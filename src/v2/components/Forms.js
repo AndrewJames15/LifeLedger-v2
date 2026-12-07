@@ -1,19 +1,21 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { TextInput as NativeInput, Text, View } from 'react-native';
 import { useV2Theme } from '../design/ThemeProvider';
-export function FormField({label,helper,error,style,multiline=false,...props}) {
+export function FormField({label,helper,error,style,multiline=false,onFocus,onBlur,...props}) {
   const {colors,typography,spacing,radii,sizing}=useV2Theme();
+  const [focused,setFocused]=useState(false);
   return <View style={[{gap:spacing.xs},style]}>
     {label?<Text style={[typography.label,{color:colors.text}]}>{label}</Text>:null}
-    <NativeInput accessibilityLabel={label} placeholderTextColor={colors.textSecondary}
+    <NativeInput accessibilityLabel={label} placeholderTextColor={colors.textSecondary} selectionColor={colors.focus}
       multiline={multiline} textAlignVertical={multiline?'top':'center'}
+      onFocus={event=>{setFocused(true);onFocus?.(event);}} onBlur={event=>{setFocused(false);onBlur?.(event);}}
       style={[typography.input,{
         minHeight: multiline ? sizing.hoaMultilineMinHeight : sizing.mobileTouchTarget,
         maxHeight: multiline ? sizing.hoaMultilineMaxHeight : undefined,
-        borderWidth:1,borderColor:error?colors.danger:colors.inputBorder,borderRadius:radii.md,
+        borderWidth:sizing.borderWidth,borderColor:error?colors.status.danger.text:focused?colors.focus:colors.inputBorder,borderRadius:radii.md,
         backgroundColor:colors.inputBackground,color:colors.text,paddingHorizontal:spacing.md,paddingVertical:spacing.sm,
       }]} {...props}/>
-    {error||helper?<Text accessibilityRole={error?'alert':undefined}
+    {error||helper?<Text accessibilityRole={error?'alert':undefined} accessibilityLiveRegion={error?'polite':undefined}
       style={[typography.caption,{color:error?colors.status.danger.text:colors.textSecondary}]}>{error||helper}</Text>:null}
   </View>;
 }

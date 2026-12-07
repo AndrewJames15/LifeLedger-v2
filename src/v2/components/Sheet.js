@@ -11,15 +11,20 @@ export function BottomSheet({visible,onClose,title,children}) {
   const {bottom}=useSafeAreaInsets();
   return <RNModal visible={!!visible} transparent onRequestClose={onClose||(()=>{})} animationType="slide" statusBarTranslucent>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={{flex:1}}>
-      <Pressable onPress={onClose} style={{flex:1,backgroundColor:'rgba(18,30,45,0.65)'}} accessibilityLabel="Close sheet"/>
-      <View style={{
-        width:'100%',maxWidth:640,maxHeight:'85%',alignSelf:'center',gap:spacing.md,backgroundColor:colors.surface,
+      <Pressable onPress={onClose} focusable={false} accessible={false} importantForAccessibility="no"
+        style={{flex:1,backgroundColor:'rgba(18,30,45,0.65)'}}/>
+      <View accessibilityViewIsModal style={{
+        width:'100%',maxWidth:sizing.sheetMaxWidth,maxHeight:'88%',alignSelf:'center',gap:spacing.md,backgroundColor:colors.surface,
         borderTopLeftRadius:radii.xl,borderTopRightRadius:radii.xl,
-        paddingHorizontal:width<480?spacing.lg:spacing.xl,paddingTop:spacing.md,paddingBottom:Math.max(bottom,spacing.lg),
+        paddingHorizontal:width<480?sizing.mobileSideGutter:spacing.xl,paddingTop:spacing.md,paddingBottom:Math.max(bottom,spacing.lg),
       }}>
         <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:spacing.md}}>
           <Text accessibilityRole="header" style={[typography.sectionTitle,{flex:1,color:colors.text}]}>{title}</Text>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={{minWidth:sizing.mobileTouchTarget,minHeight:sizing.mobileTouchTarget,alignItems:'center',justifyContent:'center'}}><Ionicons name="close" size={24} color={colors.text}/></Pressable>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close"
+            style={({pressed})=>({minWidth:sizing.mobileTouchTarget,minHeight:sizing.mobileTouchTarget,borderRadius:radii.md,
+              alignItems:'center',justifyContent:'center',backgroundColor:pressed?colors.hover:colors.surfaceAlt})}>
+            <Ionicons name="close" size={sizing.iconStandalone} color={colors.text}/>
+          </Pressable>
         </View>
         {children}
       </View>

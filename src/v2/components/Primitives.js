@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useMobileDesign } from '../design/ThemeProvider';
 import { Button } from './Button';
@@ -11,9 +11,15 @@ export function Card({children,style}) {
 }
 export function SectionHeader({title,action,onAction}) {
   const {colors,typography,spacing,sizing}=useMobileDesign();
-  return <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:spacing.md}}>
-    <Text accessibilityRole="header" style={[typography.sectionTitle,{color:colors.text,flex:1}]}>{title}</Text>
-    {action?<Pressable onPress={onAction} accessibilityRole="button" disabled={!onAction} style={{minHeight:sizing.mobileTouchTarget,maxWidth:'42%',justifyContent:'center',paddingVertical:spacing.xs}}><Text style={[typography.button,{color:colors.brand,textAlign:'right'}]}>{action}</Text></Pressable>:null}
+  const {width,fontScale}=useWindowDimensions();
+  const stacked=Boolean(action)&&(width<sizing.compactWidth||fontScale>=sizing.largeFontScale);
+  return <View style={{flexDirection:stacked?'column':'row',justifyContent:'space-between',alignItems:stacked?'flex-start':'center',gap:spacing.sm}}>
+    <Text accessibilityRole="header" style={[typography.sectionTitle,{color:colors.text,flex:stacked?undefined:1,minWidth:0}]}>{title}</Text>
+    {action?<Pressable onPress={onAction} accessibilityRole="button" accessibilityState={{disabled:!onAction}} disabled={!onAction}
+      style={({pressed})=>({minHeight:sizing.mobileTouchTarget,minWidth:sizing.mobileTouchTarget,maxWidth:stacked?'100%':'42%',
+        justifyContent:'center',paddingVertical:spacing.xs,paddingHorizontal:spacing.sm,backgroundColor:pressed?colors.surfaceAlt:'transparent'})}>
+      <Text style={[typography.button,{color:colors.brand,textAlign:stacked?'left':'right'}]}>{action}</Text>
+    </Pressable>:null}
   </View>;
 }
 export function Badge({label,tone='neutral'}) {
@@ -24,8 +30,8 @@ export function Badge({label,tone='neutral'}) {
   </View>;
 }
 export function ListItem({title,subtitle,icon,right,onPress,divider=true}) {
-  const {colors,typography,spacing}=useMobileDesign();
-  return <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress?'button':undefined} style={({pressed})=>({minHeight:56,flexDirection:'row',gap:spacing.md,alignItems:'center',paddingVertical:spacing.md,borderBottomWidth:divider?1:0,borderBottomColor:colors.border,opacity:pressed?0.7:1})}>
+  const {colors,typography,spacing,sizing}=useMobileDesign();
+  return <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress?'button':undefined} style={({pressed})=>({minHeight:sizing.rowMinHeight,flexDirection:'row',gap:spacing.md,alignItems:'center',paddingVertical:spacing.md,borderBottomWidth:divider?1:0,borderBottomColor:colors.border,backgroundColor:pressed?colors.hover:'transparent'})}>
     {icon?<Ionicons name={icon} size={20} color={colors.brand}/>:null}
     <View style={{flex:1,gap:spacing.xs}}><Text style={[typography.body,{color:colors.text}]}>{title}</Text>{subtitle?<Text style={[typography.caption,{color:colors.textSecondary}]}>{subtitle}</Text>:null}</View>
     {right|| (onPress?<Ionicons name="chevron-forward" size={20} color={colors.textSecondary}/>:null)}
@@ -50,12 +56,17 @@ export function Skeleton({label='Loading…'}) {
   </View>;
 }
 export function QuickActionTile({icon='apps-outline',title,onPress}) {
-  const {colors,spacing,radii,typography}=useMobileDesign();
-  return <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={title} style={({pressed})=>({minWidth:128,flexGrow:1,flexBasis:'45%',minHeight:96,borderWidth:1,borderColor:colors.border,borderRadius:radii.lg,backgroundColor:colors.surface,alignItems:'center',justifyContent:'center',padding:spacing.md,gap:spacing.sm,opacity:pressed?0.7:1})}>
-    <View style={{width:40,height:40,borderRadius:radii.md,backgroundColor:colors.surfaceAlt,alignItems:'center',justifyContent:'center'}}>
+  const {colors,spacing,radii,typography,sizing}=useMobileDesign();
+  const {width,fontScale}=useWindowDimensions();
+  const singleColumn=width<sizing.compactWidth||fontScale>=sizing.largeFontScale;
+  return <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityState={{disabled:!onPress}} accessibilityLabel={title}
+    style={({pressed})=>({minWidth:0,flexGrow:1,flexBasis:singleColumn?'100%':'45%',minHeight:singleColumn?sizing.rowMinHeight:96,
+      borderWidth:sizing.borderWidth,borderColor:colors.border,borderRadius:radii.lg,backgroundColor:pressed?colors.hover:colors.surface,
+      flexDirection:singleColumn?'row':'column',alignItems:'center',justifyContent:singleColumn?'flex-start':'center',padding:spacing.md,gap:spacing.sm})}>
+    <View importantForAccessibility="no-hide-descendants" style={{width:40,height:40,borderRadius:radii.md,backgroundColor:colors.surfaceAlt,alignItems:'center',justifyContent:'center'}}>
       <Ionicons name={icon} size={21} color={colors.brand}/>
     </View>
-    <Text style={[typography.button,{color:colors.text,textAlign:'center'}]}>{title}</Text>
+    <Text style={[typography.button,{color:colors.text,textAlign:singleColumn?'left':'center',flexShrink:1}]}>{title}</Text>
   </Pressable>;
 }
 export function StatusCard({title,value,status='neutral',description}) {

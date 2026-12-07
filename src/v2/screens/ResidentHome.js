@@ -117,7 +117,7 @@ export function ResidentHome({ navigation }) {
           </>
         ) : (
           <>
-            <View style={{ gap: spacing.xs, paddingVertical: spacing.xs }}>
+            <View style={{ gap: spacing.sm, paddingVertical: spacing.xs }}>
               <Text accessibilityRole="header" style={[typography.pageTitle, { color: colors.text }]}>
                 Welcome, {active.full_name || 'resident'}
               </Text>
@@ -127,9 +127,9 @@ export function ResidentHome({ navigation }) {
             {!data && !error ? <Skeleton label="Loading HOA updates…" /> : null}
             {data ? (
               <>
-                <Card style={{ gap: spacing.sm }}>
+                <Card style={{ gap: spacing.md }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm }}>
-                    <Text style={[typography.label, { color: colors.textSecondary }]}>HOA dues</Text>
+                    <Text accessibilityRole="header" style={[typography.sectionTitle, { color: colors.text }]}>HOA dues</Text>
                     <Badge tone={dues.length ? 'pending' : 'success'} label={dues.length ? 'Payment due' : 'Up to date'} />
                   </View>
                   <Text style={[typography.display, { color: colors.text }]}>
@@ -140,14 +140,14 @@ export function ResidentHome({ navigation }) {
                   </Text>
                   <Button title="Pay now" onPress={() => open('dues')} />
                 </Card>
-                <View style={{gap:spacing.xs}}>
+                <View style={{gap:spacing.sm}}>
                   <SectionHeader title="Latest announcement" action="View all" onAction={() => open('announcements')} />
                   {visibleAnnouncement(data.announcement,announcementNow) ? (
                     <AnnouncementCard announcement={data.announcement} timeZone={timeZone}
                       onReadMore={() => open('announcements', data.announcement.id)} />
                   ) : <EmptyState icon="megaphone-outline" title="No announcements yet" />}
                 </View>
-                <View style={{gap:spacing.xs}}>
+                <View style={{gap:spacing.sm}}>
                   <SectionHeader title="Garbage collection" action="View schedule" onAction={() => open('garbage')} />
                   <CollectionCard schedules={data.schedules} events={data.events} phaseId={address?.phase_id} timeZone={timeZone} />
                 </View>

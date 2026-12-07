@@ -8,7 +8,8 @@ import { useV2Theme } from '../v2/design/ThemeProvider';
 
 export function AuthFormLayout({ title, description, subtitle, footer, onBack, children }) {
   const { colors, spacing, radii, sizing, typography, cardShadow } = useV2Theme();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width < sizing.compactWidth || fontScale >= sizing.largeFontScale;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
@@ -16,14 +17,14 @@ export function AuthFormLayout({ title, description, subtitle, footer, onBack, c
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           contentContainerStyle={{
-            flexGrow: 1, justifyContent: 'center', alignItems: 'center',
-            paddingHorizontal: width < 360 ? spacing.md : spacing.lg,
+            flexGrow: 1, justifyContent: compact ? 'flex-start' : 'center', alignItems: 'center',
+            paddingHorizontal: compact ? spacing.md : sizing.mobileSideGutter,
             paddingTop: spacing.lg, paddingBottom: spacing.xl,
           }}>
-          <View style={{ width: '100%', maxWidth: sizing.loginCardMaxWidth, gap: spacing.sm }}>
+          <View style={{ width: '100%', maxWidth: sizing.loginCardMaxWidth, gap: spacing.md }}>
             <View style={{
-              borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl,
-              backgroundColor: colors.surface, padding: width < 360 ? spacing.lg : spacing.xl,
+              borderWidth: sizing.borderWidth, borderColor: colors.border, borderRadius: radii.lg,
+              backgroundColor: colors.surface, padding: compact ? spacing.lg : sizing.loginCardPadding,
               gap: spacing.lg, ...cardShadow,
             }}>
               <View style={{ gap: spacing.xs }}>
@@ -41,7 +42,7 @@ export function AuthFormLayout({ title, description, subtitle, footer, onBack, c
 }
 
 export const AuthField = forwardRef(function AuthField({
-  label, hint, trailing, editable = true, ...inputProps
+  label, hint, trailing, editable = true, onFocus, onBlur, ...inputProps
 }, ref) {
   const { colors, spacing, radii, sizing, typography } = useV2Theme();
   const [focused, setFocused] = useState(false);
@@ -49,12 +50,14 @@ export const AuthField = forwardRef(function AuthField({
     <View style={{ gap: spacing.xs }}>
       <Text style={[typography.label, { color: colors.text }]}>{label}</Text>
       <View style={{
-        flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: radii.md,
+        flexDirection: 'row', alignItems: 'center', borderWidth: sizing.borderWidth, borderRadius: radii.md,
         borderColor: focused ? colors.focus : colors.inputBorder, backgroundColor: colors.inputBackground,
       }}>
         <TextInput ref={ref} accessibilityLabel={label} editable={editable}
           autoCapitalize="none" autoCorrect={false} placeholderTextColor={colors.textSecondary}
-          onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+          selectionColor={colors.focus}
+          onFocus={event => { setFocused(true); onFocus?.(event); }}
+          onBlur={event => { setFocused(false); onBlur?.(event); }}
           style={[typography.input, {
             flex: 1, minWidth: 0, minHeight: sizing.loginInputHeight,
             paddingHorizontal: spacing.md, paddingVertical: spacing.sm, color: colors.text,

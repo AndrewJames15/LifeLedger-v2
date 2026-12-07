@@ -20,11 +20,12 @@ export function CardAction({ label, onPress, disabled = false, icon = 'arrow-for
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => ({
-        minHeight: sizing.mobileTouchTarget, alignSelf: 'flex-start', flexDirection: 'row',
+        minHeight: sizing.mobileTouchTarget, minWidth: sizing.mobileTouchTarget, maxWidth:'100%',
+        alignSelf: 'flex-start', flexDirection: 'row',
         alignItems: 'center', gap: spacing.sm, opacity: pressed || disabled ? 0.6 : 1,
       })}>
-      <Text style={[typography.button, { color: colors.brand }]}>{label}</Text>
-      <Ionicons name={icon} size={17} color={colors.brand} />
+      <Text style={[typography.button, { color: colors.brand, flexShrink:1 }]}>{label}</Text>
+      <Ionicons name={icon} size={sizing.iconInline} color={colors.brand} importantForAccessibility="no" />
     </Pressable>
   );
 }

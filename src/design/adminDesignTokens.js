@@ -1,10 +1,5 @@
 /**
- * LifeLedger HOA Admin -> Mobile design tokens (Phase 0b, proposal ONLY).
- * Extracted from read-only LL/hoa-admin/styles.css.
- * Identical hex values and proportions. Web CSS px -> React Native layout dp
- * at the same nominal size; device pixels and font rendering can differ.
- *
- * NOT imported by the running app. No Supabase, navigation, state, or sync edits.
+ * Shared LifeLedger mobile type, spacing and surfaces. Layout values are dp.
  */
 
 export const adminSpacing = Object.freeze({ xs:4, sm:8, md:12, lg:16, xl:24, xxl:32, xxxl:48, huge:64 });
@@ -16,16 +11,17 @@ export const adminTypography = Object.freeze({
   display: Object.freeze({ fontSize:32, lineHeight:40, fontWeight:'700' }),
   pageTitle: Object.freeze({ fontSize:24, lineHeight:31, fontWeight:'700' }),
   sectionTitle: Object.freeze({ fontSize:20, lineHeight:28, fontWeight:'700' }),
-  body: Object.freeze({ fontSize:14, lineHeight:21, fontWeight:'400' }),
-  label: Object.freeze({ fontSize:12, lineHeight:18, fontWeight:'600' }),
-  caption: Object.freeze({ fontSize:12, lineHeight:18, fontWeight:'400' }),
-  button: Object.freeze({ fontSize:14, lineHeight:20, fontWeight:'600' }),
-  input: Object.freeze({ fontSize:14, lineHeight:21, fontWeight:'400' }),
+  body: Object.freeze({ fontSize:15, lineHeight:22, fontWeight:'400' }),
+  label: Object.freeze({ fontSize:13, lineHeight:18, fontWeight:'600' }),
+  caption: Object.freeze({ fontSize:13, lineHeight:18, fontWeight:'400' }),
+  button: Object.freeze({ fontSize:15, lineHeight:22, fontWeight:'600' }),
+  input: Object.freeze({ fontSize:16, lineHeight:24, fontWeight:'400' }),
 });
 export const adminSizing = Object.freeze({
-  loginInputHeight:48, loginButtonHeight:48, generalControlMinHeight:44,
+  loginInputHeight:48, loginButtonHeight:48, generalControlMinHeight:48,
   mobileTouchTarget:48, mobileSideGutter:16, loginCardMaxWidth:440,
   loginCardPadding:24, loginCardPaddingWide:32, headerHeight:64,
+  rowMinHeight:56, sheetMaxWidth:640, compactWidth:360, largeFontScale:1.5,
   iconInline:20, iconStandalone:24, webSidebarIcon:20,
   themeSwitchHeight:36, themeSwitchWidth:56,
   // HOA-only mobile layouts; no web equivalent, but all colors/radii are shared.
@@ -39,8 +35,8 @@ export const adminSizing = Object.freeze({
 const light = Object.freeze({
   forest:'#123D2B', brand:'#1B7552', accent:'#35A576',
   background:'#F7FAF8', surface:'#FFFFFF', surfaceAlt:'#E7F3EB',
-  text:'#183C2B', textSecondary:'#60776A', border:'#DCE9E0',
-  inputBackground:'#FFFFFF', inputBorder:'#C9DBCF',
+  text:'#183C2B', textSecondary:'#536D5F', border:'#DCE9E0',
+  inputBackground:'#FFFFFF', inputBorder:'#708779',
   primaryButton:'#1B7552', primaryButtonText:'#FFFFFF',
   secondaryButton:'#E7F3EB', secondaryButtonText:'#123D2B',
   hover:'#E7F3EB', focus:'#187F57',
@@ -66,7 +62,7 @@ const dark = Object.freeze({
   forest:'#0E271C', brand:'#83D6A3', accent:'#6FCB96',
   background:'#101A16', surface:'#1B2B23', surfaceAlt:'#274536',
   text:'#EFF8F1', textSecondary:'#B5C6B9', border:'#354A3D',
-  inputBackground:'#101A16', inputBorder:'#4D6B56',
+  inputBackground:'#101A16', inputBorder:'#7C9A88',
   // The admin dark-mode primary button is #28774E, separately from --ll-green.
   primaryButton:'#28774E', primaryButtonText:'#FFFFFF',
   secondaryButton:'#274536', secondaryButtonText:'#D9F3E1',

@@ -49,7 +49,7 @@ export function HOAButton({ title, onPress, disabled = false, loading = false, v
   const { colors } = useAdminStyle();
   const { run, busy } = useAsyncAction(onPress);
   const isBusy = loading || busy;
-  const blocked = disabled || isBusy;
+  const blocked = disabled || isBusy || !onPress;
   const treatment = variant || (secondaryVerb.test(String(title || '')) ? 'secondary' : 'primary');
   const destructive = treatment === 'danger';
   const ghost = treatment === 'ghost';
@@ -63,20 +63,19 @@ export function HOAButton({ title, onPress, disabled = false, loading = false, v
     accessibilityState={{ disabled: blocked, busy: isBusy }}
     disabled={blocked} onPress={run}
     style={({ pressed }) => ({
-      minHeight: adminSizing.mobileTouchTarget,
-      paddingHorizontal: adminSpacing.lg, paddingVertical: adminSpacing.md,
+      minHeight: adminSizing.mobileTouchTarget, minWidth: adminSizing.mobileTouchTarget,
+      paddingHorizontal: adminSpacing.lg, paddingVertical: adminSpacing.sm,
       borderRadius: adminRadii.md, backgroundColor,
       borderWidth: secondary || destructive ? adminSizing.borderWidth : 0,
-      borderColor: destructive ? colors.status.danger.text : secondary ? colors.border : backgroundColor,
+      borderColor: destructive ? colors.status.danger.text : secondary ? colors.inputBorder : backgroundColor,
       alignItems: 'center', justifyContent: 'center', flexDirection: 'row',
       gap: adminSpacing.sm, marginVertical: adminSpacing.xs,
-      opacity: blocked ? 0.52 : pressed ? 0.81 : 1,
+      opacity: disabled || !onPress ? 0.55 : pressed ? 0.8 : 1,
     })}>
-    {isBusy ? <ActivityIndicator color={textColor} /> : <>
-      {icon ? <AdminAlignedIcon name={icon} color={textColor} size={adminSizing.iconInline} /> : null}
-      <Text maxFontSizeMultiplier={1.3} style={{ ...adminTypography.button,
-        color: textColor, flexShrink: 1, textAlign: 'center' }}>{title}</Text>
-    </>}
+    {isBusy ? <ActivityIndicator color={textColor} importantForAccessibility="no" /> :
+      icon ? <AdminAlignedIcon name={icon} color={textColor} size={adminSizing.iconInline} /> : null}
+    <Text style={{ ...adminTypography.button,
+      color: textColor, flexShrink: 1, textAlign: 'center' }}>{title}</Text>
   </Pressable>;
 }
 
@@ -91,11 +90,12 @@ export function HOACard({ title, children, help, icon }) {
     {title ? <View style={{ flexDirection: 'row', alignItems: 'center',
       gap: adminSpacing.md, marginBottom: adminSpacing.xs }}>
       {icon ? <AdminAlignedIcon name={icon} size={adminSizing.iconInline} color={colors.brand} /> : null}
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.3}
+      <Text accessibilityRole="header"
         style={{ ...adminTypography.sectionTitle, color: colors.text, flex: 1 }}>{title}</Text>
       {help ? <Pressable accessibilityRole="button" accessibilityLabel={`Help: ${title}`}
         onPress={() => Alert.alert(title, help)}
-        style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+        style={{ minWidth: adminSizing.mobileTouchTarget, minHeight: adminSizing.mobileTouchTarget,
+          paddingHorizontal: adminSpacing.sm, justifyContent: 'center', alignItems: 'center' }}>
         <Text style={{ ...adminTypography.caption, color:colors.brand, fontWeight:'700' }}>Help</Text>
       </Pressable> : null}
     </View> : null}
@@ -105,18 +105,18 @@ export function HOACard({ title, children, help, icon }) {
 
 export function HOAHeading({ children }) {
   const { colors } = useAdminStyle();
-  return <Text accessibilityRole="header" maxFontSizeMultiplier={1.3}
+  return <Text accessibilityRole="header"
     style={{ ...adminTypography.sectionTitle, color: colors.text, marginBottom: adminSpacing.sm }}>{children}</Text>;
 }
 export function HOAMuted({ children }) {
   const { colors } = useAdminStyle();
-  return <Text maxFontSizeMultiplier={1.3} style={{
+  return <Text style={{
     ...adminTypography.body, color: colors.textSecondary, marginVertical: adminSpacing.xs,
   }}>{children}</Text>;
 }
 export function HOAStrong({ children }) {
   const { colors } = useAdminStyle();
-  return <Text maxFontSizeMultiplier={1.3} style={{
+  return <Text style={{
     ...adminTypography.body, fontWeight: '700', color: colors.text,
   }}>{children}</Text>;
 }
@@ -130,7 +130,7 @@ export function HOAChoice({ selected = false, onPress, children }) {
       backgroundColor: selected ? colors.surfaceAlt : colors.surface,
       opacity: pressed ? 0.8 : 1,
     })}>
-    <Text maxFontSizeMultiplier={1.3} style={{ ...adminTypography.body,
+    <Text style={{ ...adminTypography.body,
       fontWeight: selected ? '700' : '400', color: colors.text }}>{children}</Text>
   </Pressable>;
 }
@@ -150,30 +150,34 @@ export function HOAStatus({ children, tone }) {
   return <View style={{ alignSelf:'flex-start', backgroundColor:pal.background,
     paddingHorizontal:adminSpacing.md, paddingVertical:adminSpacing.sm,
     borderRadius:adminRadii.pill, marginVertical:adminSpacing.sm }}>
-    <Text maxFontSizeMultiplier={1.3} style={{ ...adminTypography.caption,
+    <Text style={{ ...adminTypography.caption,
       fontWeight:'700', color:pal.text }}>{children}</Text>
   </View>;
 }
 
-export function HOAInput({ label, helper, error, multiline, style, ...props }) {
+export function HOAInput({ label, helper, error, multiline, style, onFocus, onBlur, ...props }) {
   const { colors } = useAdminStyle();
+  const [focused, setFocused] = useState(false);
   const fieldLabel = label || (typeof props.placeholder === 'string' ? props.placeholder : null);
   return <View style={{ marginBottom: adminSpacing.sm }}>
-    {fieldLabel ? <Text maxFontSizeMultiplier={1.3} style={{
+    {fieldLabel ? <Text style={{
       ...adminTypography.label, color: colors.text, marginBottom: adminSpacing.xs,
     }}>{fieldLabel}</Text> : null}
     <TextInput {...props} multiline={multiline}
       accessibilityLabel={label || props.accessibilityLabel || fieldLabel || 'HOA input'}
       placeholderTextColor={colors.textSecondary}
+      selectionColor={colors.focus}
+      onFocus={event => { setFocused(true); onFocus?.(event); }}
+      onBlur={event => { setFocused(false); onBlur?.(event); }}
       textAlignVertical={multiline ? 'top' : 'center'}
       style={[{ minHeight: multiline ? adminSizing.hoaMultilineMinHeight : adminSizing.mobileTouchTarget,
         maxHeight: multiline ? adminSizing.hoaMultilineMaxHeight : undefined, width:'100%',
-        borderWidth: adminSizing.borderWidth, borderColor: error ? colors.status.danger.text : colors.inputBorder,
+        borderWidth: adminSizing.borderWidth, borderColor: error ? colors.status.danger.text : focused ? colors.focus : colors.inputBorder,
         borderRadius: adminRadii.md, backgroundColor:colors.inputBackground,
         color: colors.text, ...adminTypography.input, paddingHorizontal:adminSpacing.md,
         paddingVertical:adminSpacing.sm }, style]}/>
-    {error || helper ? <Text accessibilityRole={error?'alert':undefined}
-      maxFontSizeMultiplier={1.3} style={{ ...adminTypography.caption,
+    {error || helper ? <Text accessibilityRole={error?'alert':undefined} accessibilityLiveRegion={error?'polite':undefined}
+      style={{ ...adminTypography.caption,
         color:error?colors.status.danger.text:colors.textSecondary,
         minHeight:adminTypography.caption.lineHeight, marginTop:adminSpacing.xs }}>
       {error || helper}
@@ -186,8 +190,8 @@ export function HOAStat({ label, value }) {
   return <View style={{ flexGrow:1, flexBasis:'44%', minWidth:adminSizing.hoaStatMinWidth, backgroundColor:colors.background,
     borderRadius:adminRadii.md, borderWidth:1, borderColor:colors.border,
     padding:adminSpacing.md, gap:adminSpacing.xs }}>
-    <Text maxFontSizeMultiplier={1.3} style={{ ...adminTypography.caption, color:colors.textSecondary }}>{label}</Text>
-    <Text maxFontSizeMultiplier={1.3} style={{ ...adminTypography.pageTitle, color:colors.text }}>{value}</Text>
+    <Text style={{ ...adminTypography.caption, color:colors.textSecondary }}>{label}</Text>
+    <Text style={{ ...adminTypography.pageTitle, color:colors.text }}>{value}</Text>
   </View>;
 }
 
@@ -197,7 +201,7 @@ export function HOAEmpty({ message }) {
     gap:adminSpacing.sm, borderWidth:1, borderColor:colors.border,
     borderRadius:adminRadii.md, backgroundColor:colors.background }}>
     <AdminAlignedIcon name="file" color={colors.textSecondary} size={24}/>
-    <Text maxFontSizeMultiplier={1.3} style={{ ...adminTypography.body,
+    <Text style={{ ...adminTypography.body,
       color:colors.textSecondary, textAlign:'center', paddingHorizontal:adminSpacing.md }}>{message}</Text>
   </View>;
 }
