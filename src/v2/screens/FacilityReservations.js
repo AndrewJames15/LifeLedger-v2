@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Image, Share, Text, View } from 'react-native';
 import { supabase } from '../../lib/supabase';
 import { formatResidentDate, manilaDateKey, reservationDays } from '../../hoa/residentDates';
@@ -9,9 +9,12 @@ import { Button } from '../components/Button';
 import { FormField } from '../components/Forms';
 import { useScreenRefresh } from '../components/Screen';
 import { ResidentDateField, ResidentFormStack, ResidentSelect, residentLabel } from '../components/ResidentFormControls';
+import { facilityCheckoutAction, openPayMongoCheckout } from './ResidentPayments';
 
 export const FACILITY_FIELDS = 'id,name,description,booking_fee,reservation_fee_percent,rate_type,active';
 export const BOOKING_FIELDS = 'id,facility_id,starts_at,ends_at,status,purpose,review_note,reservation_reference,rental_days,reservation_fee,daily_rental_rate,rate_type,rental_total,reservation_fee_percent,hold_expires_at,payment_method_name,payment_reference,payment_date,payment_verified_at';
+const PAYMONGO_TEST = 'paymongo-test';
+const PAYMENT_LOCK_STATES = ['creating', 'open', 'review', 'paid'];
 
 function reservationWindow(booking) {
   return formatResidentDate(booking.starts_at, true)+' – '+formatResidentDate(booking.ends_at, true);
@@ -32,7 +35,7 @@ function FeeSummary({ rate, rateType, days, elapsed, total, percent, fee }) {
   </View>;
 }
 
-function ReservationCheckout({ booking, facility, subdivisionId, onSubmit, onCancel, onBack, busy }) {
+function ReservationCheckout({ booking, facility, subdivisionId, onSubmit, onCancel, onBack, onVerified, busy }) {
   const { colors, typography, sizing } = useV2Theme();
   const [methods, setMethods] = useState([]);
   const [chosen, setChosen] = useState('');
@@ -40,24 +43,44 @@ function ReservationCheckout({ booking, facility, subdivisionId, onSubmit, onCan
   const [paidOn, setPaidOn] = useState('');
   const [qr, setQr] = useState(null);
   const [errorText, setErrorText] = useState('');
+  const [payMongo, setPayMongo] = useState(null);
+  const [loadingOptions, setLoadingOptions] = useState(true);
+  const [processing, setProcessing] = useState(false);
   const [now, setNow] = useState(Date.now);
+  const gatewayBusy = useRef(false);
   const method = methods.find(item => item.id === chosen);
   const expired = Date.parse(booking.hold_expires_at) <= now;
+  const locked = PAYMENT_LOCK_STATES.includes(payMongo?.state);
+  const gatewaySelected = chosen === PAYMONGO_TEST;
+  const waiting = busy || processing || loadingOptions;
 
-  async function loadMethods() {
-    const { data, error } = await supabase.from('hoa_online_payment_methods')
-      .select('id,name,provider,account_name,account_number,instructions,qr_path,min_amount,max_amount')
-      .eq('subdivision_id', subdivisionId).eq('active', true).is('archived_at', null).order('sort_order');
-    if (error) throw error;
+  async function loadOptions() {
+    const [{ data, error }, gateway] = await Promise.all([
+      supabase.from('hoa_online_payment_methods')
+        .select('id,name,provider,account_name,account_number,instructions,qr_path,min_amount,max_amount')
+        .eq('subdivision_id', subdivisionId).eq('active', true).is('archived_at', null).order('sort_order'),
+      facilityCheckoutAction('options', booking.id).catch(() => null),
+    ]);
     const options = (data || []).filter(item =>
       (item.min_amount == null || Number(booking.reservation_fee) >= Number(item.min_amount))
       && (item.max_amount == null || Number(booking.reservation_fee) <= Number(item.max_amount)));
+    const gatewayEnabled = gateway?.enabled === true;
     setMethods(options);
-    setChosen(old => options.some(item => item.id === old) ? old : options[0]?.id || '');
-    setErrorText(options.length ? '' : 'Contact the HOA office for a payment method that accepts this fee.');
+    setPayMongo(gatewayEnabled ? gateway : null);
+    setChosen(old => {
+      if (gatewayEnabled && (old === PAYMONGO_TEST || PAYMENT_LOCK_STATES.includes(gateway.state))) return PAYMONGO_TEST;
+      if (options.some(item => item.id === old)) return old;
+      return options[0]?.id || (gatewayEnabled ? PAYMONGO_TEST : '');
+    });
+    setErrorText(error?.message || '');
+    setLoadingOptions(false);
+    return gateway;
   }
 
-  const refresh = () => loadMethods().catch(error => setErrorText(error.message));
+  const refresh = () => loadOptions().catch(error => {
+    setErrorText(error?.message || 'Payment options could not be loaded.');
+    setLoadingOptions(false);
+  });
   useEffect(() => { refresh(); }, [booking.id, subdivisionId]);
   useScreenRefresh(refresh);
   useEffect(() => {
@@ -72,6 +95,34 @@ function ReservationCheckout({ booking, facility, subdivisionId, onSubmit, onCan
     return () => { current = false; };
   }, [method?.qr_path]);
 
+  async function runPayMongo(action) {
+    if (gatewayBusy.current) return;
+    gatewayBusy.current = true;
+    setProcessing(true);
+    setErrorText('');
+    try {
+      const result = await facilityCheckoutAction(action, booking.id);
+      if (result?.url) await openPayMongoCheckout(result.url);
+      if (result?.state === 'paid') {
+        await onVerified();
+        return;
+      }
+      const updated = await loadOptions();
+      if (updated?.state === 'paid') await onVerified();
+      else if (result?.state === 'open' && action === 'check') {
+        setErrorText('PayMongo has not confirmed the test payment yet. Check again after completing checkout.');
+      }
+    } catch (error) {
+      setErrorText(error?.message || 'PayMongo could not update this test payment.');
+    } finally {
+      gatewayBusy.current = false;
+      setProcessing(false);
+    }
+  }
+
+  const paymentOptions = methods.map(item => ({ value: item.id, label: item.name }));
+  if (payMongo?.enabled) paymentOptions.push({ value: PAYMONGO_TEST, label: 'PayMongo (test)' });
+
   return <Card>
     <ResidentFormStack>
       <Text accessibilityRole="header" style={[typography.sectionTitle, { color: colors.text }]}>Reservation payment</Text>
@@ -82,30 +133,52 @@ function ReservationCheckout({ booking, facility, subdivisionId, onSubmit, onCan
         percent={booking.reservation_fee_percent} fee={booking.reservation_fee}/>
       {expired ? <Text accessibilityRole="alert" style={[typography.body, { color: colors.status.danger.text }]}>
         This reservation hold expired. If you already paid, contact the HOA office with your reference.
-      </Text> : <>
+      </Text> :
         <Text style={[typography.body, { color: colors.textSecondary }]}>
-          Held until {formatResidentDate(booking.hold_expires_at, true)}. Pay through an official HOA method and submit your payment details for review.
+          Held until {formatResidentDate(booking.hold_expires_at, true)}. Choose how to pay the reservation fee.
+        </Text>}
+      {loadingOptions ? <Text accessibilityLiveRegion="polite" style={[typography.body, { color: colors.textSecondary }]}>
+        Checking payment options…
+      </Text> : null}
+      {!expired && !locked && !loadingOptions ? (
+        paymentOptions.length ? <ResidentSelect label="Payment method" value={chosen} onChange={setChosen}
+          disabled={waiting} options={paymentOptions}/> :
+          <Text style={[typography.body, { color: colors.textSecondary }]}>
+            Contact the HOA office for a payment method that accepts this fee.
+          </Text>
+      ) : null}
+      {(gatewaySelected || locked) && payMongo?.enabled ? <>
+        <Text style={[typography.body, { color: colors.textSecondary }]}>
+          {payMongo.state === 'review' ? 'Contact the HOA office with your reservation reference to review this test payment.'
+            : payMongo.state === 'paid' ? 'PayMongo verified the test reservation fee.'
+            : 'Use a PayMongo test card before the hold expires. The HOA reviews the reservation after payment is verified.'}
         </Text>
-        <ResidentSelect label="Payment method" value={chosen} onChange={setChosen} disabled={busy}
-          options={methods.map(item => ({ value: item.id, label: item.name }))}/>
-        {method ? <>
+        {!expired && ['open', 'unavailable', 'closed'].includes(payMongo.state) ?
+          <Button title={payMongo.state === 'open' ? 'Resume PayMongo checkout' : 'Open PayMongo test checkout'}
+            loading={processing} disabled={waiting} onPress={()=>runPayMongo('start')}/> : null}
+        {['creating', 'open', 'paid'].includes(payMongo.state) ?
+          <Button title="Check payment status" variant="secondary" disabled={waiting} onPress={()=>runPayMongo('check')}/> : null}
+        {['creating', 'open'].includes(payMongo.state) ?
+          <Button title="Close PayMongo checkout" variant="secondary" disabled={waiting} onPress={()=>runPayMongo('cancel')}/> : null}
+      </> : null}
+      {!expired && !locked && !gatewaySelected && method && !loadingOptions ? <>
           <Text selectable style={[typography.body, { color: colors.text }]}>
             {[method.provider, method.account_name, method.account_number].filter(Boolean).join(' · ')}
           </Text>
           {qr ? <Image accessibilityLabel="Official HOA payment QR" source={{uri:qr}} resizeMode="contain"
             style={{width:'100%',height:sizing.qrImageHeight,backgroundColor:'#FFFFFF'}}/> : null}
           {method.instructions ? <Text style={[typography.body, { color: colors.textSecondary }]}>{method.instructions}</Text> : null}
-        </> : null}
-        {errorText ? <Text accessibilityRole="alert" style={[typography.body, { color: colors.status.danger.text }]}>{errorText}</Text> : null}
         <FormField label="Payment reference" helper="Use the reference from your payment confirmation."
-          value={reference} onChangeText={setReference} maxLength={120} editable={!busy}/>
-        <ResidentDateField label="Payment date" value={paidOn} onChange={setPaidOn} maxDate={manilaDateKey()} disabled={busy}/>
+          value={reference} onChangeText={setReference} maxLength={120} editable={!waiting}/>
+        <ResidentDateField label="Payment date" value={paidOn} onChange={setPaidOn} maxDate={manilaDateKey()} disabled={waiting}/>
         <Button title="Submit reservation and payment" loading={busy}
-          disabled={!method||reference.trim().length<5||!paidOn}
+          disabled={waiting||reference.trim().length<5||!paidOn}
           onPress={()=>onSubmit(booking,chosen,reference.trim(),paidOn)}/>
-      </>}
-      <Button title="Release reserved dates" variant="secondary" disabled={busy} onPress={()=>onCancel(booking)}/>
-      <Button title="Back to reservations" variant="secondary" disabled={busy} onPress={onBack}/>
+      </> : null}
+      {errorText ? <Text accessibilityRole="alert" style={[typography.body, { color: colors.status.danger.text }]}>{errorText}</Text> : null}
+      <Button title="Release reserved dates" variant="secondary" disabled={waiting || locked}
+        onPress={()=>onCancel(booking)}/>
+      <Button title="Back to reservations" variant="secondary" disabled={busy || processing} onPress={onBack}/>
     </ResidentFormStack>
   </Card>;
 }
@@ -209,10 +282,11 @@ export function FacilityReservations({ section, membership, facilities, bookings
 
   function cancel(booking) {
     const held = booking.status === 'awaiting_payment';
+    const explanation = held ? 'If you have already paid, contact the HOA office before releasing the reservation.'
+      : booking.payment_reference ? 'Contact the HOA office about any refund using your payment reference.'
+        : 'The cancelled reservation will appear in your history.';
     Alert.alert(held ? 'Release reserved dates?' : 'Cancel reservation?',
-      held ? 'If you have already paid, contact the HOA office before releasing the reservation.'
-        : booking.payment_reference ? 'The HOA will keep your payment reference. Contact the office about any refund.'
-          : 'The HOA will see this change in your reservation history.',
+      explanation + ' Your household can book this facility again in 30 minutes.',
       [{text:'Keep reservation',style:'cancel'}, {text:held?'Release dates':'Cancel reservation',style:'destructive',onPress:()=>run(
         'hoa_cancel_facility_booking',{p_booking:booking.id},()=>setCheckout(null)
       )}]);
@@ -220,7 +294,12 @@ export function FacilityReservations({ section, membership, facilities, bookings
 
   if (heldBooking) return <ReservationCheckout booking={heldBooking} key={heldBooking.id}
     facility={facilities.find(item=>item.id===heldBooking.facility_id)} subdivisionId={membership.subdivision_id}
-    onSubmit={submitFee} onCancel={cancel} busy={busy} onBack={()=>{
+    onSubmit={submitFee} onCancel={cancel} busy={busy} onVerified={async()=>{
+      await onRefresh();
+      setCheckout(null);
+      onHistory?.();
+      Alert.alert('Test reservation fee verified', 'The HOA will review your reservation request.');
+    }} onBack={()=>{
       setCheckout(null);onHistory?.();
     }}/>;
 
@@ -254,6 +333,9 @@ export function FacilityReservations({ section, membership, facilities, bookings
             {days?'Choose an end within the available date range.':'Choose an end time after the start.'}
           </Text>:null}
           <FormField label="Reason for reservation" value={purpose} onChangeText={setPurpose} maxLength={400} editable={!busy}/>
+          <Text style={[typography.caption,{color:colors.textSecondary}]}>
+            One payment hold per household for this facility. After cancellation, wait 30 minutes to book this facility again.
+          </Text>
           {quote ? <FeeSummary rate={selected.booking_fee} rateType={selected.rate_type} days={days}
             elapsed={elapsed} total={quote.total} percent={selected.reservation_fee_percent} fee={fee}/>
             : <Text style={[typography.body,{color:colors.textSecondary}]}>
@@ -280,7 +362,8 @@ export function FacilityReservations({ section, membership, facilities, bookings
             {item.payment_verified_at?'Payment verified':'Payment submitted'} · {item.payment_method_name} · {item.payment_reference}
           </Text>:null}
           {item.review_note?<Text style={[typography.body,{color:colors.textSecondary}]}>{item.review_note}</Text>:null}
-          {withinHold?<Button title="Enter payment details" onPress={()=>setCheckout(item.id)}/>:null}
+          {item.status==='awaiting_payment'?<Button title={withinHold?'Continue to payment':'Check reservation payment'}
+            onPress={()=>setCheckout(item.id)}/>:null}
           {item.status==='approved'?<Button title="Share reservation reference" variant="secondary"
             onPress={()=>Share.share({message:[facilityName,reservationWindow(item),'Reservation reference '+item.reservation_reference].join('\n')})}/>:null}
           {['pending','approved'].includes(item.status)&&Date.parse(item.starts_at)>Date.now()

@@ -34,15 +34,27 @@ export function ChargeEntry({charge,description,status,pendingLabel='Payment und
   </PaymentLine>;
 }
 
-async function checkoutAction(action, chargeId) {
+async function checkoutAction(action, target) {
   const {data,error}=await supabase.functions.invoke('hoa-paymongo-checkout',{
-    body:{action,charge_id:chargeId},
+    body:{action,...target},
   });
   if (error) {
     const response = await error.context?.json?.().catch(() => null);
     throw new Error(response?.error || 'PayMongo is unavailable. Try checking the payment status again.');
   }
   return data;
+}
+
+export function facilityCheckoutAction(action, bookingId) {
+  return checkoutAction(action, {booking_id:bookingId});
+}
+
+export async function openPayMongoCheckout(checkoutUrl) {
+  const url=new URL(checkoutUrl);
+  if (url.origin!=='https://checkout.paymongo.com' || url.username || url.password) {
+    throw new Error('The PayMongo checkout address was invalid.');
+  }
+  await WebBrowser.openBrowserAsync(url.href);
 }
 
 export async function loadPayMongoOption() {
@@ -65,15 +77,9 @@ export function PayMongoCheckout({ charge, state, onRefresh }) {
     if (busy.current) return;
     busy.current=true;
     try {
-      const result=await checkoutAction(action,charge.id);
+      const result=await checkoutAction(action,{charge_id:charge.id});
       await onRefresh();
-      if (result?.url) {
-        const url=new URL(result.url);
-        if (url.origin!=='https://checkout.paymongo.com' || url.username || url.password) {
-          throw new Error('The PayMongo checkout address was invalid.');
-        }
-        await WebBrowser.openBrowserAsync(url.href);
-      }
+      if (result?.url) await openPayMongoCheckout(result.url);
     } finally {
       busy.current=false;
     }
