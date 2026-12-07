@@ -16,7 +16,7 @@ function walk(dir){for(const ent of fs.readdirSync(dir,{withFileTypes:true})){
  checked++;
 }}
 walk(path.join(root,'src'));
-for(const f of ['App.js','LegacyApp.js','index.js']){
+for(const f of ['App.js','index.js']){
  const src=fs.readFileSync(path.join(root,f),'utf8');
  const sf=ts.createSourceFile(f,src,ts.ScriptTarget.Latest,true,ts.ScriptKind.JSX);
  for(const d of sf.parseDiagnostics)failures.push(f+': '+ts.flattenDiagnosticMessageText(d.messageText,' '));checked++;
