@@ -5,7 +5,7 @@ import { supabase } from '../../lib/supabase';
 
 const PHOTO_BUCKET = 'hoa-facility-gallery';
 const PHOTO_LIFETIME = 600;
-const SELECT = 'id,name,description,short_description,booking_fee,rate_type,reservation_fee_percent,capacity,operating_hours,location,amenities,rules,contact,cover_photo_id,photos:hoa_facility_photos!hoa_facility_photos_facility_id_fkey(id,object_path,sort_order)';
+const SELECT = 'id,name,description,short_description,booking_fee,rate_type,reservation_fee_percent,capacity,operating_hours,location,google_maps_url,amenities,rules,contact,cover_photo_id,photos:hoa_facility_photos!hoa_facility_photos_facility_id_fkey(id,object_path,sort_order)';
 const EMPTY = { facilities: [], available: {}, loading: true, error: null };
 
 function photoOrder(a, b) {

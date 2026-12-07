@@ -1,12 +1,13 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
-import {Alert,Linking,Platform,Text,View} from 'react-native';
-import Constants from 'expo-constants';
-import MapView,{Marker} from 'react-native-maps';
+import {Alert,Text,View} from 'react-native';
+import {useFocusEffect} from '@react-navigation/native';
 import {supabase} from '../../lib/supabase';
 import {useV2Theme} from '../design/ThemeProvider';
 import {Badge,Button,Card,TextInput} from '../components';
 import {SectionTabs} from '../components/ResidentFormControls';
 import { OperationPhotoGallery } from '../components/OperationMedia';
+import { GoogleMapsButton } from '../components/GoogleMapsButton';
+import { coordinatesMapsUrl, googleMapsUrl } from '../services/googleMaps';
 
 const TYPES={
   verification_evidence:'Verification evidence',
@@ -127,42 +128,33 @@ export function ResidentCommunityRequests({membership,property,onUpload,allowCre
 }
 
 export function ResidentPropertyLocation({propertyId,property,subdivision}) {
-  const {colors,typography,spacing,radii}=useV2Theme();
-  const [result,setResult]=useState(null), [shown,setShown]=useState(false);
-  const request=useRef(0);
-  useEffect(()=>{
-    setShown(false);
+  const {colors,typography,spacing}=useV2Theme();
+  const [result,setResult]=useState(null);
+  useFocusEffect(useCallback(()=>{
     if(!propertyId)return;
-    const generation=++request.current;
+    let active=true;
     Promise.allSettled([
       supabase.rpc('hoa_resident_community_property',{p_property:propertyId}),
       supabase.rpc('hoa_resident_household_summary',{p_property:propertyId}),
-    ]).then(([address,household])=>{
-      if(generation===request.current)setResult({id:propertyId,address:address.value?.data?.[0]||null,household:household.value?.data||null});
+      supabase.rpc('hoa_resident_property_maps_url',{p_property:propertyId}),
+    ]).then(([address,household,map])=>{
+      if(active)setResult({
+        id:propertyId,address:address.value?.data?.[0]||null,
+        household:household.value?.data||null,mapUrl:googleMapsUrl(map.value?.data),
+      });
     });
-    return ()=>{request.current++;};
-  },[propertyId]);
+    return ()=>{active=false;};
+  },[propertyId]));
   if(!propertyId||!property)return null;
-  const address=result?.id===propertyId?result.address:null;
-  const household=result?.id===propertyId?result.household:null;
-  const latitude=address?.latitude,longitude=address?.longitude;
-  const hasPin=Number.isFinite(latitude)&&Number.isFinite(longitude);
-  const mapsReady=Platform.OS!=='web'&&(Platform.OS!=='android'||Constants.expoConfig?.extra?.androidMapsConfigured!==false);
-  const point={latitude,longitude};
+  const current=result?.id===propertyId?result:null;
+  const address=current?.address,household=current?.household;
+  const mapUrl=current?.mapUrl||coordinatesMapsUrl(address?.latitude,address?.longitude);
   return <Card title="My property">
     <View style={{gap:spacing.sm}}>
       <Text style={[typography.body,{color:colors.text}]}>
         {[address?.phase,'Block '+(address?.block||property.block)+', Lot '+(address?.lot||property.lot)].filter(Boolean).join(' · ')}
       </Text>
-      {hasPin&&mapsReady?<Button title={shown?'Hide property map':'Show property map'} variant="secondary" onPress={()=>setShown(!shown)}/>:null}
-      {hasPin&&shown&&mapsReady?<MapView style={{height:215,borderRadius:radii.lg,overflow:'hidden'}}
-        initialRegion={{...point,latitudeDelta:.008,longitudeDelta:.008}} loadingEnabled>
-        <Marker coordinate={point} title="Registered property"/>
-      </MapView>:null}
-      {hasPin?<Button title="Open location in Google Maps" variant="secondary" onPress={()=>{
-        Linking.openURL('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(latitude+','+longitude))
-          .catch(()=>Alert.alert('Map unavailable','Open Google Maps and enter the property address.'));
-      }}/>:null}
+      <GoogleMapsButton url={mapUrl}/>
       <OperationPhotoGallery subdivision={subdivision} purpose="property_photo" target={propertyId} label="View approved property photos"/>
       {household?<View style={{gap:spacing.xs}}>
         <Text style={[typography.sectionTitle,{color:colors.text}]}>Household</Text>
