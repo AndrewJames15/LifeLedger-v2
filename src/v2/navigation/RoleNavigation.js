@@ -61,7 +61,7 @@ function CommunitySettings({navigation}){
  </Screen>;
 }
 function GuardWorkTab({section}) {return <HOAGuardScreen section={section}/>;}
-function GuardScan(){return <GuardWorkTab section="scan"/>;}
+function GuardScan({route}){return <HOAGuardScreen section="scan" scanRequest={route.params?.scanRequest}/>;}
 function GuardInside(){return <GuardWorkTab section="inside"/>;}
 function GuardPasses(){return <GuardWorkTab section="passes"/>;}
 function GuardIncidents(){return <GuardWorkTab section="incidents"/>;}
@@ -104,10 +104,10 @@ function VerifiedGuardTabs(){
  const {allowed}=useMembership();
  const {colors}=useV2Theme();
  if(!allowed)return <GuardAccessCheck/>;
- return <Tab.Navigator initialRouteName="Scan" tabBar={props=><V2TabBar {...props}/>} screenOptions={{headerShown:false,lazy:true,tabBarHideOnKeyboard:true,animation:'fade',sceneStyle:{backgroundColor:colors.background}}}>
-  <Tab.Screen name="Scan" component={ThemedGuardScan}/>
+ return <Tab.Navigator initialRouteName="Scan" tabBar={props=><V2TabBar {...props} primaryRoute="Scan"/>} screenOptions={{headerShown:false,lazy:true,tabBarHideOnKeyboard:true,animation:'fade',sceneStyle:{backgroundColor:colors.background}}}>
   <Tab.Screen name="Inside" component={ThemedGuardInside}/>
   <Tab.Screen name="Passes" component={ThemedGuardPasses}/>
+  <Tab.Screen name="Scan" component={ThemedGuardScan}/>
   <Tab.Screen name="Incidents" component={ThemedGuardIncidents}/>
   <Tab.Screen name="Profile" component={ThemedGuardProfile}/>
  </Tab.Navigator>;

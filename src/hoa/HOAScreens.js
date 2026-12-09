@@ -60,13 +60,13 @@ const styles = liveStyleSheet(() => StyleSheet.create({
   muted: { ...adminTypography.body, color:C.muted, marginVertical:SPACE.xs },
   line: { paddingVertical:SPACE.md, gap:SPACE.xs, borderBottomWidth:adminSizing.borderWidth, borderBottomColor:C.line },
 }));
-function CameraScanner({isOpen,onScan,onClose,onOpen,openLabel,cancelLabel}){
+function CameraScanner({isOpen,onScan,onClose,onOpen,openLabel,cancelLabel,disabled}){
  const isFocused=useIsFocused();
  return isOpen&&isFocused?<View style={{gap:SPACE.sm}}>
   <CameraView style={{height:adminSizing.cameraPreviewHeight,borderRadius:adminRadii.md,overflow:'hidden'}} facing="back"
    barcodeScannerSettings={{barcodeTypes:['qr']}} onBarcodeScanned={({data})=>onScan(data)}/>
   <Button title={cancelLabel} onPress={onClose}/>
- </View>:<Button title={openLabel} onPress={onOpen}/>;
+ </View>:<Button title={openLabel} onPress={onOpen} disabled={disabled}/>;
 }
 function report(error,title='HOA request failed'){
   const detail=String(error?.message||error||'Something went wrong.');
@@ -275,12 +275,22 @@ function HOADeliveryResidentPanel({membership,section,onHistory,onStepChange}){
  </>;
 }
 
-function HOADeliveryGuardPanel({member,requestPermission,permission}){
- const [token,setToken]=useState(''),[observed,setObserved]=useState(''),[info,setInfo]=useState(null),[scanOpen,setScanOpen]=useState(false);
+function GuardCodeEntry({children,hasCode,title,onVerify,disabled,label='Enter code'}){
+ const [manual,setManual]=useState(false);
+ return <>
+  <Button title={translate(manual?"Hide manual entry":label)} variant="secondary" onPress={()=>setManual(value=>!value)}/>
+  {manual?children:null}
+  {manual||hasCode?<Button title={title} disabled={disabled||!hasCode} onPress={onVerify}/>:null}
+ </>;
+}
+
+function HOADeliveryGuardPanel({member,scanning,onOpenScanner,onCloseScanner,showLookup,showInside}){
+ const [token,setToken]=useState(''),[observed,setObserved]=useState(''),[info,setInfo]=useState(null);
  const [inside,setInside]=useState([]),[working,setWorking]=useState(false),[entryNotes,setEntryNotes]=useState('');
  const [manualQuery,setManualQuery]=useState(''),[manualResults,setManualResults]=useState([]);
- async function refresh(){if(!member)return;const rows=await callHoa('hoa_delivery_inside',{p_subdivision:member.subdivision_id});setInside(rows||[]);}
- useEffect(()=>{refresh().catch(e=>report(e,'Delivery gate records'))},[member?.subdivision_id]);
+ const [searchOpen,setSearchOpen]=useState(false);
+ async function refresh(){if(!member||!showInside)return;const rows=await callHoa('hoa_delivery_inside',{p_subdivision:member.subdivision_id});setInside(rows||[]);}
+ useEffect(()=>{refresh().catch(e=>report(e,'Delivery gate records'))},[member?.subdivision_id,showInside]);
  useScreenRefresh(()=>refresh().catch(e=>report(e,'Delivery gate records')));
  async function run(fn){if(working)return;setWorking(true);try{await fn();await refresh();}catch(e){report(e,'Delivery gate verification');}finally{setWorking(false);}}
  async function verify(){await run(async()=>{const result=await callHoa('hoa_delivery_lookup',{p_token:token.trim()});
@@ -307,14 +317,16 @@ function HOADeliveryGuardPanel({member,requestPermission,permission}){
   Alert.alert(translate("Manual entry recorded"),'A guard-authorized, audited trip was recorded.');
   setManualResults([]);setManualQuery('');setObserved('');
  });}
- if(!member)return null;
- return <Card title="Delivery & Construction Truck Gate">
-  <Muted>Scan an LLDEL QR to verify payment, plate number, approved dates, permitted materials and remaining trips. Never authorize a vehicle from the QR picture alone.</Muted>
-  <CameraScanner isOpen={scanOpen} onScan={data=>{setScanOpen(false);setToken(data);setInfo(null);}}
-   onClose={()=>setScanOpen(false)} onOpen={async()=>{if(!permission?.granted){const x=await requestPermission();if(!x.granted)return Alert.alert(translate("Camera required"),translate("Use manual token entry instead."));}setScanOpen(true);}}
-   openLabel="Scan delivery/construction QR" cancelLabel={translate("Cancel delivery scan")}/>
-  <Input autoCapitalize="none" autoCorrect={false} placeholder="LLDEL- QR token" value={token} onChangeText={v=>{setToken(v);setInfo(null);}}/>
-  <Button title={translate("Verify delivery pass")} disabled={working||!token.trim()} onPress={verify}/>
+ if(!member||(!showLookup&&!showInside))return null;
+ return <Card title={translate(showLookup?"Delivery and construction passes":"Delivery trucks inside now")}>
+  {showLookup?<>
+  <CameraScanner isOpen={scanning} onScan={data=>{onCloseScanner();setToken(data);setInfo(null);}}
+   onClose={onCloseScanner} onOpen={onOpenScanner} disabled={working}
+   openLabel={translate("Scan delivery QR")} cancelLabel={translate("Cancel scan")}/>
+  <GuardCodeEntry hasCode={!!token.trim()} title={translate("Verify delivery pass")} disabled={working||scanning} onVerify={verify}>
+   <Input label={translate("Pass code")} autoCapitalize="none" autoCorrect={false} placeholder="LLDEL-…" value={token}
+    onChangeText={v=>{setToken(v);setInfo(null);}}/>
+  </GuardCodeEntry>
   {info?<View style={styles.line}>
    <Heading>{info.pass_no} · {info.plate}</Heading>
    <StatusText>{info.state==='allowed'?'ALLOWED — check physical vehicle':'DENIED / NOT READY: '+info.state}</StatusText>
@@ -323,32 +335,38 @@ function HOADeliveryGuardPanel({member,requestPermission,permission}){
    <Muted>{translate("Trips used")} {info.trips_used} / {info.trips_allowed}</Muted>
    {(info.materials||[]).map((m,i)=><Muted key={i}>{translate("Cargo:")} {m.name} · {m.qty} {m.unit}</Muted>)}
    {info.state==='allowed'?<>
-    <Input placeholder={translate("Observed plate number")} value={observed} onChangeText={setObserved} autoCapitalize="characters"/>
-    <Input placeholder="Gate inspection notes (optional)" value={entryNotes} onChangeText={setEntryNotes}/>
-    <Button title="Confirm physical check and record ENTRY" disabled={working} onPress={()=>Alert.alert(translate("Authorize entry?"),
+    <Input label={translate("Observed plate number")} value={observed} onChangeText={setObserved} autoCapitalize="characters"/>
+    <Input label={translate("Inspection notes (optional)")} value={entryNotes} onChangeText={setEntryNotes}/>
+    <Button title={translate("Record entry")} disabled={working} onPress={()=>Alert.alert(translate("Authorize entry?"),
      'Plate, driver, class and cargo must match this approved pass.',[
      {text:translate("Cancel"),style:'cancel'},{text:'Record entry',onPress:enter}])}/>
    </>:null}
   </View>:null}
-  <Heading>Manual fallback: search by plate or gate pass number</Heading>
-  <Input placeholder="Plate or DL- pass number (at least 3 chars)" value={manualQuery} onChangeText={v=>{setManualQuery(v);setManualResults([]);}}/>
-  <Button title={translate("Find authorized truck pass")} disabled={working||manualQuery.length<3} onPress={manualSearch}/>
+  <Button title={translate(searchOpen?"Hide pass search":"Find pass by plate")} variant="secondary"
+   onPress={()=>setSearchOpen(value=>!value)}/>
+  {searchOpen?<>
+  <Input label={translate("Plate or pass number")} value={manualQuery} onChangeText={v=>{setManualQuery(v);setManualResults([]);}}/>
+  <Button title={translate("Find pass")} disabled={working||manualQuery.trim().length<3} onPress={manualSearch}/>
   {manualResults.map(pass=><View key={pass.pass_id} style={styles.line}>
    <StrongText>{pass.pass_no} · {pass.plate_number} · {pass.status}</StrongText>
    <Muted>{pass.vehicle_class} · Driver {pass.driver_name} · {pass.payment_state}</Muted>
    <Muted>{pass.trips_used} of {pass.trips_allowed} trips used · {new Date(pass.valid_from).toLocaleString()} to {new Date(pass.valid_until).toLocaleString()}</Muted>
-   <Input placeholder={translate("Observed plate (must match)")} value={observed} onChangeText={setObserved} autoCapitalize="characters"/>
-   <Button title="Record MANUAL entry after ID and vehicle check" disabled={working||observed.trim().toUpperCase()!==pass.plate_number}
+   <Input label={translate("Observed plate (must match)")} value={observed} onChangeText={setObserved} autoCapitalize="characters"/>
+   <Button title={translate("Record manual entry")} disabled={working||observed.trim().toUpperCase()!==pass.plate_number}
     onPress={()=>Alert.alert(translate("Manual authorization"),'Have you checked the physical plate, driver identity, cargo and permit?',[
      {text:translate("Cancel"),style:'cancel'},{text:'Authorize',onPress:()=>manualEntry(pass)}])}/>
   </View>)}
-  <Heading>{translate("Delivery trucks inside now")}</Heading>
+  </>:null}
+  </>:null}
+  {showInside?<>
+  {showLookup?<Heading>{translate("Delivery trucks inside now")}</Heading>:null}
   {inside.map(t=><View key={t.trip_id} style={styles.line}>
    <StrongText>{t.plate_number} · {t.vehicle_class}</StrongText>
    <Muted>{t.pass_no} · Entered {new Date(t.entered_at).toLocaleString()}</Muted>
    <Button title={translate("Record EXIT after inspection")} disabled={working} onPress={()=>leave(t.trip_id)}/>
   </View>)}
-  {!inside.length?<Muted>No delivery trucks currently inside.</Muted>:null}
+  {!inside.length?<Muted>{translate("No delivery trucks currently inside.")}</Muted>:null}
+  </>:null}
  </Card>;
 }
 
@@ -1084,19 +1102,30 @@ export function HOAResidentScreen({
 }
 
 const GUARD_TITLES={scan:'Scan passes',inside:'Inside the subdivision',passes:'Gate passes',incidents:'Incidents'};
+const GUARD_SCAN_TYPES=[['visitor','Visitor'],['sticker','Vehicle'],['truck','Collection truck'],['delivery','Delivery']];
 
-export function HOAGuardScreen({section='all',onAccessRefresh}){
+export function HOAGuardScreen({section='all',onAccessRefresh,scanRequest}){
  const [assignment,setAssignment]=useState(null);
  const member=assignment?.status==='active'?assignment:null;
+ const focused=useIsFocused();
+ const canUseCamera=focused&&!!member;
+ const cameraAvailable=useRef(canUseCamera);
+ cameraAvailable.current=canUseCamera;
+ const cameraRequesting=useRef(false),lastScanRequest=useRef(null);
  const [loading,setLoading]=useState(true),[signedIn,setSignedIn]=useState(false),[working,setWorking]=useState(false);
  const [invite,setInvite]=useState(''),[token,setToken]=useState(''),[vehicle,setVehicle]=useState(null);
  const [scanner,setScanner]=useState(null);
+ const [scanType,setScanType]=useState('visitor');
  const [permission,requestPermission]=useCameraPermissions();
  const [visits,setVisits]=useState([]),[trucks,setTrucks]=useState([]),[phases,setPhases]=useState([]),[visitId,setVisitId]=useState(''),[phaseId,setPhaseId]=useState('');
  const [visitorToken,setVisitorToken]=useState(''),[visitorDetails,setVisitorDetails]=useState(null),[openVisitors,setOpenVisitors]=useState([]);
  const [stickerToken,setStickerToken]=useState(''),[stickerPlate,setStickerPlate]=useState(''),[stickerDetails,setStickerDetails]=useState(null),[openVehicleVisits,setOpenVehicleVisits]=useState([]);
  const [guardShifts,setGuardShifts]=useState([]),[guardIncidents,setGuardIncidents]=useState([]);
  const [guardIncidentKind,setGuardIncidentKind]=useState('security'),[guardIncidentDetails,setGuardIncidentDetails]=useState(''),[handoverNotes,setHandoverNotes]=useState('');
+ const [dutyView,setDutyView]=useState('');
+ const activeShift=guardShifts.find(shift=>!shift.ended_at);
+ const showInside=section==='all'||section==='inside';
+ const showScanner=type=>section==='all'||(section==='scan'&&scanType===type);
  async function load({background=false}={}){if(!background)setLoading(true);try{
   const user=await authenticatedUser();setSignedIn(true);
   const result=await supabase.from('hoa_memberships').select('id,subdivision_id,status,role')
@@ -1125,6 +1154,12 @@ export function HOAGuardScreen({section='all',onAccessRefresh}){
   }
  }catch(e){setSignedIn(false);report(e,'Unable to verify security access');}finally{setLoading(false);}}
  useEffect(()=>{load()},[]);
+ useEffect(()=>{if(!canUseCamera)setScanner(null);},[canUseCamera]);
+ useEffect(()=>{
+  if(section!=='scan'||!canUseCamera||!scanRequest||working||scanRequest===lastScanRequest.current)return;
+  lastScanRequest.current=scanRequest;
+  void openScanner(scanType);
+ },[section,canUseCamera,scanRequest,working,scanType]);
  async function run(fn){if(working)return;setWorking(true);try{await fn();await load({background:true});}catch(e){report(e);}finally{setWorking(false);}}
  async function claim(){await run(async()=>{
   if(!invite.trim())throw new Error('Enter your one-time invitation code.');
@@ -1148,9 +1183,19 @@ export function HOAGuardScreen({section='all',onAccessRefresh}){
   await callHoa('hoa_record_phase_event',{p_visit:visitId,p_phase:phaseId,p_event:kind});
   Alert.alert(translate("Collection status recorded"),kind==='phase_started'?translate("Residents of this phase can now see collection started."):translate("Residents of this phase can now see collection completed."));
  });}
- async function scan(){
-  if(!permission?.granted){const next=await requestPermission();if(!next.granted)return Alert.alert(translate("Camera permission required"),'Allow camera access to scan truck QR. A manual entry fallback is available.');}
-  setVehicle(null);setScanner('truck');
+ async function openScanner(type){
+  if(!cameraAvailable.current||cameraRequesting.current)return;
+  cameraRequesting.current=true;
+  try{
+   const allowed=permission?.granted||(await requestPermission()).granted;
+   if(!cameraAvailable.current)return;
+   if(!allowed)return Alert.alert(translate("Camera permission required"),translate("Allow camera access or use manual entry."));
+   if(type==='truck')setVehicle(null);
+   if(type==='sticker')setStickerDetails(null);
+   if(type==='visitor')setVisitorDetails(null);
+   setScanner(type);
+  }catch(error){report(error,translate("Unable to open the camera"));}
+  finally{cameraRequesting.current=false;}
  }
  async function verifyVisitor(){await run(async()=>{
   const data=await callHoa('hoa_lookup_visitor_pass',{p_token:visitorToken.trim()});setVisitorDetails(data);
@@ -1164,10 +1209,6 @@ export function HOAGuardScreen({section='all',onAccessRefresh}){
  async function leaveVisitor(id){await run(async()=>{
   await callHoa('hoa_checkout_visitor',{p_visit:id});Alert.alert(translate("Visitor exited"),translate("Exit time and guard recorded."));
  });}
- async function scanSticker(){
-  if(!permission?.granted){const next=await requestPermission();if(!next.granted)return Alert.alert(translate("Camera permission required"),'Allow camera access to scan a sticker or search by plate.');}
-  setStickerDetails(null);setScanner('sticker');
- }
  async function verifySticker(){await run(async()=>{
   if(!member)throw new Error('An active guard assignment is required.');
   const data=await callHoa('hoa_lookup_vehicle',{
@@ -1188,16 +1229,12 @@ export function HOAGuardScreen({section='all',onAccessRefresh}){
  async function startDuty(){await run(async()=>{await callHoa('hoa_start_guard_shift',{p_subdivision:member.subdivision_id});Alert.alert(translate("Duty started"),'Your shift start time was recorded.');});}
  async function endDuty(shift){await run(async()=>{
   await callHoa('hoa_end_guard_shift',{p_shift:shift.id,p_handover:handoverNotes.trim()});
-  setHandoverNotes('');Alert.alert(translate("Handover saved"),translate("Your duty shift has been closed."));
+  setHandoverNotes('');setDutyView('shifts');Alert.alert(translate("Handover saved"),translate("Your duty shift has been closed."));
  });}
  async function reportDutyIncident(shift){await run(async()=>{
   await callHoa('hoa_report_guard_incident',{p_shift:shift.id,p_kind:guardIncidentKind,p_details:guardIncidentDetails.trim()});
-  setGuardIncidentDetails('');Alert.alert(translate("Incident recorded"),translate("Authorized staff can view your incident report."));
+  setGuardIncidentDetails('');setDutyView('incidents');Alert.alert(translate("Incident recorded"),translate("Authorized staff can view your incident report."));
  });}
- async function scanVisitor(){
-  if(!permission?.granted){const next=await requestPermission();if(!next.granted)return Alert.alert(translate("Camera required"),translate("Enable camera permission or enter the visitor token manually."));}
-  setVisitorDetails(null);setScanner('visitor');
- }
  return <Screen header={<AppHeader title={translate(GUARD_TITLES[section]||'Guard account')} subtitle={COMMUNITY_NAME} icon="shield-checkmark-outline"/>}
   onRefresh={async()=>{await load({background:true});await onAccessRefresh?.();}} refreshDisabled={working} contentStyle={{gap:0}}>
  {(section==='all'||section==='home') && signedIn ? <QuickStartCard context={member?'guard-active':'guard-invite'} title={translate("Your security shift checklist")}
@@ -1211,69 +1248,94 @@ export function HOAGuardScreen({section='all',onAccessRefresh}){
   <Input autoCapitalize="none" autoCorrect={false} placeholder="LLSTAFF-…" value={invite} onChangeText={setInvite}/>
   <Button title={translate("Claim guard invitation")} disabled={working} onPress={claim}/>
  </Card>:<>
- {(section==='all' || section==='incidents' || section==='profile') && (<Card title={translate("Guard duty, incident logs & handover")}>
-  <Muted>Sign in to start duty. Record incidents during an active shift and leave a handover for the incoming guard.</Muted>
-  {!guardShifts.some(x=>!x.ended_at)?<Button title={translate("Start security shift")} disabled={working} onPress={startDuty}/>:null}
-  {guardShifts.filter(x=>!x.ended_at).map(s=><View key={s.id} style={styles.line}>
-   <Heading>{translate("On duty since")} {new Date(s.started_at).toLocaleString()}</Heading>
+ {(section==='all' || section==='incidents' || section==='profile') && (<Card title={translate("Duty and incidents")}>
+  {activeShift?<StatusText>{translate("On duty since")} {formatResidentDate(activeShift.started_at,true)}</StatusText>
+   :<Button title={translate("Start security shift")} disabled={working} onPress={startDuty}/>}
+  <SectionTabs choices={[
+    ...(activeShift?[['report',translate("Report incident")],['handover',translate("End shift")]]:[]),
+    ['shifts',translate("Shift history")],['incidents',translate("Incident history")],
+  ]} value={dutyView} onChange={next=>setDutyView(current=>current===next?'':next)}/>
+  {activeShift&&dutyView==='report'?<>
    <ResidentSelect label={translate("Incident category")} value={guardIncidentKind} onChange={setGuardIncidentKind}
     options={['security','visitor','vehicle','emergency','other']}/>
-   <Input placeholder="Describe incident (10+ characters)" multiline value={guardIncidentDetails} onChangeText={setGuardIncidentDetails}/>
-   <Button title={translate("Save incident report")} disabled={working||guardIncidentDetails.trim().length<10} onPress={()=>reportDutyIncident(s)}/>
-   <Input placeholder="Duty handover notes (10+ characters)" multiline value={handoverNotes} onChangeText={setHandoverNotes}/>
-   <Button title={translate("End duty and submit handover")} disabled={working||handoverNotes.trim().length<10} onPress={()=>Alert.alert(translate("End your shift?"),translate("This will record your end time and handover."),[{text:translate("Cancel"),style:'cancel'},{text:translate("End shift"),onPress:()=>endDuty(s)}])}/>
-  </View>)}
-  <Heading>{translate("My previous shifts")}</Heading>
-  {guardShifts.filter(x=>x.ended_at).slice(0,8).map(s=><Text key={s.id} style={styles.line}>{new Date(s.started_at).toLocaleString()} – {new Date(s.ended_at).toLocaleString()}
-{s.handover_notes||''}</Text>)}
-  <Heading>{translate("My recent incident reports")}</Heading>
-  {guardIncidents.slice(0,8).map(i=><View key={i.id} style={styles.line}>
+   <Input label={translate("Incident details")} placeholder={translate("At least 10 characters")} multiline
+    value={guardIncidentDetails} onChangeText={setGuardIncidentDetails}/>
+   <Button title={translate("Save incident report")} disabled={working||guardIncidentDetails.trim().length<10} onPress={()=>reportDutyIncident(activeShift)}/>
+  </>:null}
+  {activeShift&&dutyView==='handover'?<>
+   <Input label={translate("Handover notes")} placeholder={translate("At least 10 characters")} multiline
+    value={handoverNotes} onChangeText={setHandoverNotes}/>
+   <Button title={translate("End duty and submit handover")} disabled={working||handoverNotes.trim().length<10}
+    onPress={()=>Alert.alert(translate("End your shift?"),translate("This will record your end time and handover."),[
+      {text:translate("Cancel"),style:'cancel'},{text:translate("End shift"),onPress:()=>endDuty(activeShift)},
+    ])}/>
+  </>:null}
+  {dutyView==='shifts'?(guardShifts.some(s=>s.ended_at)
+   ?guardShifts.filter(x=>x.ended_at).slice(0,8).map(s=><View key={s.id} style={styles.line}>
+     <Text>{formatResidentDate(s.started_at,true)} – {formatResidentDate(s.ended_at,true)}</Text>
+     {s.handover_notes?<Muted>{s.handover_notes}</Muted>:null}
+    </View>)
+   :<Muted>{translate("No completed shifts yet.")}</Muted>):null}
+  {dutyView==='incidents'?(guardIncidents.length?guardIncidents.slice(0,8).map(i=><View key={i.id} style={styles.line}>
    <Text>{i.kind} · {shortDate(i.occurred_at)}</Text><Text>{i.details}</Text>
    <OperationPhotoGallery subdivision={member.subdivision_id} purpose="incident_evidence" target={i.id} writable label={translate("Incident photos")}/>
-  </View>)}
+  </View>):<Muted>{translate("No incident reports yet.")}</Muted>):null}
  </Card>)}
  {(section==='all'||section==='incidents'||section==='passes')&&<GuardNotices key={member.subdivision_id} subdivision={member.subdivision_id}/>}
- {(section==='all' || section==='scan' || section==='passes') && (<Card title={translate("Verify permanent truck QR")}>
-  <Muted>QR codes remain valid until revoked by the HOA admin. A QR can be photographed: always check the truck’s actual plate and contractor.</Muted>
+ {section==='scan'?<SectionTabs choices={GUARD_SCAN_TYPES.map(([id,label])=>[id,translate(label)])} value={scanType}
+  onChange={type=>{setScanner(null);setScanType(type);}} style={{marginBottom:SPACE.lg}}/>:null}
+ {showScanner('truck')&&(<Card title={translate("Collection truck")}>
   <CameraScanner isOpen={scanner==='truck'} onScan={data=>{setScanner(null);setToken(data);setVehicle(null);}}
-   onClose={()=>setScanner(null)} onOpen={scan} openLabel="Scan truck QR with camera" cancelLabel={translate("Cancel scan")}/>
-  <Input autoCapitalize="none" autoCorrect={false} placeholder={translate("Or enter LLTRUCK token")} value={token} onChangeText={v=>{setToken(v);setVehicle(null);}}/>
-  <Button title={translate("Verify credential and display truck details")} disabled={working||!token.trim()} onPress={validate}/>
+   onClose={()=>setScanner(null)} onOpen={()=>openScanner('truck')} disabled={working}
+   openLabel={translate("Scan truck QR")} cancelLabel={translate("Cancel scan")}/>
+  <GuardCodeEntry hasCode={!!token.trim()} title={translate("Verify truck")} disabled={working||scanner==='truck'} onVerify={validate}>
+   <Input label={translate("Truck code")} autoCapitalize="none" autoCorrect={false} placeholder="LLTRUCK-…" value={token}
+    onChangeText={v=>{setToken(v);setVehicle(null);}}/>
+  </GuardCodeEntry>
   {vehicle?<View style={styles.line}><Heading>{translate("Plate:")} {vehicle.plate_number}</Heading><Text>{translate("Contractor / vehicle:")} {vehicle.description||translate("Not specified")}</Text>
-   <Muted>Compare these details with the physical truck before confirming entry.</Muted>
-   <Button title={translate("Confirm this physical truck and log gate entry")} disabled={working} onPress={checkin}/>
+   <Muted>{translate("Match the plate and contractor before entry.")}</Muted>
+   <Button title={translate("Record entry")} disabled={working} onPress={checkin}/>
   </View>:null}
  </Card>)}
- {(section==='all' || section==='scan' || section==='passes' || section==='inside') && (<Card title={translate("Resident vehicle sticker checkpoint")}>
-  <Muted>Scan the HOA-issued physical vehicle sticker or search by plate. Match the actual vehicle details. The QR alone is not proof of physical identity.</Muted>
+ {showScanner('sticker')&&(<Card title={translate("Vehicle sticker")}>
   <CameraScanner isOpen={scanner==='sticker'} onScan={data=>{setScanner(null);setStickerToken(data);setStickerDetails(null);}}
-   onClose={()=>setScanner(null)} onOpen={scanSticker} openLabel="Scan vehicle sticker QR" cancelLabel={translate("Cancel sticker scan")}/>
-  <Input placeholder={translate("LLSTICK QR token (optional)")} autoCapitalize="none" autoCorrect={false} value={stickerToken} onChangeText={v=>{setStickerToken(v);setStickerDetails(null);}}/>
-  <Input placeholder={translate("Or search registered plate")} autoCapitalize="characters" autoCorrect={false} value={stickerPlate} onChangeText={v=>{setStickerPlate(v);setStickerDetails(null);}}/>
-  <Button title={translate("Verify registered sticker")} disabled={working||(!stickerToken.trim()&&!stickerPlate.trim())} onPress={verifySticker}/>
+   onClose={()=>setScanner(null)} onOpen={()=>openScanner('sticker')} disabled={working}
+   openLabel={translate("Scan vehicle sticker QR")} cancelLabel={translate("Cancel scan")}/>
+  <GuardCodeEntry label="Enter code or plate" hasCode={!!(stickerToken.trim()||stickerPlate.trim())}
+   title={translate("Verify sticker")} disabled={working||scanner==='sticker'} onVerify={verifySticker}>
+   <Input label={translate("Sticker code")} placeholder="LLSTICK-…" autoCapitalize="none" autoCorrect={false}
+    value={stickerToken} onChangeText={v=>{setStickerToken(v);setStickerDetails(null);}}/>
+   <Input label={translate("Registered plate")} autoCapitalize="characters" autoCorrect={false}
+    value={stickerPlate} onChangeText={v=>{setStickerPlate(v);setStickerDetails(null);}}/>
+  </GuardCodeEntry>
   {stickerDetails?<View style={styles.line}>
    <Heading>{stickerDetails.plate_number} · {stickerDetails.make} {stickerDetails.model}</Heading>
    <Text>{translate("Color:")} {stickerDetails.color} · Type: {stickerDetails.vehicle_type}</Text>
    <Text>Sticker: {stickerDetails.serial||translate("Not issued")} · Status: {stickerDetails.sticker_status}</Text>
    <Text>{translate("Registered location:")} {stickerDetails.phase} · Block {stickerDetails.block}, Lot {stickerDetails.lot}</Text>
    <StatusText>{stickerDetails.authorized?'ACTIVE – confirm actual vehicle details':'NOT AUTHORIZED – do not grant access from sticker'}</StatusText>
-   {stickerDetails.authorized?<Button title={translate("Confirm vehicle identity and record ENTRY")} disabled={working} onPress={()=>Alert.alert(translate("Confirm physical vehicle"),translate("Have you compared the plate, vehicle and sticker with the vehicle at the gate?"), [{text:translate("Cancel"),style:'cancel'},{text:translate("Confirm entry"),onPress:enterVehicle}])}/>:null}
+   {stickerDetails.authorized?<Button title={translate("Record entry")} disabled={working} onPress={()=>Alert.alert(translate("Confirm physical vehicle"),translate("Have you compared the plate, vehicle and sticker with the vehicle at the gate?"), [{text:translate("Cancel"),style:'cancel'},{text:translate("Confirm entry"),onPress:enterVehicle}])}/>:null}
   </View>:null}
-  <Heading>Registered vehicles currently inside</Heading>
+ </Card>)}
+ {showInside?<Card title={translate("Vehicles inside")}>
   {openVehicleVisits.length?openVehicleVisits.map(v=><View key={v.id} style={styles.line}>
    <StrongText>{v.plate_number} · {v.make} {v.model}</StrongText>
    <Muted>{v.serial} · Entered {new Date(v.entered_at).toLocaleString()}</Muted>
-   <Button title={translate("Record vehicle EXIT")} disabled={working} onPress={()=>Alert.alert(translate("Confirm vehicle exit"),translate("Is this vehicle physically leaving the gate?"), [{text:translate("Cancel"),style:'cancel'},{text:translate("Confirm exit"),onPress:()=>leaveVehicle(v)}])}/>
-  </View>):<Muted>No registered resident vehicles currently inside.</Muted>}
- </Card>)}
- {(section==='all'||section==='scan'||section==='inside'||section==='passes') && <HOADeliveryGuardPanel member={member} permission={permission} requestPermission={requestPermission}/>}
+   <Button title={translate("Record exit")} disabled={working} onPress={()=>Alert.alert(translate("Confirm vehicle exit"),translate("Is this vehicle physically leaving the gate?"), [{text:translate("Cancel"),style:'cancel'},{text:translate("Confirm exit"),onPress:()=>leaveVehicle(v)}])}/>
+  </View>):<Muted>{translate("No vehicles inside.")}</Muted>}
+ </Card>:null}
+ {(section==='scan'||showInside||section==='passes')&&<HOADeliveryGuardPanel member={member}
+  showLookup={showScanner('delivery')||section==='passes'} showInside={showInside} scanning={scanner==='delivery'}
+  onOpenScanner={()=>openScanner('delivery')} onCloseScanner={()=>setScanner(null)}/>}
  {(section==='all'||section==='inside'||section==='passes') && <GuardShuttlePanel member={member}/>}
- {(section==='all' || section==='scan' || section==='passes') && (<Card title={translate("Visitor QR security checkpoint")}>
-  <Muted>Visitor QR codes expire and permit one entry only. Confirm the actual visitor identity and vehicle before authorizing access.</Muted>
+ {showScanner('visitor')&&(<Card title={translate("Visitor pass")}>
   <CameraScanner isOpen={scanner==='visitor'} onScan={data=>{setScanner(null);setVisitorToken(data);setVisitorDetails(null);}}
-   onClose={()=>setScanner(null)} onOpen={scanVisitor} openLabel="Scan visitor QR with camera" cancelLabel={translate("Cancel visitor scan")}/>
-  <Input placeholder={translate("Or enter LLVISIT code")} autoCapitalize="none" autoCorrect={false} value={visitorToken} onChangeText={v=>{setVisitorToken(v);setVisitorDetails(null);}}/>
-  <Button title={translate("Verify visitor pass")} disabled={working||!visitorToken.trim()} onPress={verifyVisitor}/>
+   onClose={()=>setScanner(null)} onOpen={()=>openScanner('visitor')} disabled={working}
+   openLabel={translate("Scan visitor QR")} cancelLabel={translate("Cancel scan")}/>
+  <GuardCodeEntry hasCode={!!visitorToken.trim()} title={translate("Verify visitor pass")} disabled={working||scanner==='visitor'} onVerify={verifyVisitor}>
+   <Input label={translate("Pass code")} placeholder="LLVISIT-…" autoCapitalize="none" autoCorrect={false} value={visitorToken}
+    onChangeText={v=>{setVisitorToken(v);setVisitorDetails(null);}}/>
+  </GuardCodeEntry>
   {visitorDetails?<View style={styles.line}>
    <Heading>{visitorDetails.visitor_name}</Heading>
    <Text>Destination: Phase {visitorDetails.phase} · Block {visitorDetails.block} · Lot {visitorDetails.lot}</Text>
@@ -1281,25 +1343,25 @@ export function HOAGuardScreen({section='all',onAccessRefresh}){
    <Text>{translate("Vehicle:")} {visitorDetails.vehicle_plate||'Not provided'}</Text>
    <Text>{translate("Valid:")} {new Date(visitorDetails.valid_from).toLocaleString()} – {new Date(visitorDetails.valid_until).toLocaleString()}</Text>
    <StatusText>Status: {visitorDetails.state}</StatusText>
-   {visitorDetails.state==='ready'?<Button title={translate("Confirm visitor identity and record ENTRY")} disabled={working} onPress={()=>Alert.alert(translate("Confirm visitor entry"),translate("Have you checked the actual person/vehicle at the gate?"), [{text:translate("Cancel"),style:'cancel'},{text:translate("Confirm entry"),onPress:enterVisitor}])}/>:<Muted>{translate("This QR has already been used. Use the open visitor list to record an exit.")}</Muted>}
+   {visitorDetails.state==='ready'?<Button title={translate("Record entry")} disabled={working} onPress={()=>Alert.alert(translate("Confirm visitor entry"),translate("Have you checked the actual person/vehicle at the gate?"), [{text:translate("Cancel"),style:'cancel'},{text:translate("Confirm entry"),onPress:enterVisitor}])}/>:<Muted>{translate("This QR has already been used. Use the open visitor list to record an exit.")}</Muted>}
   </View>:null}
  </Card>)}
- {(section==='all' || section==='inside') && (<Card title={translate("Visitors currently inside")}>
+ {showInside&&(<Card title={translate("Visitors currently inside")}>
   {openVisitors.length?openVisitors.map(v=><View key={v.id} style={styles.line}>
    <StrongText>{v.visitor_name} · Block {v.block}, Lot {v.lot}</StrongText>
    <Muted>{v.vehicle_plate||translate("No vehicle plate")} · Entered {new Date(v.entered_at).toLocaleString()}</Muted>
-   <Button title={translate("Record visitor EXIT")} disabled={working} onPress={()=>Alert.alert(translate("Confirm departure"),translate("Is this visitor physically leaving the subdivision?"), [{text:translate("Cancel"),style:'cancel'},{text:translate("Confirm exit"),onPress:()=>leaveVisitor(v.id)}])}/>
+   <Button title={translate("Record exit")} disabled={working} onPress={()=>Alert.alert(translate("Confirm departure"),translate("Is this visitor physically leaving the subdivision?"), [{text:translate("Cancel"),style:'cancel'},{text:translate("Confirm exit"),onPress:()=>leaveVisitor(v.id)}])}/>
   </View>):<Muted>No visitors currently recorded inside.</Muted>}
  </Card>)}
- {(section==='all' || section==='inside') && (<Card title={translate("Open truck visits")}>
+ {showInside&&(<Card title={translate("Open truck visits")}>
   {visits.length?visits.map(v=><View key={v.id} style={styles.line}>
    <Text>{trucks.find(t=>t.id===v.truck_id)?.plate_number||translate("Registered truck")} · {shortDate(v.entered_at)}</Text>
-   <Button title={translate("Record truck exit")} disabled={working} onPress={()=>Alert.alert(translate("Confirm exit"),translate("Is the truck physically leaving the gate?"),[
+   <Button title={translate("Record exit")} disabled={working} onPress={()=>Alert.alert(translate("Confirm exit"),translate("Is the truck physically leaving the gate?"),[
     {text:translate("Cancel"),style:'cancel'},{text:'Confirm',onPress:()=>checkout(v.id)}])}/>
   </View>):<Muted>{translate("No trucks currently checked in.")}</Muted>}
  </Card>)}
- {(section==='all' || section==='inside') && (<Card title={translate("Phase-by-phase collection status")}>
-  <Muted>A gate scan means the truck entered, not that collection in a particular phase has begun. Confirm phase status with the collection team.</Muted>
+ {showInside&&(<Card title={translate("Collection status")}>
+  <Muted>{translate("Confirm the phase with the collection team.")}</Muted>
   <ResidentSelect label={translate("Truck visit")} value={visitId} onChange={setVisitId}
    options={visits.map(visit=>({value:visit.id,preserveLabel:true,
     label:(trucks.find(t=>t.id===visit.truck_id)?.plate_number||'Registered Truck')+' · '+formatResidentDate(visit.entered_at,true)}))}/>
