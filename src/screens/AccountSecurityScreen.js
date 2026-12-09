@@ -1,3 +1,4 @@
+import { translate } from '../language';
 import { SPACE, TYPE } from '../theme';
 import React, { useState } from 'react';
 import { View, Text, TextInput, Pressable, Alert, ActivityIndicator } from 'react-native';
@@ -14,7 +15,7 @@ export function AppearancePicker() {
   const { choice, select } = useAppearance();
   const [error,setError]=useState('');
   return <View style={{gap: SPACE.sm}}>
-    <Text style={{color:C.muted,fontSize: TYPE.xs}}>Display mode</Text>
+    <Text style={{color:C.muted,fontSize: TYPE.xs}}>{translate("Display mode")}</Text>
     <View style={{flexDirection:'row',gap: SPACE.sm}}>
       {[['light','Light'],['dark','Dark']].map(([mode,label])=><Pressable
         key={mode} accessibilityRole="button" accessibilityState={{selected:choice===mode}}
@@ -36,7 +37,7 @@ function SecretField({title,value,onChangeText,autoComplete}) {
     <View style={{flexDirection:'row',alignItems:'center',backgroundColor:C.card,borderColor:C.line,borderWidth:1,borderRadius:11}}>
       <TextInput accessibilityLabel={title} autoCapitalize="none" autoCorrect={false} autoComplete={autoComplete}
         secureTextEntry={!visible} value={value} onChangeText={onChangeText}
-        placeholder="Enter password" placeholderTextColor={C.muted}
+        placeholder={translate("Enter password")} placeholderTextColor={C.muted}
         style={{flex:1,color:C.ink,padding: SPACE.md,fontSize: TYPE.sm}}/>
       <Pressable accessibilityRole="button" accessibilityLabel={visible?`Hide ${title}`:`Show ${title}`}
         onPress={()=>setVisible(v=>!v)} style={{padding: SPACE.md}}><Ionicons name={visible?'eye-off-outline':'eye-outline'} size={19} color={C.muted}/></Pressable>
@@ -99,43 +100,43 @@ export function AccountSecurityScreen({ navigation } = {}) {
       else setPhoneProblem(useAuth.getState().error||'Unable to verify this phone number.');
     } finally { setPhoneBusy(false); }
   };
-  return <Screen maxWidth={540} title="Account security" subtitle="Sign-in and recovery" onBack={navigation?.goBack}>
+  return <Screen maxWidth={540} title={translate("Account security")} subtitle={translate("Sign-in and recovery")} onBack={navigation?.goBack}>
     <View style={{backgroundColor:C.card,borderWidth:1,borderColor:C.line,borderRadius:13,padding: SPACE.lg,marginTop: SPACE.md,marginBottom: SPACE.lg}}>
-      <Text style={{color:C.muted,fontSize: TYPE.xs}}>Signed in as</Text>
-      <Text selectable style={{fontSize: TYPE.md,fontWeight:'700',color:C.ink,marginTop: SPACE.xs}}>{user?.email||'Unknown account'}</Text>
-      <Text style={{color:user?.email_confirmed_at?C.primary:C.danger,fontSize: TYPE.xs,marginTop: SPACE.sm}}>{user?.email_confirmed_at?'Email verified':'Email verification not confirmed'}</Text>
+      <Text style={{color:C.muted,fontSize: TYPE.xs}}>{translate("Signed in as")}</Text>
+      <Text selectable style={{fontSize: TYPE.md,fontWeight:'700',color:C.ink,marginTop: SPACE.xs}}>{user?.email||translate("Unknown account")}</Text>
+      <Text style={{color:user?.email_confirmed_at?C.primary:C.danger,fontSize: TYPE.xs,marginTop: SPACE.sm}}>{user?.email_confirmed_at?translate("Email verified"):'Email verification not confirmed'}</Text>
     </View>
-    <Text style={{fontSize: TYPE.md,fontWeight:'800',color:C.ink}}>Phone verification</Text>
-    <Text style={{color:C.muted,fontSize: TYPE.xs,lineHeight:18,marginTop: SPACE.xs}}>Add a verified phone number for SMS sign-in. Use international format such as +639171234567.</Text>
-    <Text style={{color:user?.phone_confirmed_at?C.primary:C.danger,fontSize: TYPE.xs,marginTop: SPACE.sm}}>{user?.phone_confirmed_at?'Phone verified':user?.phone?'Phone added but verification is incomplete':'No verified phone number'}</Text>
-    <TextInput accessibilityLabel="Phone number" autoCapitalize="none" autoCorrect={false} autoComplete="tel" keyboardType="phone-pad"
+    <Text style={{fontSize: TYPE.md,fontWeight:'800',color:C.ink}}>{translate("Phone verification")}</Text>
+    <Text style={{color:C.muted,fontSize: TYPE.xs,lineHeight:18,marginTop: SPACE.xs}}>{translate("Add a verified phone number for SMS sign-in. Use international format such as +639171234567.")}</Text>
+    <Text style={{color:user?.phone_confirmed_at?C.primary:C.danger,fontSize: TYPE.xs,marginTop: SPACE.sm}}>{user?.phone_confirmed_at?translate("Phone verified"):user?.phone?'Phone added but verification is incomplete':translate("No verified phone number")}</Text>
+    <TextInput accessibilityLabel={translate("Phone number")} autoCapitalize="none" autoCorrect={false} autoComplete="tel" keyboardType="phone-pad"
       value={phone} onChangeText={setPhone} placeholder="+639171234567" placeholderTextColor={C.muted}
       style={{backgroundColor:C.card,borderColor:C.line,borderWidth:1,borderRadius:11,color:C.ink,padding: SPACE.md,fontSize: TYPE.sm,marginTop: SPACE.md}}/>
     <Pressable onPress={sendPhone} disabled={phoneBusy} accessibilityRole="button" style={{backgroundColor:C.primary,padding: SPACE.md,alignItems:'center',borderRadius:12,marginTop: SPACE.md,opacity:phoneBusy?0.6:1}}>
-      {phoneBusy?<ActivityIndicator color={C.bg}/>:<Text style={{fontWeight:'800',color:C.bg}}>{phoneSent?'Resend SMS code':'Send SMS code'}</Text>}
+      {phoneBusy?<ActivityIndicator color={C.bg}/>:<Text style={{fontWeight:'800',color:C.bg}}>{phoneSent?translate("Resend SMS code"):translate("Send SMS code")}</Text>}
     </Pressable>
     {phoneSent&&<>
-      <TextInput accessibilityLabel="SMS verification code" autoCapitalize="none" autoCorrect={false} autoComplete="one-time-code" keyboardType="number-pad" maxLength={6}
-        value={phoneCode} onChangeText={setPhoneCode} placeholder="Six-digit SMS code" placeholderTextColor={C.muted}
+      <TextInput accessibilityLabel={translate("SMS verification code")} autoCapitalize="none" autoCorrect={false} autoComplete="one-time-code" keyboardType="number-pad" maxLength={6}
+        value={phoneCode} onChangeText={setPhoneCode} placeholder={translate("Six-digit SMS code")} placeholderTextColor={C.muted}
         style={{backgroundColor:C.card,borderColor:C.line,borderWidth:1,borderRadius:11,color:C.ink,padding: SPACE.md,fontSize: TYPE.sm,marginTop: SPACE.md}}/>
       <Pressable onPress={verifyPhone} disabled={phoneBusy} accessibilityRole="button" style={{backgroundColor:C.primary,padding: SPACE.md,alignItems:'center',borderRadius:12,marginTop: SPACE.md,opacity:phoneBusy?0.6:1}}>
-        {phoneBusy?<ActivityIndicator color={C.bg}/>:<Text style={{fontWeight:'800',color:C.bg}}>Verify phone number</Text>}
+        {phoneBusy?<ActivityIndicator color={C.bg}/>:<Text style={{fontWeight:'800',color:C.bg}}>{translate("Verify phone number")}</Text>}
       </Pressable>
     </>}
     {!!(phoneProblem||authError)&&<Text accessibilityRole="alert" style={{marginTop: SPACE.md,color:C.danger}}>{phoneProblem||authError}</Text>}
     {!!phoneNotice&&<Text accessibilityRole="alert" style={{marginTop: SPACE.md,color:C.primary}}>{phoneNotice}</Text>}
-    <Text style={{fontSize: TYPE.md,fontWeight:'800',color:C.ink,marginTop: SPACE.xl}}>Change password</Text>
+    <Text style={{fontSize: TYPE.md,fontWeight:'800',color:C.ink,marginTop: SPACE.xl}}>{translate("Change password")}</Text>
     <Text style={{color:C.muted,fontSize: TYPE.xs,lineHeight:18,marginTop: SPACE.xs}}>Use a unique password with at least 12 characters. This request must be verified against your current password by Supabase.</Text>
-    <SecretField title="Current password" value={current} onChangeText={setCurrent} autoComplete="current-password" />
-    <SecretField title="New password" value={password} onChangeText={setPassword} autoComplete="new-password" />
-    <SecretField title="Confirm new password" value={confirmation} onChangeText={setConfirmation} autoComplete="new-password" />
+    <SecretField title={translate("Current password")} value={current} onChangeText={setCurrent} autoComplete="current-password" />
+    <SecretField title={translate("New password")} value={password} onChangeText={setPassword} autoComplete="new-password" />
+    <SecretField title={translate("Confirm new password")} value={confirmation} onChangeText={setConfirmation} autoComplete="new-password" />
     {!!problem&&<Text accessibilityRole="alert" style={{marginTop: SPACE.md,color:C.danger}}>{problem}</Text>}
     {!!notice&&<Text accessibilityRole="alert" style={{marginTop: SPACE.md,color:C.primary}}>{notice}</Text>}
     <Pressable onPress={changePassword} disabled={saving} accessibilityRole="button" style={{backgroundColor:C.primary,padding: SPACE.md,alignItems:'center',borderRadius:12,marginTop: SPACE.md,opacity:saving?0.6:1}}>
-      {saving?<ActivityIndicator color={C.bg}/>:<Text style={{fontWeight:'800',color:C.bg}}>Change password</Text>}
+      {saving?<ActivityIndicator color={C.bg}/>:<Text style={{fontWeight:'800',color:C.bg}}>{translate("Change password")}</Text>}
     </Pressable>
-    <Text style={{color:C.muted,fontSize: TYPE.xs,marginTop: SPACE.xl,marginBottom: SPACE.sm}}>Account recovery</Text>
-    <Group><GroupRow icon="mail-outline" title="Email a password reset link" subtitle="Send a recovery link to the email above" onPress={sendRecovery}/>
+    <Text style={{color:C.muted,fontSize: TYPE.xs,marginTop: SPACE.xl,marginBottom: SPACE.sm}}>{translate("Account recovery")}</Text>
+    <Group><GroupRow icon="mail-outline" title={translate("Email a password reset link")} subtitle="Send a recovery link to the email above" onPress={sendRecovery}/>
 </Group>
     <SignOutControl />
     <Text style={{color:C.muted,lineHeight:18,fontSize: TYPE.xs,marginBottom: SPACE.xl}}>For additional protection, enable stronger password requirements, leaked-password checks where available, email confirmation and MFA for staff in Supabase Auth. Client-side validation alone cannot enforce account security.</Text>

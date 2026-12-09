@@ -5,6 +5,7 @@ import {useMembership} from '../services/MembershipProvider';
 import {Screen,Header,SectionHeader,TextInput,QuickActionTile,OnlineOnlyNotice,EmptyState,Skeleton,ErrorState} from '../components';
 import {HOAResidentScreen} from '../../hoa/HOAScreens';
 import {COMMUNITY_NAME} from '../../hoa/community';
+import { translate, useLanguage } from '../../language';
 const GROUPS=[
  {name:'Community',items:[['Announcements','megaphone-outline','announcements'],['Notifications','notifications-outline','notifications'],['Community requests','create-outline','communityRequests'],['Garbage collection','trash-outline','garbage'],['Election notices','people-outline','elections'],['HOA officers','id-card-outline','officers']]},
  {name:'Facilities & Scheduling',items:[['View Facilities','business-outline','facilities'],['Facility bookings','calendar-outline','bookings'],['Service requests','construct-outline','requests'],['Documents','document-text-outline','documents']]},
@@ -26,16 +27,21 @@ export function HOAModules({navigation}){
  const [query,setQuery]=useState('');
  const {spacing}=useV2Theme();
  const {online,loading,allowed,error,refresh}=useMembership();
- const groups=useMemo(()=>GROUPS.map(g=>({...g,items:g.items.filter(x=>x[0].toLowerCase().includes(query.toLowerCase()))})).filter(g=>g.items.length),[query]);
+ const language=useLanguage(state=>state.choice);
+ const groups=useMemo(()=>{
+  const term=query.trim().toLowerCase();
+  return GROUPS.map(group=>({...group,items:group.items.filter(([title])=>
+    [title,translate(title)].some(label=>label.toLowerCase().includes(term)))})).filter(group=>group.items.length);
+ },[query,language]);
  const header=<Header title="HOA" subtitle={COMMUNITY_NAME} icon="business-outline"/>;
  if(online!==true)return <Screen header={header} onRefresh={refresh}><OnlineOnlyNotice onRetry={refresh}/></Screen>;
- if(loading&&!allowed)return <Screen header={header}><Skeleton label="Verifying HOA access…"/></Screen>;
+ if(loading&&!allowed)return <Screen header={header}><Skeleton label={translate("Verifying HOA access…")}/></Screen>;
  if(!allowed)return error?<Screen header={header} onRefresh={refresh}><ErrorState message={error} onRetry={refresh}/></Screen>:<HOAResidentScreen header={header} section="home"/>;
  return <Screen header={header} onRefresh={refresh}>
-  <TextInput label="Search HOA services" value={query} onChangeText={setQuery} autoCorrect={false} returnKeyType="search"/>
-  {!groups.length?<EmptyState title="No matching modules" description="Try another search term."/>:groups.map(g=><View key={g.name} style={{gap:spacing.md}}>
-   <SectionHeader title={g.name}/><View style={{flexDirection:'row',flexWrap:'wrap',gap:spacing.md}}>
-   {g.items.map(([title,icon,section])=><QuickActionTile key={section} title={title} icon={icon} onPress={()=>navigation.navigate('HOAService',{section})}/>)}</View>
+  <TextInput label={translate("Search HOA services")} value={query} onChangeText={setQuery} autoCorrect={false} returnKeyType="search"/>
+  {!groups.length?<EmptyState title={translate("No matching modules")} description={translate("Try another search term.")}/>:groups.map(g=><View key={g.name} style={{gap:spacing.md}}>
+   <SectionHeader title={translate(g.name)}/><View style={{flexDirection:'row',flexWrap:'wrap',gap:spacing.md}}>
+   {g.items.map(([title,icon,section])=><QuickActionTile key={section} title={translate(title)} icon={icon} onPress={()=>navigation.navigate('HOAService',{section})}/>)}</View>
   </View>)}
  </Screen>;
 }

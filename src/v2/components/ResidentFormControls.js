@@ -1,3 +1,4 @@
+import { translate } from '../../language';
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -127,7 +128,7 @@ export function ResidentDateField({
 
   return <View style={{ gap: spacing.xs }}>
     <Text style={[typography.label, { color: colors.text }]}>{label}</Text>
-    <DateControl label={label} text={value ? formatResidentDate(value, withTime) : 'Choose a date'}
+    <DateControl label={label} text={value ? formatResidentDate(value, withTime) : translate("Choose a date")}
       icon="calendar-outline" onPress={open} disabled={disabled} />
     <BottomSheet visible={visible} onClose={() => setVisible(false)} title={label}>
       <ScrollView style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
@@ -171,10 +172,10 @@ export function ResidentDateField({
           })}
         </View>
         </ScrollView>
-        <HOAButton title={withTime ? 'Choose time' : 'Use selected date'} disabled={!inRange}
+        <HOAButton title={withTime ? translate("Choose time") : translate("Use selected date")} disabled={!inRange}
           onPress={withTime ? () => setPanel('time') : apply} />
       </> : <>
-        <Text style={[typography.body, { color: colors.textSecondary }]}>Philippine time</Text>
+        <Text style={[typography.body, { color: colors.textSecondary }]}>{translate("Philippine time")}</Text>
         <View style={{ flexDirection:fontScale>=sizing.largeFontScale?'column':'row',gap:spacing.sm,marginVertical:spacing.md }}>
           {[
             ['Hour', String(hour), 'chevron-down', () => setPanel('hour')],
@@ -208,8 +209,8 @@ export function ResidentDateField({
             })}
           </ScrollView>
         ) : null}
-        <HOAButton title="Use date and time" onPress={apply} />
-        <HOAButton title="Back to calendar" variant="secondary" onPress={() => setPanel('calendar')} />
+        <HOAButton title={translate("Use date and time")} onPress={apply} />
+        <HOAButton title={translate("Back to calendar")} variant="secondary" onPress={() => setPanel('calendar')} />
       </>}
       </ScrollView>
     </BottomSheet>

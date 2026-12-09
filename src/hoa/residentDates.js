@@ -1,3 +1,5 @@
+import { displayLocale } from '../language';
+
 export const HOA_TIME_ZONE = 'Asia/Manila';
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -21,7 +23,7 @@ export function formatResidentDate(value, withTime = false) {
   if (!value) return '';
   const date = new Date(typeof value === 'string' && value.length === 10 ? value + 'T00:00:00+08:00' : value);
   if (!Number.isFinite(+date)) return '';
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(displayLocale() === 'fil-PH' ? 'fil-PH' : 'en-US', {
     timeZone: HOA_TIME_ZONE, month: 'short', day: 'numeric', year: 'numeric',
     ...(withTime ? { hour: 'numeric', minute: '2-digit' } : {}),
   }).format(date);

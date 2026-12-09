@@ -1,3 +1,4 @@
+import { translate } from '../language';
 import React, { forwardRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -5,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AdminAuthHeader } from './AdminAuthChrome';
 import { AuthPressable } from '../v2/components/AuthPressable';
 import { useV2Theme } from '../v2/design/ThemeProvider';
+import { LanguagePicker } from '../v2/components/LanguagePicker';
 
 export function AuthFormLayout({ title, description, subtitle, footer, onBack, children }) {
   const { colors, spacing, radii, sizing, typography, cardShadow } = useV2Theme();
@@ -34,6 +36,7 @@ export function AuthFormLayout({ title, description, subtitle, footer, onBack, c
               {children}
             </View>
             {footer}
+            <LanguagePicker />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -108,7 +111,7 @@ export function AuthDivider() {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
       <View style={line} />
-      <Text style={[typography.caption, { color: colors.textSecondary }]}>or</Text>
+      <Text style={[typography.caption, { color: colors.textSecondary }]}>{translate("or")}</Text>
       <View style={line} />
     </View>
   );

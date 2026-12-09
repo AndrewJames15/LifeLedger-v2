@@ -6,6 +6,7 @@ import { ResidentCommunityRequests } from '../v2/screens/ResidentCommunity';
  * This screen does not approve membership, persist HOA information locally,
  * or bypass the server-side HOA permission checks.
  */
+import { translate } from '../language';
 import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Screen } from '../v2/components/Screen';
@@ -97,7 +98,7 @@ export function ResidentApprovalStatusScreen({
     setBusy(name);
     try { await action(); }
     catch (error) {
-      Alert.alert('Action could not finish', error?.message || 'Check your connection and try again.');
+      Alert.alert(translate("Action could not finish"), error?.message || translate("Check your connection and try again."));
     }
     finally { setBusy(''); }
   }
@@ -108,7 +109,7 @@ export function ResidentApprovalStatusScreen({
       // useAuth.signOut also unregisters this device's HOA push token if present.
       const result = await signOut();
       if (result?.pushCleanupFailed) {
-        Alert.alert('Signed out', 'Push notifications could not be unregistered. Disable LifeLedger notifications in your device settings if needed.');
+        Alert.alert(translate("Signed out"), 'Push notifications could not be unregistered. Disable LifeLedger notifications in your device settings if needed.');
       }
     });
   }
@@ -124,23 +125,23 @@ export function ResidentApprovalStatusScreen({
       <Text style={s.hint}>{status.hint}</Text>
       {membership?.full_name ? <>
         <View style={s.divider} />
-        <Text style={s.label}>Application name</Text>
+        <Text style={s.label}>{translate("Application name")}</Text>
         <Text style={s.detail}>{membership.full_name}</Text>
       </> : null}
       <View style={s.divider} />
-      <Text style={s.label}>Residency documents</Text>
-      <Text style={s.detail}>Your HOA may request proof of ownership or tenancy. Avoid unnecessary personal ID numbers.</Text>
+      <Text style={s.label}>{translate("Residency documents")}</Text>
+      <Text style={s.detail}>{translate("Your HOA may request proof of ownership or tenancy. Avoid unnecessary personal ID numbers.")}</Text>
       {proofs.map(file => <View key={file.id} style={s.proofRow}>
         <Ionicons name="document-attach-outline" color={C.primary} size={17}/>
-        <Text style={s.proofText} numberOfLines={2}>{file.display_name || 'Uploaded document'}</Text>
+        <Text style={s.proofText} numberOfLines={2}>{file.display_name || translate("Uploaded document")}</Text>
       </View>)}
-      <Action title="Upload residency evidence" icon="cloud-upload-outline"
+      <Action title={translate("Upload residency evidence")} icon="cloud-upload-outline"
         disabled={disabled} loading={busy === 'upload'} onPress={() => handle('upload', onUploadEvidence)} />
-      <Action title="Check verification status" icon="refresh-outline"
+      <Action title={translate("Check verification status")} icon="refresh-outline"
         disabled={disabled} loading={busy === 'refresh'} onPress={() => handle('refresh', onRefresh)} />
-      <Action title="Return to Login" icon="log-out-outline" primary
+      <Action title={translate("Return to Login")} icon="log-out-outline" primary
         disabled={disabled} loading={busy === 'logout'} onPress={returnToLogin} />
-      <Text style={s.hint}>Account approval is handled by authorized HOA staff, not by the app.</Text>
+      <Text style={s.hint}>{translate("Account approval is handled by authorized HOA staff, not by the app.")}</Text>
     </View>
     {isPending?<ResidentCommunityRequests membership={membership} onUpload={onCommunityUpload}/>:null}
   </Screen>;

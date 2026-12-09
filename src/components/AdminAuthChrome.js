@@ -1,4 +1,5 @@
 /** LifeLedger HOA Admin-aligned mobile auth chrome — UI only. */
+import { translate } from '../language';
 import React from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -23,10 +24,10 @@ export function AdminAuthHeader({ subtitle = 'Subdivision management', onBack })
   const dark = mode === 'dark';
   const toggle = () => {
     select(dark ? 'light' : 'dark').catch(e =>
-      Alert.alert('Could not change theme', e?.message || 'Try again.'));
+      Alert.alert(translate("Could not change theme"), e?.message || translate("Try again.")));
   };
   const themeSwitch = (
-    <Pressable accessibilityRole="switch" accessibilityLabel="Dark appearance"
+    <Pressable accessibilityRole="switch" accessibilityLabel={translate("Dark appearance")}
       accessibilityState={{checked:dark}} onPress={toggle}
       style={{
         minWidth: sizing.themeSwitchWidth, minHeight: sizing.mobileTouchTarget,

@@ -1,3 +1,4 @@
+import { translate } from '../../language';
 import React from 'react';
 import { Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,6 +7,7 @@ import { useV2Theme } from '../design/ThemeProvider';
 import { usePortalMode } from '../../hoa/portalState';
 import { SignOutControl } from '../../components/SignOutControl';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { LanguagePicker } from '../components/LanguagePicker';
 import { Screen, Header, Card, SectionHeader, ListItem, Badge } from '../components';
 
 const ROLES = { resident: 'Resident', guard: 'Security guard', personal: 'LifeLedger account' };
@@ -34,8 +36,8 @@ export function ProfileHub({ navigation, mode = 'personal', membership, allowed,
             ) : <Ionicons name="person-outline" size={30} color={colors.brand} />}
           </View>
           <View style={{ flex: 1, gap: spacing.xs }}>
-            <Text style={[typography.label, { color: colors.brand }]}>{ROLES[mode]}</Text>
-            <Text accessibilityRole="header" style={[typography.pageTitle, { color: colors.text }]}>{name || 'LifeLedger user'}</Text>
+            <Text style={[typography.label, { color: colors.brand }]}>{translate(ROLES[mode] || 'Profile')}</Text>
+            <Text accessibilityRole="header" style={[typography.pageTitle, { color: colors.text }]}>{name || translate("LifeLedger user")}</Text>
             {user?.email ? <Text style={[typography.body, { color: colors.textSecondary }]}>{user.email}</Text> : null}
             {user?.phone ? <Text style={[typography.caption, { color: colors.textSecondary }]}>{user.phone}</Text> : null}
           </View>
@@ -45,30 +47,31 @@ export function ProfileHub({ navigation, mode = 'personal', membership, allowed,
           borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.md,
         }}>
           {mode !== 'personal' ? (
-            <Badge label={membershipStatus} tone={allowed ? 'success' : membership?.status === 'pending' ? 'pending' : 'neutral'} />
+            <Badge label={translate(membershipStatus)} tone={allowed ? 'success' : membership?.status === 'pending' ? 'pending' : 'neutral'} />
           ) : null}
           {user?.email ? (
-            <Badge label={user.email_confirmed_at ? 'Email verified' : 'Email unconfirmed'} tone={user.email_confirmed_at ? 'success' : 'pending'} />
+            <Badge label={user.email_confirmed_at ? translate("Email verified") : translate("Email unconfirmed")} tone={user.email_confirmed_at ? 'success' : 'pending'} />
           ) : null}
         </View>
       </Card>
       <View style={{gap:spacing.md}}>
-        <SectionHeader title="Preferences" />
+        <SectionHeader title={translate("Preferences")} />
         <Card>
           <ThemeToggle />
-          <ListItem title="Settings" icon="settings-outline" onPress={() => route('Settings')} />
-          <ListItem title="Account security" icon="shield-checkmark-outline" onPress={() => route('AccountSecurity')} divider={mode==='resident'} />
-          {mode === 'resident' && allowed ? <ListItem title="Profile and address corrections" icon="create-outline"
+          <LanguagePicker />
+          <ListItem title={translate("Settings")} icon="settings-outline" onPress={() => route('Settings')} />
+          <ListItem title={translate("Account security")} icon="shield-checkmark-outline" onPress={() => route('AccountSecurity')} divider={mode==='resident'} />
+          {mode === 'resident' && allowed ? <ListItem title={translate("Profile and address corrections")} icon="create-outline"
             onPress={() => navigation.navigate('HOAService',{section:'communityRequests'})} /> : null}
-          {mode === 'resident' ? <ListItem title="HOA account status" icon="business-outline" onPress={() => route('HOA')} divider={false} /> : null}
+          {mode === 'resident' ? <ListItem title={translate("HOA account status")} icon="business-outline" onPress={() => route('HOA')} divider={false} /> : null}
         </Card>
       </View>
       <View style={{gap:spacing.md}}>
-        <SectionHeader title="Support" />
+        <SectionHeader title={translate("Support")} />
         <Card>
-          <ListItem title="Help & tutorials" icon="help-circle-outline" onPress={() => route('Help')} />
-          <ListItem title="About LifeLedger" icon="information-circle-outline" onPress={() => route('About')} />
-          <ListItem title="Choose a different portal" icon="swap-horizontal-outline" onPress={() => switchPortal()} divider={false} />
+          <ListItem title={translate("Help & tutorials")} icon="help-circle-outline" onPress={() => route('Help')} />
+          <ListItem title={translate("About LifeLedger")} icon="information-circle-outline" onPress={() => route('About')} />
+          <ListItem title={translate("Choose a different portal")} icon="swap-horizontal-outline" onPress={() => switchPortal()} divider={false} />
         </Card>
       </View>
       <SignOutControl />

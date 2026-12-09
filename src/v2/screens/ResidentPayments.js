@@ -1,3 +1,4 @@
+import { translate } from '../../language';
 import React, { useRef } from 'react';
 import { Platform, Share, Text, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
@@ -98,18 +99,18 @@ export function PayMongoCheckout({ charge, service, state, onRefresh, disabled =
   }
 
   return <View style={{gap:spacing.sm,paddingTop:spacing.sm}}>
-    <Text style={[typography.label,{color:colors.text}]}>PayMongo test checkout</Text>
+    <Text style={[typography.label,{color:colors.text}]}>{translate("PayMongo test checkout")}</Text>
     <Text style={[typography.caption,{color:colors.textSecondary}]}>
       {state==='review'?'The HOA needs to review this test payment.':
         active?'PayMongo will confirm the test payment. Check its status when you return.':
         'Use a PayMongo test card to record a sample payment.'}
     </Text>
     {eligible && state!=='review' && state!=='creating' ?
-      <Button title={state==='open'?'Resume PayMongo checkout':'Pay with PayMongo (test)'}
+      <Button title={state==='open'?translate("Resume PayMongo checkout"):translate("Pay with PayMongo (test)")}
         disabled={disabled} onPress={()=>run('start')}/> : null}
     {active ? <>
-      <Button title="Check payment status" variant="secondary" disabled={disabled} onPress={()=>run('check')}/>
-      <Button title="Cancel test checkout" variant="secondary" disabled={disabled} onPress={()=>run('cancel')}/>
+      <Button title={translate("Check payment status")} variant="secondary" disabled={disabled} onPress={()=>run('check')}/>
+      <Button title={translate("Cancel test checkout")} variant="secondary" disabled={disabled} onPress={()=>run('cancel')}/>
     </> : null}
   </View>;
 }
@@ -120,7 +121,7 @@ export function ServiceFeePayment({kind,id,option,onRefresh,disabled,children}) 
   return <>
     {option && state!=='paid'?<PayMongoCheckout
       service={{kind,id,eligible:option.eligible}} state={state} disabled={disabled} onRefresh={onRefresh}/>:null}
-    {state==='paid'?<Text style={[typography.label,{color:colors.text}]}>PayMongo test payment verified</Text>:null}
+    {state==='paid'?<Text style={[typography.label,{color:colors.text}]}>{translate("PayMongo test payment verified")}</Text>:null}
     {!['creating','open','review','paid'].includes(state)?children:null}
   </>;
 }
@@ -141,22 +142,22 @@ export function ReceiptHistory({receipts,hasMore,onLoadMore,loading}) {
   }
 
   return <View style={{gap:spacing.lg,marginBottom:spacing.lg}}>
-    {!receipts.length?<EmptyState title="No verified payments yet" icon="receipt-outline"/>:receipts.map(receipt=>{
+    {!receipts.length?<EmptyState title={translate("No verified payments yet")} icon="receipt-outline"/>:receipts.map(receipt=>{
       const reference=receipt.receipt_number?'Receipt '+receipt.receipt_number:'Reference '+(receipt.reference_number||'not recorded');
       const date=formatResidentDate(receipt.issued_at);
       const method=receipt.payment_method||'Not recorded';
       return <PaymentLine key={receipt.id} title={receipt.description} amount={receipt.amount} detail={date}>
-        <Text style={[typography.body,{color:colors.text}]}>Payment method: {method}</Text>
+        <Text style={[typography.body,{color:colors.text}]}>{translate("Payment method:")} {method}</Text>
         <Text selectable style={[typography.caption,{color:colors.textSecondary}]}>{reference}</Text>
         <View style={{gap:spacing.md,marginTop:spacing.xs}}>
           {receipt.receipt_number && Platform.OS === 'android'
-            ? <Button title="Download PDF" onPress={() => download(receipt.id)}/>
+            ? <Button title={translate("Download PDF")} onPress={() => download(receipt.id)}/>
             : null}
-          <Button title={receipt.receipt_number?'Share receipt reference':'Share payment reference'} variant="secondary"
+          <Button title={receipt.receipt_number?translate("Share receipt reference"):translate("Share payment reference")} variant="secondary"
             onPress={()=>Share.share({message:[receipt.description,date,formatPeso(receipt.amount),method,reference].join('\n')})}/>
         </View>
       </PaymentLine>;
     })}
-    {hasMore?<Button title="Load older payments" variant="secondary" loading={loading} onPress={onLoadMore}/>:null}
+    {hasMore?<Button title={translate("Load older payments")} variant="secondary" loading={loading} onPress={onLoadMore}/>:null}
   </View>;
 }

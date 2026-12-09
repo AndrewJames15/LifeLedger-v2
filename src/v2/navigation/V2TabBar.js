@@ -4,15 +4,17 @@ import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useV2Theme } from '../design/ThemeProvider';
+import { translate, useLanguage } from '../../language';
 const ICONS={Home:'home',HOA:'business',Contacts:'call',Shuttle:'bus',Finance:'wallet',Business:'briefcase',Profile:'person',Scan:'scan',Inside:'people',Passes:'ticket',Incidents:'shield'};
 export function V2TabBar({state,descriptors,navigation}) {
+  useLanguage(preference => preference.choice);
   const {colors,typography,spacing,radii,sizing}=useV2Theme();
   const insets=useSafeAreaInsets();
   const {width,fontScale}=useWindowDimensions();
   const available=width-insets.left-insets.right;
   const wraps=available<560&&fontScale>=sizing.largeFontScale&&state.routes.length>3;
   const columns=wraps?Math.ceil(state.routes.length/2):state.routes.length;
-  return <View accessibilityRole="tablist" accessibilityLabel="Main navigation" style={{
+  return <View accessibilityRole="tablist" accessibilityLabel={translate("Main navigation")} style={{
     flexDirection:'row',flexWrap:'wrap',justifyContent:'center',backgroundColor:colors.surface,
     borderTopWidth:sizing.borderWidth,borderTopColor:colors.border,
     paddingBottom:Math.max(insets.bottom,spacing.sm),paddingTop:spacing.xs,paddingLeft:insets.left,paddingRight:insets.right,
@@ -20,7 +22,7 @@ export function V2TabBar({state,descriptors,navigation}) {
     {state.routes.map((route,index)=>{
       const focused=state.index===index;
       const options=descriptors[route.key].options;
-      const name=String(options.tabBarLabel||options.title||route.name);
+      const name=translate(String(options.tabBarLabel||options.title||route.name));
       const press=()=>{const event=navigation.emit({type:'tabPress',target:route.key,canPreventDefault:true});if(!focused&&!event.defaultPrevented)navigation.navigate(route.name,route.params);};
       const featured=route.name==='Shuttle';
       const icon=ICONS[route.name]||'apps';

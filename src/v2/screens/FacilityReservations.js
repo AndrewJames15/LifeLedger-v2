@@ -1,3 +1,4 @@
+import { translate } from '../../language';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Image, Share, Text, View } from 'react-native';
 import { supabase } from '../../lib/supabase';
@@ -29,7 +30,7 @@ function FeeSummary({ rate, rateType, days, elapsed, total, percent, fee }) {
     <Text style={[typography.caption, { color: colors.text }]}>
       {formatPeso(rate)} per {unit} × {quantity} {unit}{units === 1 ? '' : 's'}
     </Text>
-    <Text style={[typography.body, { color: colors.text }]}>Rental total {formatPeso(total ?? rate * days)}</Text>
+    <Text style={[typography.body, { color: colors.text }]}>{translate("Rental total")} {formatPeso(total ?? rate * days)}</Text>
     <Text style={[typography.label, { color: colors.text }]}>Reservation fee ({Number(percent)}%)</Text>
     <Text style={[typography.sectionTitle, { color: colors.text }]}>{formatPeso(fee)}</Text>
   </View>;
@@ -125,9 +126,9 @@ function ReservationCheckout({ booking, facility, subdivisionId, onSubmit, onCan
 
   return <Card>
     <ResidentFormStack>
-      <Text accessibilityRole="header" style={[typography.sectionTitle, { color: colors.text }]}>Reservation payment</Text>
-      <Text style={[typography.body, { color: colors.text }]}>{facility?.name || 'Facility'} · {reservationWindow(booking)}</Text>
-      <Text selectable style={[typography.label, { color: colors.text }]}>Reservation reference {booking.reservation_reference}</Text>
+      <Text accessibilityRole="header" style={[typography.sectionTitle, { color: colors.text }]}>{translate("Reservation payment")}</Text>
+      <Text style={[typography.body, { color: colors.text }]}>{facility?.name || translate("Facility")} · {reservationWindow(booking)}</Text>
+      <Text selectable style={[typography.label, { color: colors.text }]}>{translate("Reservation reference")} {booking.reservation_reference}</Text>
       <FeeSummary rate={booking.daily_rental_rate} rateType={booking.rate_type} days={booking.rental_days}
         elapsed={Date.parse(booking.ends_at) - Date.parse(booking.starts_at)} total={booking.rental_total}
         percent={booking.reservation_fee_percent} fee={booking.reservation_fee}/>
@@ -135,13 +136,13 @@ function ReservationCheckout({ booking, facility, subdivisionId, onSubmit, onCan
         This reservation hold expired. If you already paid, contact the HOA office with your reference.
       </Text> :
         <Text style={[typography.body, { color: colors.textSecondary }]}>
-          Held until {formatResidentDate(booking.hold_expires_at, true)}. Choose how to pay the reservation fee.
+          {translate("Held until")} {formatResidentDate(booking.hold_expires_at, true)}. Choose how to pay the reservation fee.
         </Text>}
       {loadingOptions ? <Text accessibilityLiveRegion="polite" style={[typography.body, { color: colors.textSecondary }]}>
-        Checking payment options…
+        {translate("Checking payment options…")}
       </Text> : null}
       {!expired && !locked && !loadingOptions ? (
-        paymentOptions.length ? <ResidentSelect label="Payment method" value={chosen} onChange={setChosen}
+        paymentOptions.length ? <ResidentSelect label={translate("Payment method")} value={chosen} onChange={setChosen}
           disabled={waiting} options={paymentOptions}/> :
           <Text style={[typography.body, { color: colors.textSecondary }]}>
             Contact the HOA office for a payment method that accepts this fee.
@@ -154,31 +155,31 @@ function ReservationCheckout({ booking, facility, subdivisionId, onSubmit, onCan
             : 'Use a PayMongo test card before the hold expires. The HOA reviews the reservation after payment is verified.'}
         </Text>
         {!expired && ['open', 'unavailable', 'closed'].includes(payMongo.state) ?
-          <Button title={payMongo.state === 'open' ? 'Resume PayMongo checkout' : 'Open PayMongo test checkout'}
+          <Button title={payMongo.state === 'open' ? translate("Resume PayMongo checkout") : translate("Open PayMongo test checkout")}
             loading={processing} disabled={waiting} onPress={()=>runPayMongo('start')}/> : null}
         {['creating', 'open', 'paid'].includes(payMongo.state) ?
-          <Button title="Check payment status" variant="secondary" disabled={waiting} onPress={()=>runPayMongo('check')}/> : null}
+          <Button title={translate("Check payment status")} variant="secondary" disabled={waiting} onPress={()=>runPayMongo('check')}/> : null}
         {['creating', 'open'].includes(payMongo.state) ?
-          <Button title="Close PayMongo checkout" variant="secondary" disabled={waiting} onPress={()=>runPayMongo('cancel')}/> : null}
+          <Button title={translate("Close PayMongo checkout")} variant="secondary" disabled={waiting} onPress={()=>runPayMongo('cancel')}/> : null}
       </> : null}
       {!expired && !locked && !gatewaySelected && method && !loadingOptions ? <>
           <Text selectable style={[typography.body, { color: colors.text }]}>
             {[method.provider, method.account_name, method.account_number].filter(Boolean).join(' · ')}
           </Text>
-          {qr ? <Image accessibilityLabel="Official HOA payment QR" source={{uri:qr}} resizeMode="contain"
+          {qr ? <Image accessibilityLabel={translate("Official HOA payment QR")} source={{uri:qr}} resizeMode="contain"
             style={{width:'100%',height:sizing.qrImageHeight,backgroundColor:'#FFFFFF'}}/> : null}
           {method.instructions ? <Text style={[typography.body, { color: colors.textSecondary }]}>{method.instructions}</Text> : null}
-        <FormField label="Payment reference" helper="Use the reference from your payment confirmation."
+        <FormField label={translate("Payment reference")} helper="Use the reference from your payment confirmation."
           value={reference} onChangeText={setReference} maxLength={120} editable={!waiting}/>
-        <ResidentDateField label="Payment date" value={paidOn} onChange={setPaidOn} maxDate={manilaDateKey()} disabled={waiting}/>
-        <Button title="Submit reservation and payment" loading={busy}
+        <ResidentDateField label={translate("Payment date")} value={paidOn} onChange={setPaidOn} maxDate={manilaDateKey()} disabled={waiting}/>
+        <Button title={translate("Submit reservation and payment")} loading={busy}
           disabled={waiting||reference.trim().length<5||!paidOn}
           onPress={()=>onSubmit(booking,chosen,reference.trim(),paidOn)}/>
       </> : null}
       {errorText ? <Text accessibilityRole="alert" style={[typography.body, { color: colors.status.danger.text }]}>{errorText}</Text> : null}
-      <Button title="Release reserved dates" variant="secondary" disabled={waiting || locked}
+      <Button title={translate("Release reserved dates")} variant="secondary" disabled={waiting || locked}
         onPress={()=>onCancel(booking)}/>
-      <Button title="Back to reservations" variant="secondary" disabled={busy || processing} onPress={onBack}/>
+      <Button title={translate("Back to reservations")} variant="secondary" disabled={busy || processing} onPress={onBack}/>
     </ResidentFormStack>
   </Card>;
 }
@@ -247,14 +248,14 @@ export function FacilityReservations({ section, membership, facilities, bookings
       after?.(data);
     } catch (error) {
       setRetry(value => value + 1);
-      Alert.alert('Reservation request', error?.message || 'Try again.');
+      Alert.alert(translate("Reservation request"), error?.message || translate("Try again."));
     } finally { setBusy(false); }
   }
 
   function begin() {
     if (!facility || !endAvailable) return;
     if (Date.parse(end)<=Date.parse(start) || Date.parse(start)<=Date.now()) {
-      Alert.alert('Check the reservation time', 'Choose a future start and an end after the start.');
+      Alert.alert(translate("Check the reservation time"), 'Choose a future start and an end after the start.');
       return;
     }
     return run('hoa_start_facility_reservation', {
@@ -265,7 +266,7 @@ export function FacilityReservations({ section, membership, facilities, bookings
       if (fee>0) setCheckout(id);
       else {
         onHistory?.();
-        Alert.alert('Reservation submitted', 'The HOA will review your request.');
+        Alert.alert(translate("Reservation submitted"), 'The HOA will review your request.');
       }
     });
   }
@@ -276,7 +277,7 @@ export function FacilityReservations({ section, membership, facilities, bookings
     }, () => {
       setCheckout(null);
       onHistory?.();
-      Alert.alert('Reservation submitted', 'The HOA will review your request and payment reference.');
+      Alert.alert(translate("Reservation submitted"), 'The HOA will review your request and payment reference.');
     });
   }
 
@@ -285,9 +286,9 @@ export function FacilityReservations({ section, membership, facilities, bookings
     const explanation = held ? 'If you have already paid, contact the HOA office before releasing the reservation.'
       : booking.payment_reference ? 'Contact the HOA office about any refund using your payment reference.'
         : 'The cancelled reservation will appear in your history.';
-    Alert.alert(held ? 'Release reserved dates?' : 'Cancel reservation?',
+    Alert.alert(held ? translate("Release reserved dates?") : translate("Cancel reservation?"),
       explanation + ' Your household can book this facility again in 30 minutes.',
-      [{text:'Keep reservation',style:'cancel'}, {text:held?'Release dates':'Cancel reservation',style:'destructive',onPress:()=>run(
+      [{text:'Keep reservation',style:'cancel'}, {text:held?'Release dates':translate("Cancel reservation"),style:'destructive',onPress:()=>run(
         'hoa_cancel_facility_booking',{p_booking:booking.id},()=>setCheckout(null)
       )}]);
   }
@@ -298,7 +299,7 @@ export function FacilityReservations({ section, membership, facilities, bookings
       await onRefresh();
       setCheckout(null);
       onHistory?.();
-      Alert.alert('Test reservation fee verified', 'The HOA will review your reservation request.');
+      Alert.alert(translate("Test reservation fee verified"), 'The HOA will review your reservation request.');
     }} onBack={()=>{
       setCheckout(null);onHistory?.();
     }}/>;
@@ -307,32 +308,32 @@ export function FacilityReservations({ section, membership, facilities, bookings
   return <>
     {(section==='bookings'||section==='all') && <Card>
       <ResidentFormStack>
-        <Text accessibilityRole="header" style={[typography.sectionTitle,{color:colors.text}]}>Book a facility</Text>
-        {options.length ? <ResidentSelect label="Facility" value={facility} disabled={busy}
+        <Text accessibilityRole="header" style={[typography.sectionTitle,{color:colors.text}]}>{translate("Book a facility")}</Text>
+        {options.length ? <ResidentSelect label={translate("Facility")} value={facility} disabled={busy}
           onChange={id=>{setFacilityId(id);setStart('');setEnd('');setAvailability(null);}}
           options={options.map(item=>({value:item.id,label:item.name}))}/> : null}
-        {!selected ? <EmptyState title={options.length ? 'This facility is no longer available' : 'No facilities available'}
+        {!selected ? <EmptyState title={options.length ? 'This facility is no longer available' : translate("No facilities available")}
           description={options.length ? 'Choose another facility to continue.' : undefined}/> : <>
           {selected.description?<Text style={[typography.body,{color:colors.textSecondary}]}>{selected.description}</Text>:null}
-          <ResidentDateField label="Reservation starts" value={start} minDate={manilaDateKey()} withTime disabled={busy}
+          <ResidentDateField label={translate("Reservation starts")} value={start} minDate={manilaDateKey()} withTime disabled={busy}
             onChange={value=>{setStart(value);setEnd('');}} onCalendarMonth={setCalendarMonth}
             isDateUnavailable={day=>!calendar?.days||day.slice(0,7)!==calendarMonth||calendar.days.has(day)}
             calendarMessage={calendar?.error ? 'Availability could not be loaded. Close the calendar and try again.'
               : calendar ? 'Grayed-out dates are unavailable.' : 'Checking available dates…'}/>
-          {calendar?.error||endAvailability?.error?<Button title="Retry availability" variant="secondary" onPress={()=>setRetry(value=>value+1)}/>:null}
+          {calendar?.error||endAvailability?.error?<Button title={translate("Retry availability")} variant="secondary" onPress={()=>setRetry(value=>value+1)}/>:null}
           {start && !endAvailability?<Text style={[typography.caption,{color:colors.textSecondary}]}>Checking consecutive available dates…</Text>:null}
           {startDay && blockedFrom && blockedFrom<=startDay?
             <Text accessibilityRole="alert" style={[typography.body,{color:colors.status.danger.text}]}>
               The start date is unavailable. Choose another date.
             </Text>:null}
-          <ResidentDateField label="Reservation ends" value={end} onChange={setEnd} withTime
+          <ResidentDateField label={translate("Reservation ends")} value={end} onChange={setEnd} withTime
             minDate={startDay||undefined} disabled={!startAvailable||busy}
             isDateUnavailable={day=>Boolean(blockedFrom&&day>=blockedFrom)}
             calendarMessage={blockedFrom?'Select an end before the next unavailable date.':'Select the final date and time.'}/>
           {start && end && !endAvailable?<Text accessibilityRole="alert" style={[typography.body,{color:colors.status.danger.text}]}>
             {days?'Choose an end within the available date range.':'Choose an end time after the start.'}
           </Text>:null}
-          <FormField label="Reason for reservation" value={purpose} onChangeText={setPurpose} maxLength={400} editable={!busy}/>
+          <FormField label={translate("Reason for reservation")} value={purpose} onChangeText={setPurpose} maxLength={400} editable={!busy}/>
           <Text style={[typography.caption,{color:colors.textSecondary}]}>
             One payment hold per household for this facility. After cancellation, wait 30 minutes to book this facility again.
           </Text>
@@ -342,12 +343,12 @@ export function FacilityReservations({ section, membership, facilities, bookings
               {formatPeso(selected.booking_fee)} per {facilityRateUnit(selected.rate_type)} · {Number(selected.reservation_fee_percent)}% reservation fee
             </Text>}
           <Button title={Number(selected.booking_fee)*Number(selected.reservation_fee_percent)>0&&fee!==0
-            ?'Continue to payment':'Submit reservation request'} loading={busy} disabled={!ready} onPress={begin}/>
+            ?translate("Continue to payment"):translate("Submit reservation request")} loading={busy} disabled={!ready} onPress={begin}/>
         </>}
       </ResidentFormStack>
     </Card>}
     {(section==='bookingsHistory'||section==='all') && <View style={{gap:spacing.md}}>
-      {!bookings.length ? <EmptyState title="No reservations yet" icon="calendar-outline"/> : bookings.map(item=>{
+      {!bookings.length ? <EmptyState title={translate("No reservations yet")} icon="calendar-outline"/> : bookings.map(item=>{
         const withinHold = item.status==='awaiting_payment' && Date.parse(item.hold_expires_at)>Date.now();
         const label = item.status==='awaiting_payment' ? (withinHold?'Payment due':'Hold expired') : residentLabel(item.status);
         const facilityName = facilities.find(f=>f.id===item.facility_id)?.name||'Facility';
@@ -355,19 +356,19 @@ export function FacilityReservations({ section, membership, facilities, bookings
           <Text style={[typography.sectionTitle,{color:colors.text}]}>{facilityName}</Text>
           <Badge label={label} tone={item.status==='approved'?'success':item.status==='pending'||withinHold?'pending':'neutral'}/>
           <Text style={[typography.body,{color:colors.text}]}>{reservationWindow(item)}</Text>
-          <Text selectable style={[typography.label,{color:colors.text}]}>Reservation reference {item.reservation_reference}</Text>
+          <Text selectable style={[typography.label,{color:colors.text}]}>{translate("Reservation reference")} {item.reservation_reference}</Text>
           <Text style={[typography.body,{color:colors.textSecondary}]}>{item.purpose}</Text>
-          {item.reservation_fee!=null?<Text style={[typography.label,{color:colors.text}]}>Reservation fee {formatPeso(item.reservation_fee)}</Text>:null}
+          {item.reservation_fee!=null?<Text style={[typography.label,{color:colors.text}]}>{translate("Reservation fee")} {formatPeso(item.reservation_fee)}</Text>:null}
           {item.payment_reference?<Text style={[typography.caption,{color:colors.textSecondary}]}>
-            {item.payment_verified_at?'Payment verified':'Payment submitted'} · {item.payment_method_name} · {item.payment_reference}
+            {item.payment_verified_at?translate("Payment verified"):translate("Payment submitted")} · {item.payment_method_name} · {item.payment_reference}
           </Text>:null}
           {item.review_note?<Text style={[typography.body,{color:colors.textSecondary}]}>{item.review_note}</Text>:null}
-          {item.status==='awaiting_payment'?<Button title={withinHold?'Continue to payment':'Check reservation payment'}
+          {item.status==='awaiting_payment'?<Button title={withinHold?translate("Continue to payment"):translate("Check reservation payment")}
             onPress={()=>setCheckout(item.id)}/>:null}
-          {item.status==='approved'?<Button title="Share reservation reference" variant="secondary"
+          {item.status==='approved'?<Button title={translate("Share reservation reference")} variant="secondary"
             onPress={()=>Share.share({message:[facilityName,reservationWindow(item),'Reservation reference '+item.reservation_reference].join('\n')})}/>:null}
           {['pending','approved'].includes(item.status)&&Date.parse(item.starts_at)>Date.now()
-            ?<Button title="Cancel reservation" variant="secondary" disabled={busy} onPress={()=>cancel(item)}/>:null}
+            ?<Button title={translate("Cancel reservation")} variant="secondary" disabled={busy} onPress={()=>cancel(item)}/>:null}
         </Card>;
       })}
     </View>}

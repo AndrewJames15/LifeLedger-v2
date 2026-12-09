@@ -1,3 +1,4 @@
+import { translate } from '../../language';
 import React, { useEffect, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
@@ -68,15 +69,15 @@ export function OperationPhotoGallery({ subdivision, purpose, target, writable =
     finally { setBusy(false); }
   }
   return <View style={{gap:spacing.sm}}>
-    <Button title={expanded?'Hide photos':label} variant="secondary" onPress={toggle} />
+    <Button title={expanded?translate("Hide photos"):label} variant="secondary" onPress={toggle} />
     {expanded&&photos.filter(row=>row.scope===scope).map(row=><View key={row.upload_id} style={{gap:spacing.xs}}>
       {row.url?<Image source={{uri:row.url}} accessibilityLabel={row.original_name} resizeMode="contain"
         style={{height:190,backgroundColor:colors.surface,borderRadius:radii.md}}/>:null}
       {writable?<Text style={[typography.caption,{color:colors.textSecondary}]}>{row.original_name} · {photoStates[row.state]||row.state}</Text>:null}
       {writable&&['pending','scanning','failed'].includes(row.state)
-        ?<Button title="Retry scan" variant="secondary" disabled={busy} onPress={()=>submit(row.upload_id)}/>:null}
+        ?<Button title={translate("Retry scan")} variant="secondary" disabled={busy} onPress={()=>submit(row.upload_id)}/>:null}
     </View>)}
-    {writable?<Button title="Attach incident photo" variant="secondary" disabled={busy} onPress={()=>submit()}/>:null}
+    {writable?<Button title={translate("Attach incident photo")} variant="secondary" disabled={busy} onPress={()=>submit()}/>:null}
     {message&&(expanded||writable)?<Text accessibilityLiveRegion="polite" style={[typography.caption,{color:colors.textSecondary}]}>{message}</Text>:null}
   </View>;
 }
@@ -91,9 +92,9 @@ export function GuardNotices({ subdivision }) {
     setRows(error?[]:data||[]);
     setMessage(error?'Unable to load notices.':data?.length?'':'No active notices.');
   }
-  return <Card title="Safety and maintenance notices">
+  return <Card title={translate("Safety and maintenance notices")}>
     <View style={{gap:spacing.sm}}>
-      <Button title="Refresh notices" variant="secondary" onPress={refresh}/>
+      <Button title={translate("Refresh notices")} variant="secondary" onPress={refresh}/>
       {rows.filter(row=>!row.expires_at||Date.parse(row.expires_at)>Date.now()).map(row=><View key={row.id}>
         <Text style={[typography.sectionTitle,{color:colors.text}]}>{row.title}</Text>
         <Text style={[typography.caption,{color:colors.textSecondary}]}>{formatResidentDate(row.published_at,true)}</Text>

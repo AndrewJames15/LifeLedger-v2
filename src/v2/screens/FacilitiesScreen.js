@@ -1,3 +1,4 @@
+import { translate } from '../../language';
 import React, { useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,8 +16,8 @@ function FacilityImage({ uri, label, fit = 'cover', style }) {
   const status = image.uri === uri ? image.status : 'loading';
   const drawable = uri && status !== 'failed';
   return <View style={[{ backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }, style]}>
-    {drawable && status === 'loading' ? <ActivityIndicator color={colors.brand} accessibilityLabel="Loading facility photo"/> : null}
-    {!drawable ? <Ionicons name="image-outline" size={32} color={colors.textSecondary} accessibilityLabel="Facility photo unavailable"/> : null}
+    {drawable && status === 'loading' ? <ActivityIndicator color={colors.brand} accessibilityLabel={translate("Loading facility photo")}/> : null}
+    {!drawable ? <Ionicons name="image-outline" size={32} color={colors.textSecondary} accessibilityLabel={translate("Facility photo unavailable")}/> : null}
     {drawable ? <Image key={uri} source={{ uri }} accessibilityLabel={label} resizeMode={fit}
       style={{ position: 'absolute', width: '100%', height: '100%' }}
       onLoad={() => setImage({ uri, status: 'ready' })} onError={() => setImage({ uri, status: 'failed' })}/> : null}
@@ -24,14 +25,14 @@ function FacilityImage({ uri, label, fit = 'cover', style }) {
 }
 
 function Availability({ available }) {
-  if (available === true) return <Badge tone="success" label="Available Today"/>;
-  if (available === false) return <Badge tone="pending" label="Unavailable Today"/>;
-  return <Badge label="Check Reservation Calendar"/>;
+  if (available === true) return <Badge tone="success" label={translate("Available Today")}/>;
+  if (available === false) return <Badge tone="pending" label={translate("Unavailable Today")}/>;
+  return <Badge label={translate("Check Reservation Calendar")}/>;
 }
 
 function FacilityCard({ facility, available, onPress }) {
   const { colors, spacing, radii, typography } = useV2Theme();
-  return <Pressable accessibilityRole="button" accessibilityHint="Opens the facility details"
+  return <Pressable accessibilityRole="button" accessibilityHint={translate("Opens the facility details")}
     onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
     <Card style={{ padding: 0, overflow: 'hidden' }}>
       <FacilityImage uri={facility.cover?.uri} label={facility.name} style={{ width: '100%', aspectRatio: 1.9,
@@ -39,7 +40,7 @@ function FacilityCard({ facility, available, onPress }) {
       <View style={{ gap: spacing.sm, padding: spacing.lg }}>
         <Text style={[typography.sectionTitle, { color: colors.text }]}>{facility.name}</Text>
         <Text numberOfLines={2} style={[typography.body, { color: colors.textSecondary }]}>
-          {facility.short_description || facility.description || 'Open for facility details.'}
+          {facility.short_description || facility.description || translate("Open for facility details.")}
         </Text>
         <Text style={[typography.label, { color: colors.text }]}>
           {formatPeso(facility.booking_fee)} per {facilityRateUnit(facility.rate_type)}
@@ -67,19 +68,19 @@ export function FacilitiesScreen({ header, navigation, subdivisionId }) {
   return <Screen header={header} scroll={false} contentStyle={{ paddingTop: spacing.lg, gap: spacing.md }}>
     <View style={{ borderWidth: 1, borderColor: colors.inputBorder, backgroundColor: colors.surface,
       borderRadius: radii.md, paddingHorizontal: spacing.md, minHeight: 48, justifyContent: 'center' }}>
-      <TextInput accessibilityLabel="Search facilities" value={query} onChangeText={setQuery}
-        placeholder="Find a facility" placeholderTextColor={colors.textSecondary} returnKeyType="search"
+      <TextInput accessibilityLabel={translate("Search facilities")} value={query} onChangeText={setQuery}
+        placeholder={translate("Find a facility")} placeholderTextColor={colors.textSecondary} returnKeyType="search"
         style={[typography.body, { color: colors.text }]}/>
     </View>
-    {error ? <ErrorState message={error} onRetry={reload}/> : loading ? <Skeleton label="Loading facilities…"/> :
+    {error ? <ErrorState message={error} onRetry={reload}/> : loading ? <Skeleton label={translate("Loading facilities…")}/> :
       <FlatList data={results} keyExtractor={item => item.id} keyboardShouldPersistTaps="handled"
         onRefresh={reload} refreshing={refreshing} contentContainerStyle={{ paddingBottom: spacing.xl }}
         ItemSeparatorComponent={() => <View style={{ height: spacing.md }}/>}
         renderItem={({ item }) => <FacilityCard facility={item} available={available[item.id]}
           onPress={() => navigation.push('HOAService', { section: 'facilityDetails', facilityId: item.id })}/>}
         ListEmptyComponent={search && facilities.length
-          ? <EmptyState title="No matching facilities" description="Try a different name or location." icon="search-outline"/>
-          : <EmptyState title="No facilities yet" description="Community facilities will appear here once the HOA publishes them." icon="business-outline"/>}/>}
+          ? <EmptyState title={translate("No matching facilities")} description="Try a different name or location." icon="search-outline"/>
+          : <EmptyState title={translate("No facilities yet")} description="Community facilities will appear here once the HOA publishes them." icon="business-outline"/>}/>}
   </Screen>;
 }
 
@@ -117,7 +118,7 @@ function FacilityGallery({ facility }) {
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background, padding: spacing.lg, gap: spacing.md }}>
         <Text style={[typography.sectionTitle, { color: colors.text }]}>{facility.name}</Text>
         {fullPhoto ? <FacilityImage uri={fullPhoto.uri} label={facility.name} fit="contain" style={{ flex: 1 }}/> : null}
-        <Button title="Close Photo" variant="secondary" onPress={() => setFullPhotoId(null)}/>
+        <Button title={translate("Close Photo")} variant="secondary" onPress={() => setFullPhotoId(null)}/>
       </SafeAreaView>
     </Modal>
   </View>;
@@ -127,7 +128,7 @@ function FacilityFact({ label, value }) {
   const { colors, spacing, typography } = useV2Theme();
   return <View style={{ gap: spacing.xs }}>
     <Text style={[typography.label, { color: colors.text }]}>{label}</Text>
-    <Text style={[typography.body, { color: colors.textSecondary }]}>{value || 'Ask the HOA office.'}</Text>
+    <Text style={[typography.body, { color: colors.textSecondary }]}>{value || translate("Ask the HOA office.")}</Text>
   </View>;
 }
 
@@ -135,10 +136,10 @@ export function FacilityDetailsScreen({ header, navigation, subdivisionId, facil
   const { colors, spacing, typography } = useV2Theme();
   const { facilities, available, loading, error, refresh } = useFacilityCatalog(subdivisionId, facilityId);
   const facility = facilities[0];
-  if (loading) return <Screen header={header}><Skeleton label="Loading facility…"/></Screen>;
+  if (loading) return <Screen header={header}><Skeleton label={translate("Loading facility…")}/></Screen>;
   if (error) return <Screen header={header} onRefresh={refresh}><ErrorState message={error} onRetry={refresh}/></Screen>;
   if (!facilityId || !facility) return <Screen header={header} onRefresh={refresh}>
-    <EmptyState title="Facility unavailable" description="This facility is no longer listed. Go back to browse available facilities."/>
+    <EmptyState title={translate("Facility unavailable")} description="This facility is no longer listed. Go back to browse available facilities."/>
   </Screen>;
 
   const unit = facilityRateUnit(facility.rate_type);
@@ -154,7 +155,7 @@ export function FacilityDetailsScreen({ header, navigation, subdivisionId, facil
       <Text style={[typography.body, { color: colors.textSecondary }]}>
         {facility.description || facility.short_description || 'Contact the HOA office for more information about this facility.'}
       </Text>
-      <FacilityFact label="Rental Rate" value={formatPeso(facility.booking_fee) + ' per ' + unit}/>
+      <FacilityFact label={translate("Rental Rate")} value={formatPeso(facility.booking_fee) + ' per ' + unit}/>
       <FacilityFact label={'Reservation Fee (' + Number(facility.reservation_fee_percent) + '%)'}
         value={formatPeso(quote.fee) + ' per ' + unit}/>
       <Text style={[typography.caption, { color: colors.textSecondary }]}>
@@ -162,15 +163,15 @@ export function FacilityDetailsScreen({ header, navigation, subdivisionId, facil
       </Text>
     </Card>
     <Card style={{ gap: spacing.md }}>
-      <FacilityFact label="Maximum Guests" value={facility.capacity ? String(facility.capacity) : null}/>
-      <FacilityFact label="Operating Hours" value={facility.operating_hours}/>
-      {writtenLocation || !mapUrl ? <FacilityFact label="Location" value={writtenLocation}/> : null}
+      <FacilityFact label={translate("Maximum Guests")} value={facility.capacity ? String(facility.capacity) : null}/>
+      <FacilityFact label={translate("Operating Hours")} value={facility.operating_hours}/>
+      {writtenLocation || !mapUrl ? <FacilityFact label={translate("Location")} value={writtenLocation}/> : null}
       <GoogleMapsButton url={mapUrl}/>
-      <FacilityFact label="Amenities Included" value={facility.amenities}/>
-      <FacilityFact label="Rules and Guidelines" value={facility.rules}/>
-      <FacilityFact label="Contact" value={facility.contact}/>
+      <FacilityFact label={translate("Amenities Included")} value={facility.amenities}/>
+      <FacilityFact label={translate("Rules and Guidelines")} value={facility.rules}/>
+      <FacilityFact label={translate("Contact")} value={facility.contact}/>
     </Card>
-    <Button title="Reserve This Facility" onPress={() =>
+    <Button title={translate("Reserve This Facility")} onPress={() =>
       navigation.push('HOAService', { section: 'bookings', facilityId: facility.id })}/>
   </Screen>;
 }

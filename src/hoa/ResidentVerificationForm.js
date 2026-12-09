@@ -1,3 +1,4 @@
+import { translate } from '../language';
 import React, { useMemo, useState } from 'react';
 import {
   FlatList, KeyboardAvoidingView, Modal,
@@ -64,12 +65,12 @@ function ComboBox({ title, hint, value, choices, placeholder, disabled, onChoose
         <View style={s.modalCard}>
           <View style={s.modalHeader}>
             <Text style={s.modalTitle}>{title}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close selection" onPress={close} style={s.modalClose}>
+            <Pressable accessibilityRole="button" accessibilityLabel={translate("Close selection")} onPress={close} style={s.modalClose}>
               <Ionicons name="close" size={22} color={C.ink}/>
             </Pressable>
           </View>
           <TextInput style={s.search} value={query} onChangeText={setQuery} maxLength={maxLength}
-            placeholder={allowCustom?'Search or type your value':'Search available options'}
+            placeholder={allowCustom?translate("Search or type your value"):translate("Search available options")}
             placeholderTextColor={C.muted} autoCapitalize="none" autoCorrect={false}/>
           <FlatList data={filtered} keyExtractor={item=>item} keyboardShouldPersistTaps="handled"
             style={s.results} initialNumToRender={12}
@@ -78,7 +79,7 @@ function ComboBox({ title, hint, value, choices, placeholder, disabled, onChoose
               <Text style={s.optionText}>{item}</Text>
               {item===value?<Ionicons name="checkmark" color={C.primary} size={19}/>:null}
             </Pressable>}
-            ListEmptyComponent={<Text style={s.emptyText}>No matching suggestions. {allowCustom?'You may enter a custom registered value.':'Check the spelling or ask your HOA.'}</Text>}/>
+            ListEmptyComponent={<Text style={s.emptyText}>{translate("No matching suggestions.")} {allowCustom?'You may enter a custom registered value.':'Check the spelling or ask your HOA.'}</Text>}/>
           {customValid?<Pressable accessibilityRole="button" style={s.customButton} onPress={()=>choose(typed)}>
             <Ionicons name="add-circle-outline" size={19} color={C.onPrimary}/>
             <Text style={s.customButtonText}>Use “{typed}”</Text>
@@ -133,38 +134,38 @@ export function ResidentVerificationForm({
     submitApplication();
   }
   return <View>
-    <Text style={s.sectionLabel}>1. Your registered address</Text>
+    <Text style={s.sectionLabel}>{translate("1. Your registered address")}</Text>
     <Text style={s.help}>Enter your phase, block, and lot as recorded in the HOA property registry.</Text>
     <TextField title="Phase" value={address.phase} placeholder="e.g. Phase 2" maxLength={80} disabled={working}
       onChangeText={v=>change('phase',v)}/>
     <View style={s.twoColumns}>
       <View style={s.column}>
-        <ComboBox title="Block" hint="Registered block label" value={address.block}
-          placeholder="Choose / type" disabled={!address.phase||working}
+        <ComboBox title="Block" hint={translate("Registered block label")} value={address.block}
+          placeholder={translate("Choose / type")} disabled={!address.phase||working}
           choices={COMMON_NUMBERS} allowCustom onChoose={v=>change('block',v)}/>
       </View>
       <View style={s.column}>
-        <ComboBox title="Lot" hint="Registered lot label" value={address.lot}
-          placeholder="Choose / type" disabled={!address.block||working}
+        <ComboBox title="Lot" hint={translate("Registered lot label")} value={address.lot}
+          placeholder={translate("Choose / type")} disabled={!address.block||working}
           choices={COMMON_NUMBERS} allowCustom onChoose={v=>change('lot',v)}/>
       </View>
     </View>
     {addressError?<Text accessibilityRole="alert" style={s.error}>{addressError}</Text>:null}
-    <PrimaryAction title={working?'Checking address…':'Find my registered property'} disabled={working} onPress={handleFind}/>
+    <PrimaryAction title={working?translate("Checking address…"):translate("Find my registered property")} disabled={working} onPress={handleFind}/>
     {matchedAddress?<View style={s.successBox}>
       <Ionicons name="checkmark-circle" color={C.primary} size={20}/>
       <Text style={s.infoText}>{COMMUNITY_NAME} · {matchedAddress.phase_name} · Block {matchedAddress.block}, Lot {matchedAddress.lot}</Text>
     </View>:null}
-    <Text style={[s.sectionLabel,{marginTop:SPACE.xl}]}>2. Your contact information</Text>
+    <Text style={[s.sectionLabel,{marginTop:SPACE.xl}]}>{translate("2. Your contact information")}</Text>
     <Text style={s.help}>Use the name you can verify with the HOA. Staff will review your application and evidence.</Text>
-    <TextField title="Full legal name" hint="As shown on your residency documents" value={name}
+    <TextField title={translate("Full legal name")} hint="As shown on your residency documents" value={name}
       placeholder="e.g. Maria Dela Cruz" onChangeText={v=>{setName(v);setDetailsError('');}} maxLength={120}
       error={attempted&&validateResidentDetails(name,phone)?.includes('name')?detailsError:null}/>
-    <TextField title="Mobile number" hint="Philippine mobile number, 09 or +63 format" value={phone}
+    <TextField title={translate("Mobile number")} hint="Philippine mobile number, 09 or +63 format" value={phone}
       placeholder="e.g. 09171234567" keyboardType="phone-pad" autoCapitalize="none"
       onChangeText={v=>{setPhone(v);setDetailsError('');}} maxLength={24}
       error={attempted&&detailsError&&!detailsError.includes('name')?detailsError:null}/>
-    <PrimaryAction title={working?'Submitting request…':'Submit residency verification request'}
+    <PrimaryAction title={working?translate("Submitting request…"):'Submit residency verification request'}
       disabled={working||!property} onPress={handleSubmit}/>
     {!property?<Text style={s.footerHint}>Verify your address first to enable submission.</Text>:null}
   </View>;

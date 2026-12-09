@@ -1,6 +1,7 @@
 import React from 'react';
 import { useColorScheme } from 'react-native';
 import { useAppearance } from '../../appearance';
+import { useLanguage } from '../../language';
 
 /**
  * React Navigation may keep a legacy screen mounted while the theme context changes.
@@ -13,6 +14,7 @@ import { useAppearance } from '../../appearance';
 export function withAppearanceRefresh(ScreenComponent) {
   function AppearanceAwareScreen(props) {
     useAppearance(state => state.choice);
+    useLanguage(state => state.choice);
     useColorScheme(); // also react to device theme while the internal choice is 'system'
     return <ScreenComponent {...props} />;
   }

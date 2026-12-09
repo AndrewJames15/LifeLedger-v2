@@ -1,3 +1,4 @@
+import { translate } from '../../language';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -25,10 +26,10 @@ export function ResidentNotifications({ inbox, onOpen, onMarkAll, markingAll, ti
 
   return (
     <>
-      <Button title={markingAll ? 'Marking as read…' : 'Mark All as Read'} variant="secondary"
+      <Button title={markingAll ? translate("Marking as read…") : translate("Mark All as Read")} variant="secondary"
         disabled={markingAll} onPress={onMarkAll} />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm }}>
-        <Text accessibilityRole="header" style={[typography.sectionTitle, { color: colors.text }]}>Recent notifications</Text>
+        <Text accessibilityRole="header" style={[typography.sectionTitle, { color: colors.text }]}>{translate("Recent notifications")}</Text>
         {unread ? <Badge label={unread + ' unread'} tone="info" /> : null}
       </View>
       {inbox.length ? inbox.map(notice => {
@@ -60,14 +61,14 @@ export function ResidentNotifications({ inbox, onOpen, onMarkAll, markingAll, ti
                 <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSecondary} />
               </View>
               <Text style={[typography.sectionTitle, { color: colors.text, fontWeight: isUnread ? '700' : '400' }]}>{notice.title}</Text>
-              {isUnread ? <Badge label="Unread" tone="info" /> : null}
+              {isUnread ? <Badge label={translate("Unread")} tone="info" /> : null}
             </Pressable>
             {isOpen && notice.category==='community_request' && onViewRequest ?
-              <Button title="Open Community requests" variant="secondary" onPress={onViewRequest}/> : null}
+              <Button title={translate("Open Community requests")} variant="secondary" onPress={onViewRequest}/> : null}
             {isOpen && notice.body ? <Text style={[typography.body, { color: metaColor }]}>{notice.body}</Text> : null}
           </Card>
         );
-      }) : <EmptyState icon="notifications-outline" title="No notifications yet" />}
+      }) : <EmptyState icon="notifications-outline" title={translate("No notifications yet")} />}
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { translate } from '../../language';
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Alert,Text,View} from 'react-native';
 import {useFocusEffect} from '@react-navigation/native';
@@ -56,7 +57,7 @@ export function ResidentCommunityRequests({membership,property,onUpload,allowCre
     if(busyRef.current)return;
     busyRef.current=true;setBusy(true);
     try{await action();await load();}
-    catch(error){Alert.alert('Community request',error.message||'Try again.');}
+    catch(error){Alert.alert(translate("Community request"),error.message||translate("Try again."));}
     finally{busyRef.current=false;setBusy(false);}
   }
 
@@ -83,10 +84,10 @@ export function ResidentCommunityRequests({membership,property,onUpload,allowCre
     return <TextInput label={caption} value={form[key]} onChangeText={value=>edit(key,value)} editable={!busy} {...extra}/>;
   }
   return <View style={{gap:spacing.md}}>
-    <Card title="Community requests">
+    <Card title={translate("Community requests")}>
       <View style={{gap:spacing.sm}}>
         {allowCreate?<><Text style={muted}>Request a correction to your HOA profile or registered address. Staff review the change before it is applied.</Text>
-          <Button title={showCreate?'Close correction form':'Request a correction'} variant="secondary" disabled={busy}
+          <Button title={showCreate?translate("Close correction form"):translate("Request a correction")} variant="secondary" disabled={busy}
             onPress={()=>{
               if(!showCreate)setForm({name:membership.full_name||'',phone:membership.phone||'',block:property?.block||'',lot:property?.lot||'',reason:''});
               setShowCreate(!showCreate);
@@ -101,21 +102,21 @@ export function ResidentCommunityRequests({membership,property,onUpload,allowCre
             {field('lot','Corrected lot',{maxLength:40})}
           </>}
           {field('reason','Reason for correction',{multiline:true,maxLength:1000})}
-          <Button title="Submit correction" disabled={busy} onPress={()=>run(create)}/>
+          <Button title={translate("Submit correction")} disabled={busy} onPress={()=>run(create)}/>
         </View>:null}
-        {error?<><Text style={muted}>{error}</Text><Button title="Retry" variant="secondary" onPress={load}/></>:null}
-        {allowCreate&&!list.length&&!error?<Text style={muted}>No requests yet.</Text>:null}
+        {error?<><Text style={muted}>{error}</Text><Button title={translate("Retry")} variant="secondary" onPress={load}/></>:null}
+        {allowCreate&&!list.length&&!error?<Text style={muted}>{translate("No requests yet.")}</Text>:null}
       </View>
     </Card>
-    {list.map(request=><Card key={request.id} title={TYPES[request.kind]||'HOA request'}>
+    {list.map(request=><Card key={request.id} title={TYPES[request.kind]||translate("HOA request")}>
       <View style={{gap:spacing.sm}}>
         <Badge label={label(request.status)} tone={request.status==='approved'?'success':request.status==='rejected'?'danger':'pending'}/>
         <Text style={muted}>{request.reason}</Text>
-        {request.staff_note?<Text style={[typography.body,{color:colors.text}]}>HOA response: {request.staff_note}</Text>:null}
+        {request.staff_note?<Text style={[typography.body,{color:colors.text}]}>{translate("HOA response:")} {request.staff_note}</Text>:null}
         {files.filter(f=>f.reference_id===request.id).map(f=><Text style={muted} key={f.id}>{f.display_name}</Text>)}
-        {['submitted','needs_info'].includes(request.status)&&onUpload?<Button title="Attach evidence" variant="secondary" disabled={busy}
+        {['submitted','needs_info'].includes(request.status)&&onUpload?<Button title={translate("Attach evidence")} variant="secondary" disabled={busy}
           onPress={()=>run(()=>onUpload(request.id))}/>:null}
-        {request.status==='needs_info'?<Button title="Send evidence for review" disabled={busy}
+        {request.status==='needs_info'?<Button title={translate("Send evidence for review")} disabled={busy}
           onPress={()=>run(async()=>{
             const {error}=await supabase.rpc('hoa_review_community_request',{
               p_request:request.id,p_action:'submit_evidence',p_note:'Supporting evidence submitted for review.'
@@ -149,24 +150,24 @@ export function ResidentPropertyLocation({propertyId,property,subdivision}) {
   const current=result?.id===propertyId?result:null;
   const address=current?.address,household=current?.household;
   const mapUrl=current?.mapUrl||coordinatesMapsUrl(address?.latitude,address?.longitude);
-  return <Card title="My property">
+  return <Card title={translate("My property")}>
     <View style={{gap:spacing.sm}}>
       <Text style={[typography.body,{color:colors.text}]}>
         {[address?.phase,'Block '+(address?.block||property.block)+', Lot '+(address?.lot||property.lot)].filter(Boolean).join(' · ')}
       </Text>
       <GoogleMapsButton url={mapUrl}/>
-      <OperationPhotoGallery subdivision={subdivision} purpose="property_photo" target={propertyId} label="View approved property photos"/>
+      <OperationPhotoGallery subdivision={subdivision} purpose="property_photo" target={propertyId} label={translate("View approved property photos")}/>
       {household?<View style={{gap:spacing.xs}}>
-        <Text style={[typography.sectionTitle,{color:colors.text}]}>Household</Text>
+        <Text style={[typography.sectionTitle,{color:colors.text}]}>{translate("Household")}</Text>
         <Text style={[typography.caption,{color:colors.textSecondary}]}>
           {(label(household.occupancy)||'Occupancy unverified')+(household.capacity?' · Capacity '+household.capacity:'')}
         </Text>
-        {household.affiliation?<Text style={[typography.body,{color:colors.text}]}>Your verified affiliation: {label(household.affiliation)}</Text>:null}
-        {(household.owners||[]).map((name,i)=><Text key={name+'-'+i} style={[typography.body,{color:colors.text}]}>Verified owner: {name}</Text>)}
+        {household.affiliation?<Text style={[typography.body,{color:colors.text}]}>{translate("Your verified affiliation:")} {label(household.affiliation)}</Text>:null}
+        {(household.owners||[]).map((name,i)=><Text key={name+'-'+i} style={[typography.body,{color:colors.text}]}>{translate("Verified owner:")} {name}</Text>)}
         {(household.members||[]).map((member,i)=><Text key={member.name+'-'+i} style={[typography.body,{color:colors.text}]}>
           {member.name} · {label(member.role)}{member.primary?' · Primary contact':''}
         </Text>)}
-        {!household.members?.length?<Text style={[typography.caption,{color:colors.textSecondary}]}>No household members recorded.</Text>:null}
+        {!household.members?.length?<Text style={[typography.caption,{color:colors.textSecondary}]}>{translate("No household members recorded.")}</Text>:null}
       </View>:null}
     </View>
   </Card>;

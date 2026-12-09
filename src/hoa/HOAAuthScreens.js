@@ -1,3 +1,4 @@
+import { translate } from '../language';
 import React, { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -59,11 +60,11 @@ export function PortalSelectionScreen() {
   }, problem => setError(problem?.message || 'Unable to open that portal.'));
 
   return (
-    <AuthFormLayout title="Choose your portal" subtitle={COMMUNITY_NAME}>
+    <AuthFormLayout title={translate("Choose your portal")} subtitle={COMMUNITY_NAME}>
       <View style={{ gap: spacing.md }}>
-        <PortalCard icon="home-outline" title="Resident" description="Dues, documents, and visitor passes."
+        <PortalCard icon="home-outline" title={translate("Resident")} description={translate("Dues, documents, and visitor passes.")}
           disabled={loading} onPress={() => select('resident')} />
-        <PortalCard icon="shield-checkmark-outline" title="Guard" description="Gate passes, arrivals, and departures."
+        <PortalCard icon="shield-checkmark-outline" title={translate("Guard")} description={translate("Gate passes, arrivals, and departures.")}
           disabled={loading} onPress={() => select('guard')} />
         <AuthFeedback message={error} />
       </View>
@@ -104,15 +105,15 @@ function SignInMethods({ method, onChange, disabled }) {
 function AccountLinks({ creating = false, navigation, onSwitchPortal, disabled }) {
   return (
     <AuthLinkGroup style={{ marginTop: 0, gap: 0 }}>
-      <AuthTextAction action={creating ? 'HOA sign in link' : 'HOA create account'}
+      <AuthTextAction action={creating ? translate("HOA sign in link") : translate("HOA create account")}
         prefix={creating ? 'Already have an account? ' : 'New to LifeLedger? '}
-        label={creating ? 'Sign in' : 'Create an account'} disabled={disabled}
+        label={creating ? translate("Sign in") : translate("Create an account")} disabled={disabled}
         onPress={() => {
           const route = creating ? 'HOALogin' : 'HOASignup';
           authTrace(creating ? 'HOA sign in link' : 'HOA create account', 'navigation called');
           navigation.navigate(route);
         }} />
-      <AuthTextAction action="HOA switch portal" label="Choose a different portal"
+      <AuthTextAction action="HOA switch portal" label={translate("Choose a different portal")}
         disabled={disabled} onPress={onSwitchPortal} />
     </AuthLinkGroup>
   );
@@ -170,8 +171,8 @@ export function HOALoginScreen({ navigation }) {
   const feedback = notice || (googleBusy || googleError ? '' : error);
 
   return (
-    <AuthFormLayout title={isGuard ? 'Guard sign in' : 'Resident sign in'} subtitle={COMMUNITY_NAME}
-      description={isGuard ? 'Sign in with the account linked to your guard invitation.' : undefined}
+    <AuthFormLayout title={isGuard ? translate("Guard sign in") : translate("Resident sign in")} subtitle={COMMUNITY_NAME}
+      description={isGuard ? translate("Sign in with the account linked to your guard invitation.") : undefined}
       footer={<AccountLinks navigation={navigation} onSwitchPortal={switchPortal} disabled={busy} />}>
       <SignInMethods method={method} disabled={busy} onChange={next => {
         if (next !== method) {
@@ -185,10 +186,10 @@ export function HOALoginScreen({ navigation }) {
             editable={!busy} keyboardType="email-address" autoComplete="email" returnKeyType="next"
             onSubmitEditing={() => passwordInput.current?.focus()} />
           <View>
-            <AuthPasswordField ref={passwordInput} label="Password" placeholder="Enter your password"
+            <AuthPasswordField ref={passwordInput} label="Password" placeholder={translate("Enter your password")}
               value={password} onChangeText={setPassword} editable={!busy} autoComplete="current-password"
               returnKeyType="go" onSubmitEditing={() => { if (!busy) login(); }} />
-            <AuthTextAction action="HOA forgot password" label="Forgot password?" align="right" disabled={busy}
+            <AuthTextAction action="HOA forgot password" label={translate("Forgot password?")} align="right" disabled={busy}
               onPress={() => {
                 clearFeedback();
                 authTrace('HOA forgot password', 'navigation called');
@@ -196,28 +197,28 @@ export function HOALoginScreen({ navigation }) {
               }} />
           </View>
           <AuthFeedback message={feedback} />
-          <AdminAuthPrimaryButton label="Sign in" onPress={login} loading={signingIn} disabled={busy} />
+          <AdminAuthPrimaryButton label={translate("Sign in")} onPress={login} loading={signingIn} disabled={busy} />
         </View>
       ) : smsRecipient ? (
         <View style={{ gap: spacing.md }}>
-          <Text style={[typography.body, { color: colors.textSecondary }]}>Code sent to {smsRecipient}</Text>
-          <AuthField label="SMS code" placeholder="Six-digit code" keyboardType="number-pad" autoComplete="one-time-code"
+          <Text style={[typography.body, { color: colors.textSecondary }]}>{translate("Code sent to")} {smsRecipient}</Text>
+          <AuthField label="SMS code" placeholder={translate("Six-digit code")} keyboardType="number-pad" autoComplete="one-time-code"
             value={smsCode} onChangeText={setSmsCode} maxLength={6} editable={!busy} />
           <AuthFeedback message={feedback} />
-          <AdminAuthPrimaryButton label="Verify SMS code" onPress={verifySms} loading={verifying} disabled={busy} />
+          <AdminAuthPrimaryButton label={translate("Verify SMS code")} onPress={verifySms} loading={verifying} disabled={busy} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-            <AuthTextAction action="Resend SMS code" label={sending ? 'Sending code…' : 'Resend SMS code'}
+            <AuthTextAction action={translate("Resend SMS code")} label={sending ? translate("Sending code…") : translate("Resend SMS code")}
               disabled={busy} onPress={sendSms} />
-            <AuthTextAction action="Change SMS number" label="Change number" disabled={busy}
+            <AuthTextAction action="Change SMS number" label={translate("Change number")} disabled={busy}
               onPress={() => { clearFeedback(); setSmsRecipient(''); setSmsCode(''); }} />
           </View>
         </View>
       ) : (
         <View style={{ gap: spacing.md }}>
-          <AuthField label="Mobile number" placeholder="+639171234567" hint="Use the verified number on your account."
+          <AuthField label={translate("Mobile number")} placeholder="+639171234567" hint={translate("Use the verified number on your account.")}
             value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" editable={!busy} />
           <AuthFeedback message={feedback} />
-          <AdminAuthPrimaryButton label="Send SMS code" onPress={sendSms} loading={sending} disabled={busy} />
+          <AdminAuthPrimaryButton label={translate("Send SMS code")} onPress={sendSms} loading={sending} disabled={busy} />
         </View>
       )}
       <AuthDivider />
@@ -266,22 +267,22 @@ export function HOASignupScreen({ navigation }) {
   const busy = creating || googleBusy;
   const message = notice || (googleBusy || googleError ? '' : error);
   return (
-    <AuthFormLayout title={isGuard ? 'Create a guard account' : 'Create a resident account'} subtitle={COMMUNITY_NAME}
-      description={isGuard ? 'Use the email address on your HOA staff invitation.' : 'Create an account to start your address verification.'}
+    <AuthFormLayout title={isGuard ? translate("Create a guard account") : translate("Create a resident account")} subtitle={COMMUNITY_NAME}
+      description={isGuard ? translate("Use the email address on your HOA staff invitation.") : translate("Create an account to start your address verification.")}
       footer={<AccountLinks creating navigation={navigation} onSwitchPortal={switchPortal} disabled={busy} />}>
       <View style={{ gap: spacing.md }}>
         <AuthField label="Email address" placeholder="you@example.com" value={email} onChangeText={setEmail}
           editable={!busy} keyboardType="email-address" autoComplete="email" returnKeyType="next"
           onSubmitEditing={() => passwordInput.current?.focus()} />
-        <AuthPasswordField ref={passwordInput} label="Password" placeholder="Create a password" hint="Use at least 12 characters."
+        <AuthPasswordField ref={passwordInput} label="Password" placeholder={translate("Create a password")} hint={translate("Use at least 12 characters.")}
           value={password} onChangeText={setPassword} autoComplete="new-password" editable={!busy}
           returnKeyType="next" onSubmitEditing={() => confirmInput.current?.focus()} />
-        <AuthPasswordField ref={confirmInput} label="Confirm password" placeholder="Repeat your password"
+        <AuthPasswordField ref={confirmInput} label={translate("Confirm password")} placeholder={translate("Repeat your password")}
           value={confirm} onChangeText={setConfirm} autoComplete="new-password" editable={!busy}
           returnKeyType="go" onSubmitEditing={() => { if (!busy) submit(); }} />
-        <AuthFeedback message={message || (created ? 'Account created. Check your email for a confirmation link before signing in.' : '')}
+        <AuthFeedback message={message || (created ? translate("Account created. Check your email for a confirmation link before signing in.") : '')}
           success={created && !message} />
-        <AdminAuthPrimaryButton label="Create account" onPress={submit} loading={creating} disabled={busy} />
+        <AdminAuthPrimaryButton label={translate("Create account")} onPress={submit} loading={creating} disabled={busy} />
       </View>
       <AuthDivider />
       <View style={{ gap: spacing.md }}>

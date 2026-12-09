@@ -1,3 +1,4 @@
+import { translate } from '../../language';
 import React, { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useV2Theme } from '../design/ThemeProvider';
@@ -123,16 +124,16 @@ export function ListToolbar({
               value={filter.value}
               options={filter.options}
               onChange={filter.onChange}
-              placeholder={filter.placeholder || 'All'}
+              placeholder={filter.placeholder || translate("All")}
             />
           ))}
           {sortOptions.length ? (
             <ComboBox
-              label="Sort by"
+              label={translate("Sort by")}
               value={sortValue}
               options={sortOptions}
               onChange={onSortChange}
-              placeholder="Choose sort order"
+              placeholder={translate("Choose sort order")}
             />
           ) : null}
           {onSortDirectionChange ? (
@@ -150,11 +151,11 @@ export function ListToolbar({
               }}
             >
               <Text style={[typography.button, { color: colors.secondaryButtonText }]}>
-                {sortDirection === 'asc' ? 'Ascending' : 'Descending'}
+                {sortDirection === 'asc' ? translate("Ascending") : translate("Descending")}
               </Text>
             </Pressable>
           ) : null}
-          {onClear ? <Button title="Clear filters" variant="ghost" onPress={onClear} /> : null}
+          {onClear ? <Button title={translate("Clear filters")} variant="ghost" onPress={onClear} /> : null}
         </View>
       ) : null}
     </View>

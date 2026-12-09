@@ -23,6 +23,7 @@ import {HelpScreen} from '../../screens/HelpScreen';
 import {AccountSecurityScreen} from '../../screens/AccountSecurityScreen';
 import {ProfileScreen} from '../../screens/ProfileScreen';
 import {SignOutControl} from '../../components/SignOutControl';
+import { translate, useLanguage } from '../../language';
 const Tab=createBottomTabNavigator();
 const Stack=createNativeStackNavigator();
 const DETAIL=[
@@ -50,11 +51,11 @@ const ThemedResidentProfile = withAppearanceRefresh(ResidentProfile);
 const ThemedPersonalProfile = withAppearanceRefresh(PersonalProfile);
 const ThemedCommunitySettings = withAppearanceRefresh(CommunitySettings);
 function CommunitySettings({navigation}){
- return <Screen header={<Header title="Settings" onBack={navigation.goBack}/>}>
+ return <Screen header={<Header title={translate("Settings")} onBack={navigation.goBack}/>}>
    <NotificationSettings/>
    <Card>
-     <ListItem title="Account security" icon="shield-checkmark-outline" onPress={()=>navigation.navigate('AccountSecurity')}/>
-     <ListItem title="Help & tutorials" icon="help-circle-outline" onPress={()=>navigation.navigate('Help')} divider={false}/>
+     <ListItem title={translate("Account security")} icon="shield-checkmark-outline" onPress={()=>navigation.navigate('AccountSecurity')}/>
+     <ListItem title={translate("Help & tutorials")} icon="help-circle-outline" onPress={()=>navigation.navigate('Help')} divider={false}/>
    </Card>
    <SignOutControl/>
  </Screen>;
@@ -76,11 +77,11 @@ function ResidentServices({route,navigation}){
  const {active,allowed,online,loading,error,refresh}=useMembership();
  const section=route.params?.section||'all';
  const title=HOA_SERVICE_TITLES.get(section);
- const header=<Header title={title||'HOA services'} subtitle={COMMUNITY_NAME} onBack={navigation.goBack}/>;
+ const header=<Header title={translate(title||'HOA services')} subtitle={COMMUNITY_NAME} onBack={navigation.goBack}/>;
  if(online!==true)return <Screen header={header} onRefresh={refresh}><OnlineOnlyNotice onRetry={refresh}/></Screen>;
- if(loading && !allowed)return <Screen header={header}><Skeleton label="Confirming approved residency…"/></Screen>;
- if(!allowed)return <Screen header={header} onRefresh={refresh}><ErrorState message={error||'Your HOA membership is not active. Open the HOA tab to check its status.'} onRetry={refresh}/></Screen>;
- if(!title&&section!=='all')return <Screen header={header}><ErrorState message="This HOA service is not available."/></Screen>;
+ if(loading && !allowed)return <Screen header={header}><Skeleton label={translate("Confirming approved residency…")}/></Screen>;
+ if(!allowed)return <Screen header={header} onRefresh={refresh}><ErrorState message={error||translate("Your HOA membership is not active. Open the HOA tab to check its status.")} onRetry={refresh}/></Screen>;
+ if(!title&&section!=='all')return <Screen header={header}><ErrorState message={translate("This HOA service is not available.")}/></Screen>;
  if(section==='facilities')return <FacilitiesScreen header={header} navigation={navigation} subdivisionId={active.subdivision_id}/>;
  if(section==='facilityDetails')return <FacilityDetailsScreen header={header} navigation={navigation} subdivisionId={active.subdivision_id}
    facilityId={route.params?.facilityId}/>;
@@ -91,8 +92,8 @@ function ResidentServices({route,navigation}){
 function GuardAccessCheck(){
  const {colors,spacing}=useV2Theme();
  const {online,loading,allowed,error,refresh}=useMembership();
- if(online!==true)return <Screen header={<Header title="Guard account"/>} onRefresh={refresh}><OnlineOnlyNotice onRetry={refresh}/><SignOutControl/></Screen>;
- if(loading)return <Screen header={<Header title="Guard account"/>}><Skeleton label="Checking staff invitation…"/></Screen>;
+ if(online!==true)return <Screen header={<Header title={translate("Guard account")}/>} onRefresh={refresh}><OnlineOnlyNotice onRetry={refresh}/><SignOutControl/></Screen>;
+ if(loading)return <Screen header={<Header title={translate("Guard account")}/>}><Skeleton label={translate("Checking staff invitation…")}/></Screen>;
  if(!allowed)return <View style={{flex:1}}>
    <View style={{flex:1}}><HOAGuardScreen section="all" onAccessRefresh={refresh}/></View>
    <View style={{paddingHorizontal:spacing.lg,paddingBottom:spacing.md,backgroundColor:colors.background}}><SignOutControl/></View>
@@ -126,11 +127,12 @@ export function RoleTabs({mode}){
 }
 function TabsForRole({mode}) {return <RoleTabs mode={mode}/>;}
 export function SignedInNavigation({mode}){
+ useLanguage(state=>state.choice);
  return <Stack.Navigator key={mode} screenOptions={{headerShown:false}}>
    <Stack.Screen name="Tabs">{()=> <TabsForRole mode={mode}/>}</Stack.Screen>
    {THEMED_DETAIL.filter(([name])=>mode!=='guard'||name!=='Profile').map(([name,Comp,title])=>
-     <Stack.Screen key={name} name={name} options={{title}}
+     <Stack.Screen key={name} name={name} options={{title:translate(title)}}
        component={name==='Settings'&&['resident','guard'].includes(mode)?ThemedCommunitySettings:Comp}/>)}
-   {mode==='resident'?<Stack.Screen name="HOAService" component={ThemedResidentServices} options={{title:'HOA Service'}}/>:null}
+   {mode==='resident'?<Stack.Screen name="HOAService" component={ThemedResidentServices} options={{title:translate('HOA Service')}}/>:null}
   </Stack.Navigator>;
 }

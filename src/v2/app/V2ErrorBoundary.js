@@ -1,3 +1,4 @@
+import { translate } from '../../language';
 import React from 'react';
 import { View, Text, Pressable, useColorScheme } from 'react-native';
 import { getAdminMobileDesign } from '../../design/adminDesignTokens';
@@ -9,13 +10,13 @@ function ErrorFallback({ onRetry }) {
   const system = useColorScheme();
   const {colors,spacing,radii,typography} = getAdminMobileDesign(resolveAppearance(choice,system));
   return <View style={{flex:1,justifyContent:'center',padding:spacing.xl,backgroundColor:colors.background}}>
-    <Text style={[typography.pageTitle,{color:colors.text}]}>Something went wrong</Text>
+    <Text style={[typography.pageTitle,{color:colors.text}]}>{translate("Something went wrong")}</Text>
     <Text style={[typography.body,{color:colors.textSecondary,marginVertical:spacing.lg}]}>
       Please retry. Your local financial records have not been cleared.
     </Text>
     <Pressable accessibilityRole="button" onPress={onRetry}
       style={{backgroundColor:colors.primaryButton,padding:spacing.lg,borderRadius:radii.md,minHeight:48,justifyContent:'center'}}>
-      <Text style={[typography.button,{color:colors.primaryButtonText,textAlign:'center'}]}>Try again</Text>
+      <Text style={[typography.button,{color:colors.primaryButtonText,textAlign:'center'}]}>{translate("Try again")}</Text>
     </Pressable>
   </View>;
 }

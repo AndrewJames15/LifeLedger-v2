@@ -7,6 +7,7 @@ import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {useAuth} from '../../auth';
 import {usePortalMode} from '../../hoa/portalState';
 import {useAppearance} from '../../appearance';
+import {translate} from '../../language';
 import {useAuthDeepLinks} from '../../deepLinks';
 import {ForgotPasswordScreen,NewPasswordScreen} from '../../screens/AuthScreens';
 import {PortalSelectionScreen,HOALoginScreen,HOASignupScreen} from '../../hoa/HOAAuthScreens';
@@ -22,7 +23,7 @@ const ThemedHOALogin = withAppearanceRefresh(HOALoginScreen);
 const ThemedHOASignup = withAppearanceRefresh(HOASignupScreen);
 const ThemedForgotPassword = withAppearanceRefresh(ForgotPasswordScreen);
 const ThemedNewPassword = withAppearanceRefresh(NewPasswordScreen);
-function Spinner({label='Opening LifeLedger…'}){
+function Spinner({label=translate('Opening LifeLedger…')}){
  const {colors,typography,spacing}=useV2Theme();
  return <View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:colors.background,gap:spacing.md}}>
   <ActivityIndicator size="large" color={colors.brand}/><Text style={[typography.body,{color:colors.textSecondary}]}>{label}</Text>

@@ -1,3 +1,4 @@
+import { translate } from '../../language';
 import React, { useEffect, useState } from 'react';
 import { Alert, AppState, Linking, Platform, Switch, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -106,7 +107,7 @@ export function NotificationSettings() {
     catch (error) {
       setErrorText(error?.message || 'Could not update your notification settings.');
       setReload(value => value + 1);
-      Alert.alert('Could not update phone notifications', error?.message);
+      Alert.alert(translate("Could not update phone notifications"), error?.message);
     } finally { setBusy(false); }
   }
 
@@ -163,24 +164,24 @@ export function NotificationSettings() {
   return (
     <Card style={{ gap: spacing.md, marginBottom: spacing.lg }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm }}>
-        <Text accessibilityRole="header" style={[typography.sectionTitle, { color: colors.text }]}>Phone Notifications</Text>
+        <Text accessibilityRole="header" style={[typography.sectionTitle, { color: colors.text }]}>{translate("Phone Notifications")}</Text>
         {allowed && loaded ? <Badge label={status} tone={enabled ? 'success' : blocked ? 'pending' : 'neutral'} /> : null}
       </View>
       <Text style={[typography.body, { color: colors.textSecondary }]}>
-        {!allowed ? 'An active HOA membership and internet connection are needed to change HOA alerts.'
-          : !loaded ? 'Loading your alert preferences…'
-          : setupRequired ? 'This build needs a notification service configuration to deliver phone alerts.'
-          : blocked ? 'Allow notifications in your phone settings to receive alerts.'
-          : guard ? 'Receive alerts when a resident requests a tricycle.'
-          : 'Choose which HOA updates can alert your phone.'}
+        {!allowed ? translate("An active HOA membership and internet connection are needed to change HOA alerts.")
+          : !loaded ? translate("Loading your alert preferences…")
+          : setupRequired ? translate("This build needs a notification service configuration to deliver phone alerts.")
+          : blocked ? translate("Allow notifications in your phone settings to receive alerts.")
+          : guard ? translate("Receive alerts when a resident requests a tricycle.")
+          : translate("Choose which HOA updates can alert your phone.")}
       </Text>
       {errorText ? <Text accessibilityRole="alert" style={[typography.body, { color: colors.status.danger.text }]}>{errorText}</Text> : null}
-      {allowed && !loaded && errorText ? <Button title="Try again" onPress={() => setReload(value => value + 1)} /> : null}
+      {allowed && !loaded && errorText ? <Button title={translate("Try again")} onPress={() => setReload(value => value + 1)} /> : null}
       {allowed && loaded && (registered || (!setupRequired && !blocked)) ? (
-        <Button title={registered ? 'Turn off phone alerts' : 'Turn on phone alerts'} onPress={togglePhoneAlerts} disabled={busy} />
+        <Button title={registered ? translate("Turn off phone alerts") : translate("Turn on phone alerts")} onPress={togglePhoneAlerts} disabled={busy} />
       ) : null}
-      <CardAction label="Phone alert and sound settings" icon="settings-outline"
-        onPress={() => openPhoneSettings().catch(() => Alert.alert('Could not open phone settings'))} />
+      <CardAction label={translate("Phone alert and sound settings")} icon="settings-outline"
+        onPress={() => openPhoneSettings().catch(() => Alert.alert(translate("Could not open phone settings")))} />
       {allowed && loaded && !guard ? PREFERENCES.map(([name, label]) => (
         <View key={name} style={{
           minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.md,

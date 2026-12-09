@@ -1,3 +1,4 @@
+import { translate } from '../../language';
 import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert, Animated, Image, Keyboard, Text, View } from 'react-native';
 import { usePreventRemove } from '@react-navigation/native';
@@ -192,7 +193,7 @@ export function VehicleApplication({ membership, vehicle, onSubmitted, onStepCha
       setStep(1);
       if (!vehicle) setDraft(initialDraft());
       await onSubmitted?.();
-      Alert.alert('Vehicle application submitted', 'The HOA will review your vehicle details and private documents.');
+      Alert.alert(translate("Vehicle application submitted"), 'The HOA will review your vehicle details and private documents.');
     } catch (error) {
       setFailure({ message: error?.message || 'The application could not be submitted.' });
     } finally {
@@ -221,7 +222,7 @@ export function VehicleApplication({ membership, vehicle, onSubmitted, onStepCha
         style={{ width: 112, height: 84, backgroundColor: colors.surfaceAlt, borderRadius: radii.md }}/> : null}
       {file ? <>
         {file.name ? <Text numberOfLines={2} style={caption}>{file.name}</Text> : null}
-        <Badge label="Uploaded" tone="success"/>
+        <Badge label={translate("Uploaded")} tone="success"/>
       </> : null}
       {failure?.key === key ? <Text accessibilityRole="alert" style={errorStyle}>{failure.message}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
@@ -235,40 +236,40 @@ export function VehicleApplication({ membership, vehicle, onSubmitted, onStepCha
 
   return <ResidentFormStack>
     {step === 1 ? <>
-      <Text accessibilityRole="header" style={heading}>Vehicle Information and Photo</Text>
+      <Text accessibilityRole="header" style={heading}>{translate("Vehicle Information and Photo")}</Text>
       {renderVehicleField('plate_number', 'Plate Number', 24)}
       <View style={{ gap: spacing.xs }}>
-        <ResidentSelect label="Vehicle Type" value={draft.vehicle_type} options={typeOptions}
+        <ResidentSelect label={translate("Vehicle Type")} value={draft.vehicle_type} options={typeOptions}
           disabled={blocked} onChange={value => edit('vehicle_type', value)}/>
-        {!draft.vehicle_type ? <Text style={caption}>Vehicle type is required.</Text> : null}
+        {!draft.vehicle_type ? <Text style={caption}>{translate("Vehicle type is required.")}</Text> : null}
       </View>
       {renderVehicleField('make', 'Vehicle Make', 80)}
       {renderVehicleField('model', 'Vehicle Model', 80)}
       {renderVehicleField('color', 'Vehicle Color', 40)}
       {renderUpload(VEHICLE_PHOTO)}
-      <Button title="Next" disabled={blocked || !canContinue} onPress={() => showStep(2)}/>
+      <Button title={translate("Next")} disabled={blocked || !canContinue} onPress={() => showStep(2)}/>
     </> : <>
-      <Text accessibilityRole="header" style={heading}>Required Documents</Text>
+      <Text accessibilityRole="header" style={heading}>{translate("Required Documents")}</Text>
       <Text style={[typography.body, { color: colors.textSecondary }]}>
         Upload JPG, PNG, or PDF files up to 10 MB each. HOA reviewers can open them after you submit.
       </Text>
       <View style={{ gap: spacing.xs }}>
-        <ResidentSelect label="Registered Owner" value={draft.registration_ownership} options={OWNERSHIP}
+        <ResidentSelect label={translate("Registered Owner")} value={draft.registration_ownership} options={OWNERSHIP}
           disabled={blocked} onChange={value => edit('registration_ownership', value)}/>
         <Text style={caption}>Choose the registered owner to see which documents you need.</Text>
       </View>
       <View style={{gap:spacing.md}}>
-        <Text accessibilityRole="header" style={heading}>Vehicle Documents</Text>
+        <Text accessibilityRole="header" style={heading}>{translate("Vehicle Documents")}</Text>
         {vehicleDocuments.map(renderUpload)}
       </View>
       <View style={{gap:spacing.md}}>
-        <Text accessibilityRole="header" style={heading}>Resident Documents</Text>
+        <Text accessibilityRole="header" style={heading}>{translate("Resident Documents")}</Text>
         {RESIDENT_DOCUMENTS.map(renderUpload)}
       </View>
       {failure && !failure.key ? <Text accessibilityRole="alert" style={errorStyle}>{failure.message}</Text> : null}
       <View style={{gap:spacing.md}}>
-        <Button title="Back" variant="secondary" disabled={blocked} onPress={() => showStep(1)}/>
-        <Button title={vehicle ? 'Resubmit Vehicle Sticker Request' : 'Submit Vehicle Sticker Request'}
+        <Button title={translate("Back")} variant="secondary" disabled={blocked} onPress={() => showStep(1)}/>
+        <Button title={vehicle ? 'Resubmit Vehicle Sticker Request' : translate("Submit Vehicle Sticker Request")}
           loading={sending} disabled={blocked || !canSubmit} onPress={submit}/>
       </View>
     </>}

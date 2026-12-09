@@ -1,3 +1,4 @@
+import { translate } from '../language';
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -86,7 +87,7 @@ export function HelpScreen({ navigation } = {}) {
   const toggle = (key) => setOpen((prev) => { const next = new Set(prev); next.has(key) ? next.delete(key) : next.add(key); return next; });
 
   return (
-    <Screen title="Help & tutorials" onBack={navigation?.goBack}>
+    <Screen title={translate("Help & tutorials")} onBack={navigation?.goBack}>
       {sections.map((sec) => (
         <View key={sec.category}>
           <SectionTitle>{sec.category}</SectionTitle>

@@ -1,3 +1,4 @@
+import { translate } from '../language';
 import React from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -48,7 +49,7 @@ export function AppHeader({ title, subtitle, onBack, right, icon = 'home-outline
       minHeight: sizing.headerHeight, justifyContent: 'center', gap: spacing.sm, paddingVertical: spacing.sm,
     }}>
       <View style={{flexDirection:'row',alignItems:'center',gap:spacing.md}}>
-        {onBack ? <HeaderAction icon="arrow-back" label="Back" onPress={onBack} /> : (
+        {onBack ? <HeaderAction icon="arrow-back" label={translate("Back")} onPress={onBack} /> : (
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{
             width: sizing.mobileTouchTarget, height: sizing.mobileTouchTarget,
             borderRadius: radii.md, backgroundColor: colors.surfaceAlt,

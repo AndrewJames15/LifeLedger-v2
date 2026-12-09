@@ -1,5 +1,6 @@
 // LL_ADMIN_AUTH_DESIGN_V2
 // LifeLedger Google login + responsive auth UI patch, 2026-11-09
+import { translate } from '../language';
 import { RADII } from '../theme';
 import { SPACE, TYPE } from '../theme';
 import { liveStyleSheet } from '../theme';
@@ -34,7 +35,7 @@ function PasswordField({ value, onChangeText, placeholder = '••••••�
         secureTextEntry={hidden} placeholder={placeholder} placeholderTextColor={getAdminAuthColors().textSecondary}
         autoCapitalize="none"
       />
-      <AuthPressable action={hidden ? "Show password" : "Hide password"} accessibilityHint="Toggle password visibility" onPress={() => setHidden((h) => !h)} style={s.eyeBtn} hitSlop={10}>
+      <AuthPressable action={hidden ? translate("Show password") : translate("Hide password")} accessibilityHint={translate("Toggle password visibility")} onPress={() => setHidden((h) => !h)} style={s.eyeBtn} hitSlop={10}>
         <Ionicons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={19} color={C.muted} />
       </AuthPressable>
     </View>
@@ -79,31 +80,31 @@ function AuthForm({ mode, onSwitch, navigation }) {
 
       {isSignup && (
         <>
-          <Text style={s.label}>Confirm password</Text>
+          <Text style={s.label}>{translate("Confirm password")}</Text>
           <PasswordField value={confirm} onChangeText={setConfirm} />
         </>
       )}
 
       {!isSignup && (
-        <AuthTextAction action="Forgot password" label="Forgot password?" align="right"
+        <AuthTextAction action="Forgot password" label={translate("Forgot password?")} align="right"
           style={s.forgotLink} onPress={() => {authTrace('Forgot password','navigation called');navigation.navigate('ForgotPassword');}} />
       )}
 
       {(error || notice) ? <Text style={[s.msg, error && { color: C.danger }]}>{error || notice}</Text> : null}
 
       <View style={s.primaryAction}>
-        <AdminAuthPrimaryButton label={isSignup ? 'Create account' : 'Sign in'} onPress={submit} loading={busy} />
+        <AdminAuthPrimaryButton label={isSignup ? translate("Create account") : translate("Sign in")} onPress={submit} loading={busy} />
       </View>
 
       <View style={s.dividerRow}>
-        <View style={s.dividerLine} /><Text style={s.dividerText}>or</Text><View style={s.dividerLine} />
+        <View style={s.dividerLine} /><Text style={s.dividerText}>{translate("or")}</Text><View style={s.dividerLine} />
       </View>
       <GoogleButton />
 
       <AuthLinkGroup>
         <AuthTextAction action={isSignup?'Personal login link':'Personal signup link'}
           prefix={isSignup ? 'Already have an account? ' : 'New to LifeLedger? '}
-          label={isSignup ? 'Sign in' : 'Create an account'}
+          label={isSignup ? translate("Sign in") : translate("Create an account")}
           onPress={()=>{authTrace('Personal role link','navigation called');onSwitch();}} />
       </AuthLinkGroup>
     </View>
@@ -112,7 +113,7 @@ function AuthForm({ mode, onSwitch, navigation }) {
 
 function SwitchPortalLink() {
   const switchPortal = usePortalMode(s => s.switchPortal);
-  return <AuthTextAction action="Personal switch portal" label="Choose a different portal"
+  return <AuthTextAction action="Personal switch portal" label={translate("Choose a different portal")}
     onPress={switchPortal} style={s.portalLink} />;
 }
 
@@ -177,14 +178,14 @@ export function ForgotPasswordScreen({ navigation }) {
   }
 
   return (
-    <AuthFormLayout title={sent ? 'Check your email' : 'Reset your password'}
+    <AuthFormLayout title={sent ? translate("Check your email") : translate("Reset your password")}
       subtitle={portal === 'personal' ? 'Personal finance & business' : COMMUNITY_NAME}
-      description={sent ? undefined : 'Enter the email address you use to sign in.'}
+      description={sent ? undefined : translate("Enter the email address you use to sign in.")}
       onBack={sent ? undefined : backToSignIn}>
       {sent ? (
         <>
           <AuthFeedback success message={`If an account is associated with ${email.trim()}, you'll receive a reset link. Check your inbox and spam folder.`} />
-          <AdminAuthPrimaryButton label="Back to sign in" onPress={backToSignIn} />
+          <AdminAuthPrimaryButton label={translate("Back to sign in")} onPress={backToSignIn} />
         </>
       ) : (
         <>
@@ -192,7 +193,7 @@ export function ForgotPasswordScreen({ navigation }) {
             editable={!busy} keyboardType="email-address" autoComplete="email"
             returnKeyType="send" onSubmitEditing={() => { if (!busy) submit(); }} />
           <AuthFeedback message={requestError || error} />
-          <AdminAuthPrimaryButton label="Send reset link" onPress={submit} loading={busy} />
+          <AdminAuthPrimaryButton label={translate("Send reset link")} onPress={submit} loading={busy} />
         </>
       )}
     </AuthFormLayout>
@@ -218,17 +219,17 @@ export function NewPasswordScreen() {
   }, error => setNotice(error?.message || 'Unable to update password. Try again.'));
 
   return (
-    <AuthFormLayout title="Set a new password"
+    <AuthFormLayout title={translate("Set a new password")}
       subtitle={portal === 'personal' ? 'Personal finance & business' : COMMUNITY_NAME}>
       <View style={{ gap: spacing.md }}>
-        <AuthPasswordField label="New password" placeholder="Enter a new password" hint="Use at least 12 characters."
+        <AuthPasswordField label={translate("New password")} placeholder={translate("Enter a new password")} hint={translate("Use at least 12 characters.")}
           value={password} onChangeText={setPassword} editable={!busy} autoComplete="new-password"
           returnKeyType="next" onSubmitEditing={() => confirmInput.current?.focus()} />
-        <AuthPasswordField ref={confirmInput} label="Confirm new password" placeholder="Repeat your new password"
+        <AuthPasswordField ref={confirmInput} label={translate("Confirm new password")} placeholder={translate("Repeat your new password")}
           value={confirm} onChangeText={setConfirm} editable={!busy} autoComplete="new-password"
           returnKeyType="go" onSubmitEditing={() => { if (!busy) submit(); }} />
         <AuthFeedback message={notice || error} />
-        <AdminAuthPrimaryButton label="Update password" onPress={submit} loading={busy} />
+        <AdminAuthPrimaryButton label={translate("Update password")} onPress={submit} loading={busy} />
       </View>
     </AuthFormLayout>
   );

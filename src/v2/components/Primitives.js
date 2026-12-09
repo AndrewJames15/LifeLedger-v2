@@ -1,3 +1,4 @@
+import { translate } from '../../language';
 import React from 'react';
 import { ActivityIndicator, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -47,7 +48,7 @@ export function EmptyState({title='Nothing here yet',description,action,onAction
   </View>;
 }
 export function ErrorState({message='Unable to load this screen.',onRetry}) {
-  return <EmptyState title="Something went wrong" description={message} icon="alert-circle-outline" action={onRetry?'Retry':undefined} onAction={onRetry}/>;
+  return <EmptyState title={translate("Something went wrong")} description={message} icon="alert-circle-outline" action={onRetry?translate("Retry"):undefined} onAction={onRetry}/>;
 }
 export function Skeleton({label='Loading…'}) {
   const {colors,spacing,typography}=useMobileDesign();

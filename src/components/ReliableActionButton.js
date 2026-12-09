@@ -2,6 +2,7 @@
  * LifeLedger shared, guarded touch primitive. React Native dp >= 48.
  * Preserves existing handlers; no navigation or API logic belongs here.
  */
+import { translate } from '../language';
 import React, { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 import { C, LAYOUT, RADII, SPACE, TYPE } from '../theme';
@@ -23,7 +24,7 @@ export function ReliablePressable({ onPress, disabled = false, loading = false, 
       }
     } catch (error) {
       if (onError) onError(error);
-      else Alert.alert('Action could not finish', error?.message || 'Please try again.');
+      else Alert.alert(translate("Action could not finish"), error?.message || 'Please try again.');
     } finally {
       locked.current = false;
       setPending(false);

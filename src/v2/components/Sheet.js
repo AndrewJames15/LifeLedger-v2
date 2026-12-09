@@ -1,3 +1,4 @@
+import { translate } from '../../language';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Modal as RNModal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,7 +21,7 @@ export function BottomSheet({visible,onClose,title,children}) {
       }}>
         <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:spacing.md}}>
           <Text accessibilityRole="header" style={[typography.sectionTitle,{flex:1,color:colors.text}]}>{title}</Text>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close"
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={translate("Close")}
             style={({pressed})=>({minWidth:sizing.mobileTouchTarget,minHeight:sizing.mobileTouchTarget,borderRadius:radii.md,
               alignItems:'center',justifyContent:'center',backgroundColor:pressed?colors.hover:colors.surfaceAlt})}>
             <Ionicons name="close" size={sizing.iconStandalone} color={colors.text}/>
@@ -36,7 +37,7 @@ export function ConfirmDialog({visible,title='Confirm',message,onCancel,onConfir
   const {colors,spacing,typography}=useV2Theme();
   return <BottomSheet visible={visible} onClose={onCancel} title={title}>
     <Text style={[typography.body,{color:colors.textSecondary}]}>{message}</Text>
-    <View style={{gap:spacing.md}}><Button title={confirmLabel} variant={danger?'danger':'primary'} onPress={onConfirm}/><Button title="Cancel" variant="secondary" onPress={onCancel}/></View>
+    <View style={{gap:spacing.md}}><Button title={confirmLabel} variant={danger?'danger':'primary'} onPress={onConfirm}/><Button title={translate("Cancel")} variant="secondary" onPress={onCancel}/></View>
   </BottomSheet>;
 }
 /** Selection-only searchable list, deliberately no free-text fallback. */
@@ -63,14 +64,14 @@ export function ComboBox({label,value,options=[],onChange,disabled=false,placeho
     </Pressable>
     {error?<Text style={[typography.caption,{color:colors.status.danger.text}]}>{error}</Text>:null}
     <BottomSheet visible={visible} onClose={()=>setVisible(false)} title={label}>
-      <FormField label="Search" value={query} onChangeText={setQuery} placeholder="Search options"/>
+      <FormField label={translate("Search")} value={query} onChangeText={setQuery} placeholder={translate("Search options")}/>
       <ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight:300,flexShrink:1}}>
-        {!shown.length?<Text style={[typography.body,{color:colors.textSecondary,padding:spacing.lg}]}>No matching options.</Text>:null}
+        {!shown.length?<Text style={[typography.body,{color:colors.textSecondary,padding:spacing.lg}]}>{translate("No matching options.")}</Text>:null}
         {shown.map(x=><Pressable key={String(x.value)} onPress={()=>{onChange?.(x.value);setVisible(false);}} accessibilityRole="button" accessibilityState={{selected:x.value===value}} style={{minHeight:sizing.mobileTouchTarget,paddingVertical:spacing.md,justifyContent:'center',borderBottomWidth:1,borderBottomColor:colors.border}}>
           <Text style={[typography.body,{color:colors.text}]}>{x.label}{x.value===value?'  ✓':''}</Text>
         </Pressable>)}
       </ScrollView>
-      {clearable?<Button variant="ghost" title="Clear selection" onPress={()=>{onChange?.(null);setVisible(false);}}/>:null}
+      {clearable?<Button variant="ghost" title={translate("Clear selection")} onPress={()=>{onChange?.(null);setVisible(false);}}/>:null}
     </BottomSheet>
   </View>;
 }

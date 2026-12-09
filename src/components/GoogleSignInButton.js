@@ -1,5 +1,6 @@
 // LL_ADMIN_AUTH_DESIGN_V2
 /** Shared presentation for existing Supabase Google OAuth: no HOA permissions are granted here. */
+import { translate } from '../language';
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../auth';
@@ -53,9 +54,9 @@ export function GoogleSignInButton({
       ]}
     >
       <View style={s.content}>
-        {busy ? <ActivityIndicator size="small" color={getAdminAuthColors().brand} accessibilityLabel="Connecting to Google" />
+        {busy ? <ActivityIndicator size="small" color={getAdminAuthColors().brand} accessibilityLabel={translate("Connecting to Google")} />
           : <AdminGoogleMark />}
-        <Text style={s.label}>{busy ? 'Connecting to Google…' : label}</Text>
+        <Text style={s.label}>{busy ? translate("Connecting to Google…") : label}</Text>
       </View>
     </Pressable>
   );

@@ -1,3 +1,4 @@
+import { translate } from '../../language';
 import React from 'react';
 import { Text } from 'react-native';
 import { Screen, Header, Card } from '../components';
@@ -7,7 +8,7 @@ import { COMMUNITY_NAME } from '../../hoa/community';
 export function AboutScreen({ navigation }) {
   const { colors, typography, spacing } = useV2Theme();
   return (
-    <Screen header={<Header title="About LifeLedger" onBack={navigation?.goBack} />}>
+    <Screen header={<Header title={translate("About LifeLedger")} onBack={navigation?.goBack} />}>
       <Card style={{ gap: spacing.sm }}>
         <Text style={[typography.sectionTitle, { color: colors.text }]}>LifeLedger HOA</Text>
         <Text style={[typography.body, { color: colors.textSecondary }]}>

@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {V2ShellProviders} from './src/v2/app/V2ShellProviders';
 import {StagingSetupScreen} from './src/v2/app/StagingSetupScreen';
+import {useLanguage} from './src/language';
 const STAGING='https://gwblgxlzlchwvdqpnqao.supabase.co';
 const PRODUCTION='https://zwsztvujodjbnqlzffhh.supabase.co';
 
@@ -21,6 +22,8 @@ function ProductionGate({children}){
 }
 
 export default function App(){
+ useLanguage(state=>state.choice);
+ useEffect(()=>{void useLanguage.getState().hydrate();},[]);
  const production=process.env.EXPO_PUBLIC_LIFELEDGER_RELEASE==='production';
  const expected=production?PRODUCTION:STAGING;
  const url=(process.env.EXPO_PUBLIC_SUPABASE_URL||'').replace(/\/+$/,'');

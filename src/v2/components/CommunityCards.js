@@ -1,3 +1,4 @@
+import { translate } from '../../language';
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -58,10 +59,10 @@ export function AnnouncementCard({ announcement, timeZone, onReadMore, expanded 
     <Card style={{ gap: spacing.sm, ...(unread && { borderColor: colors.brand }) }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {date ? <Badge label={date} tone="neutral" /> : null}
-        {announcement.pinned ? <Badge label="Pinned" tone="info" /> : null}
-        {announcement.priority==='urgent' ? <Badge label="Urgent" tone="danger" /> : null}
+        {announcement.pinned ? <Badge label={translate("Pinned")} tone="info" /> : null}
+        {announcement.priority==='urgent' ? <Badge label={translate("Urgent")} tone="danger" /> : null}
         {announcement.expires_at ? <Badge label={'Ends '+formatCommunityDate(announcement.expires_at,timeZone)} tone="neutral" /> : null}
-        {unread ? <Badge label="Unread" tone="info" /> : null}
+        {unread ? <Badge label={translate("Unread")} tone="info" /> : null}
       </View>
       <Text accessibilityRole="header" style={[typography.sectionTitle, { color: colors.text }]}>{announcement.title}</Text>
       {announcement.body ? (
@@ -70,7 +71,7 @@ export function AnnouncementCard({ announcement, timeZone, onReadMore, expanded 
         </Text>
       ) : null}
       {expanded&&subdivision?<OperationPhotoGallery subdivision={subdivision} purpose="announcement_media" target={announcement.id}/>:null}
-      {onReadMore ? <CardAction label={expanded ? 'Show less' : 'Read more'} onPress={onReadMore}
+      {onReadMore ? <CardAction label={expanded ? translate("Show less") : translate("Read more")} onPress={onReadMore}
         icon={expanded ? 'chevron-up' : 'arrow-forward'} /> : null}
     </Card>
   );
@@ -113,7 +114,7 @@ export function CollectionCard({ schedules, events, phaseId, timeZone }) {
       )}
       {event ? (
         <Text style={[typography.caption, { color: colors.textSecondary, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border }]}>
-          {status === 'Completed' ? 'Completed' : 'Started'} today at {eventTime} in your phase
+          {status === 'Completed' ? translate("Completed") : 'Started'} today at {eventTime} in your phase
         </Text>
       ) : null}
     </Card>

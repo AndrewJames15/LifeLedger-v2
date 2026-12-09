@@ -1,3 +1,4 @@
+import { translate } from '../../language';
 import React, { useCallback, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -93,75 +94,75 @@ export function ResidentHome({ navigation }) {
   const address = data?.address;
   const timeZone = data?.subdivision?.timezone;
   const header = (
-    <Header title="Home" subtitle={COMMUNITY_NAME}
-      right={<HeaderAction icon="notifications-outline" label="Notifications" showLabel
+    <Header title={translate("Home")} subtitle={COMMUNITY_NAME}
+      right={<HeaderAction icon="notifications-outline" label={translate("Notifications")} showLabel
         count={unread} disabled={!allowed} onPress={() => open('notifications')} />} />
   );
 
   return (
     <Screen header={header} onRefresh={allowed ? load : refresh}>
       {online === false ? <OnlineOnlyNotice onRetry={refresh} /> :
-        checking && !allowed ? <Skeleton label="Checking your HOA membership…" /> :
+        checking && !allowed ? <Skeleton label={translate("Checking your HOA membership…")} /> :
         !allowed ? (
           <>
-            <QuickStartCard context="v2-resident-home" title="Get started with LifeLedger HOA"
+            <QuickStartCard context="v2-resident-home" title={translate("Get started with LifeLedger HOA")}
               steps={['Verify your registered phase, block, and lot.', 'View dues and request HOA services.', 'Use Contacts for important numbers or Shuttle for a tricycle.']} />
             <Card style={{ gap: spacing.md }}>
-              <Badge tone={membership?.status === 'pending' ? 'pending' : 'neutral'} label={membership?.status || 'Not verified'} />
-              <Text style={[typography.sectionTitle, { color: colors.text }]}>HOA access requires approval</Text>
+              <Badge tone={membership?.status === 'pending' ? 'pending' : 'neutral'} label={membership?.status || translate("Not verified")} />
+              <Text style={[typography.sectionTitle, { color: colors.text }]}>{translate("HOA access requires approval")}</Text>
               <Text style={[typography.body, { color: colors.textSecondary }]}>
-                {verifyError || 'Open the HOA tab to verify your address or see your application status.'}
+                {verifyError || translate("Open the HOA tab to verify your address or see your application status.")}
               </Text>
-              <Button title="Open HOA verification" onPress={() => navigation.navigate('HOA')} />
+              <Button title={translate("Open HOA verification")} onPress={() => navigation.navigate('HOA')} />
             </Card>
           </>
         ) : (
           <>
             <View style={{ gap: spacing.sm, paddingVertical: spacing.xs }}>
               <Text accessibilityRole="header" style={[typography.pageTitle, { color: colors.text }]}>
-                Welcome, {active.full_name || 'resident'}
+                {translate("Welcome,")} {active.full_name || 'resident'}
               </Text>
             </View>
             {address ? <ResidentPropertyLocation key={scope} propertyId={propertyId} property={address} subdivision={subdivisionId} /> : null}
             {error ? <ErrorState message={error} onRetry={load} /> : null}
-            {!data && !error ? <Skeleton label="Loading HOA updates…" /> : null}
+            {!data && !error ? <Skeleton label={translate("Loading HOA updates…")} /> : null}
             {data ? (
               <>
                 <Card style={{ gap: spacing.md }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm }}>
-                    <Text accessibilityRole="header" style={[typography.sectionTitle, { color: colors.text }]}>HOA dues</Text>
-                    <Badge tone={dues.length ? 'pending' : 'success'} label={dues.length ? 'Payment due' : 'Up to date'} />
+                    <Text accessibilityRole="header" style={[typography.sectionTitle, { color: colors.text }]}>{translate("HOA dues")}</Text>
+                    <Badge tone={dues.length ? 'pending' : 'success'} label={dues.length ? translate("Payment due") : translate("Up to date")} />
                   </View>
                   <Text style={[typography.display, { color: colors.text }]}>
                     {'₱' + total.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </Text>
                   <Text style={[typography.body, { color: colors.textSecondary }]}>
-                    {nextDue ? 'Next due ' + formatResidentDate(nextDue.due_date) : 'No unpaid due date recorded'}
+                    {nextDue ? translate('Next due {date}', { date: formatResidentDate(nextDue.due_date) }) : translate("No unpaid due date recorded")}
                   </Text>
-                  <Button title="Pay now" onPress={() => open('dues')} />
+                  <Button title={translate("Pay now")} onPress={() => open('dues')} />
                 </Card>
                 <View style={{gap:spacing.sm}}>
-                  <SectionHeader title="Latest announcement" action="View all" onAction={() => open('announcements')} />
+                  <SectionHeader title={translate("Latest announcement")} action={translate('View all')} onAction={() => open('announcements')} />
                   {visibleAnnouncement(data.announcement,announcementNow) ? (
                     <AnnouncementCard announcement={data.announcement} timeZone={timeZone}
                       onReadMore={() => open('announcements', data.announcement.id)} />
-                  ) : <EmptyState icon="megaphone-outline" title="No announcements yet" />}
+                  ) : <EmptyState icon="megaphone-outline" title={translate("No announcements yet")} />}
                 </View>
                 <View style={{gap:spacing.sm}}>
-                  <SectionHeader title="Garbage collection" action="View schedule" onAction={() => open('garbage')} />
+                  <SectionHeader title={translate("Garbage collection")} action={translate('View schedule')} onAction={() => open('garbage')} />
                   <CollectionCard schedules={data.schedules} events={data.events} phaseId={address?.phase_id} timeZone={timeZone} />
                 </View>
               </>
             ) : null}
             <View style={{gap:spacing.md}}>
-              <SectionHeader title="Quick actions" />
+              <SectionHeader title={translate("Quick actions")} />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
                 {ACTIONS.map(([title, icon, section]) => (
-                  <QuickActionTile key={section} title={title} icon={icon} onPress={() => open(section)} />
+                  <QuickActionTile key={section} title={translate(title)} icon={icon} onPress={() => open(section)} />
                 ))}
               </View>
             </View>
-            <QuickStartCard context="v2-resident-home" title="Get started with LifeLedger HOA"
+            <QuickStartCard context="v2-resident-home" title={translate("Get started with LifeLedger HOA")}
               steps={['View dues and request HOA services.', 'Use Contacts for important numbers or Shuttle for a tricycle.']} />
           </>
         )}

@@ -3,6 +3,7 @@
  * Presentation-only: no Supabase client, mutations, membership logic, or local finance data.
  * The existing Admin design tokens are the source of truth.
  */
+import { translate } from '../language';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, Alert, Platform, Pressable, ScrollView, Text, TextInput,
@@ -35,7 +36,7 @@ export function useAsyncAction(action) {
     setBusy(true);
     try { return await actionRef.current?.(...args); }
     catch (error) {
-      Alert.alert('Unable to complete action', error?.message || 'Check your connection and try again.');
+      Alert.alert(translate("Unable to complete action"), error?.message || translate("Check your connection and try again."));
     } finally {
       running.current = false;
       setBusy(false);
@@ -96,7 +97,7 @@ export function HOACard({ title, children, help, icon }) {
         onPress={() => Alert.alert(title, help)}
         style={{ minWidth: adminSizing.mobileTouchTarget, minHeight: adminSizing.mobileTouchTarget,
           paddingHorizontal: adminSpacing.sm, justifyContent: 'center', alignItems: 'center' }}>
-        <Text style={{ ...adminTypography.caption, color:colors.brand, fontWeight:'700' }}>Help</Text>
+        <Text style={{ ...adminTypography.caption, color:colors.brand, fontWeight:'700' }}>{translate("Help")}</Text>
       </Pressable> : null}
     </View> : null}
     {children}
@@ -219,16 +220,16 @@ export function HOAPortalHeader({ title, backAction, right }) {
       <Text accessibilityRole="header" numberOfLines={2} maxFontSizeMultiplier={1.3}
         style={{...adminTypography.sectionTitle,color:colors.primaryButtonText}}>{title}</Text>
     </View>
-    {backAction ? <Pressable accessibilityRole="button" accessibilityLabel="Back"
+    {backAction ? <Pressable accessibilityRole="button" accessibilityLabel={translate("Back")}
       onPress={backAction} style={{ minWidth:adminSizing.mobileTouchTarget,minHeight:adminSizing.mobileTouchTarget,alignItems:'center',justifyContent:'center',
         borderRadius:adminRadii.md,borderWidth:1,borderColor:colors.themeToggle.border }}>
-      <Text style={{color:colors.primaryButtonText,...adminTypography.button}}>Back</Text>
+      <Text style={{color:colors.primaryButtonText,...adminTypography.button}}>{translate("Back")}</Text>
     </Pressable> : null}
-    <Pressable accessibilityRole="switch" accessibilityLabel="Dark appearance"
+    <Pressable accessibilityRole="switch" accessibilityLabel={translate("Dark appearance")}
       accessibilityHint="Switch between Light and Dark mode"
       accessibilityState={{checked:dark}}
       onPress={() => selectAppearance(dark ? 'light' : 'dark').catch(error =>
-        Alert.alert('Could not change theme', error?.message || 'Try again.'))}
+        Alert.alert(translate("Could not change theme"), error?.message || translate("Try again.")))}
       style={{ minWidth:adminSizing.mobileTouchTarget,minHeight:adminSizing.mobileTouchTarget, alignItems:'center',justifyContent:'center' }}>
       <View style={{ width:adminSizing.themeSwitchWidth,height:adminSizing.themeSwitchHeight,
         borderRadius:adminRadii.pill, backgroundColor:colors.themeToggle.background,
@@ -273,12 +274,12 @@ export function useHOAConnectivity() {
 export function HOAOnlineOnlyNotice({ online, onRetry }) {
   const { colors } = useAdminStyle();
   return <View style={{ flex:1, padding:adminSpacing.lg, backgroundColor:colors.background }}>
-    <HOACard title={online === null ? 'Checking connection' : 'Needs an internet connection'} icon="bell">
+    <HOACard title={online === null ? translate("Checking connection") : translate("Needs an internet connection")} icon="bell">
       <HOAMuted>{online === null
         ? 'Checking whether HOA services are available.'
         : 'HOA services are online only. Your personal Finance and Business data remain available offline.'}</HOAMuted>
       {online === null ? <ActivityIndicator color={colors.brand}/> : null}
-      <HOAButton title="Retry connection" onPress={onRetry} variant="secondary"/>
+      <HOAButton title={translate("Retry connection")} onPress={onRetry} variant="secondary"/>
     </HOACard>
   </View>;
 }

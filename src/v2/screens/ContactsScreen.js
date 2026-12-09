@@ -1,3 +1,4 @@
+import { translate } from '../../language';
 import React,{useCallback,useEffect,useState} from 'react';
 import {Linking,Pressable,Text,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
@@ -46,12 +47,12 @@ export function ContactsScreen(){
       setState(current=>({...current,error:error?.message||'This phone number could not be opened.'}));
     }
   }
-  const header=<Header title="Contacts" subtitle="Emergency and service numbers" icon="call-outline"/>;
+  const header=<Header title={translate("Contacts")} subtitle={translate("Emergency and service numbers")} icon="call-outline"/>;
   if(online===false)return <Screen header={header} onRefresh={refresh}><OnlineOnlyNotice onRetry={refresh}/></Screen>;
-  if(checking&&!allowed)return <Screen header={header}><Skeleton label="Checking HOA access…"/></Screen>;
+  if(checking&&!allowed)return <Screen header={header}><Skeleton label={translate("Checking HOA access…")}/></Screen>;
   if(!allowed)return <Screen header={header} onRefresh={refresh}><ErrorState message="An approved resident membership is required to view HOA contacts." onRetry={refresh}/></Screen>;
   return <Screen header={header} onRefresh={()=>load({background:true})}>
-    {state.error?<ErrorState message={state.error} onRetry={load}/>:state.loading?<Skeleton label="Loading contacts…"/>:contacts.length?contacts.map(contact=><Card key={contact.id}>
+    {state.error?<ErrorState message={state.error} onRetry={load}/>:state.loading?<Skeleton label={translate("Loading contacts…")}/>:contacts.length?contacts.map(contact=><Card key={contact.id}>
       <View style={{flexDirection:'row',alignItems:'center',gap:spacing.md}}>
         <View style={{flex:1,minWidth:0,gap:spacing.xs}}>
           <Text style={[typography.sectionTitle,{color:colors.text}]}>{contact.name}</Text>
@@ -63,6 +64,6 @@ export function ContactsScreen(){
           <Ionicons name="call" size={22} color={colors.primaryButtonText}/>
         </Pressable>
       </View>
-    </Card>):<EmptyState icon="call-outline" title="No contacts published yet" description="The HOA administrator can add emergency and subdivision service contacts from the Admin Panel."/>}
+    </Card>):<EmptyState icon="call-outline" title={translate("No contacts published yet")} description="The HOA administrator can add emergency and subdivision service contacts from the Admin Panel."/>}
   </Screen>;
 }
