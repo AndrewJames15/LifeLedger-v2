@@ -23,8 +23,8 @@ for(const f of ['App.js','index.js']){
 }
 // App.js loads this default export after validating the staging configuration.
 const appEntry=path.join(root,'src','v2','app','FullV2App.js');
-const residentHome=path.join(root,'src','v2','screens','ResidentHome.js');
-const program=ts.createProgram([appEntry,residentHome],{
+const residentScreens=['src/v2/screens/ResidentHome.js','src/hoa/ResidentApprovalStatusScreen.js'];
+const program=ts.createProgram([appEntry,...residentScreens.map(screen=>path.join(root,screen))],{
  allowJs:true,checkJs:true,jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,noResolve:true,types:[],
 });
 const entrySource=program.getSourceFile(appEntry);
@@ -33,12 +33,13 @@ const entryModule=entrySource&&checker.getSymbolAtLocation(entrySource);
 if(!entryModule||!checker.getExportsOfModule(entryModule).some(symbol=>symbol.getName()==='default')){
  failures.push('src/v2/app/FullV2App.js: Missing default export required by App.js.');
 }
-// Catch references to bindings removed from Resident Home, even when the JSX parses.
-const residentSource=program.getSourceFile(residentHome);
-if(residentSource){
+// Catch missing bindings in resident routes, even when the JSX parses.
+for(const screen of residentScreens){
+ const residentSource=program.getSourceFile(path.join(root,screen));
+ if(!residentSource)continue;
  for(const diagnostic of program.getSemanticDiagnostics(residentSource)){
   if(diagnostic.code===2304||diagnostic.code===2552){
-   failures.push(`${path.relative(root,residentHome)}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText,' ')}`);
+   failures.push(`${screen}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText,' ')}`);
   }
  }
 }

@@ -1,5 +1,4 @@
 /**
-import { ResidentCommunityRequests } from '../v2/screens/ResidentCommunity';
  * HOA resident membership status screen (mobile-only UI).
  *
  * Every status comes from existing RLS-protected hoa_memberships data.
@@ -7,7 +6,7 @@ import { ResidentCommunityRequests } from '../v2/screens/ResidentCommunity';
  * or bypass the server-side HOA permission checks.
  */
 import { translate } from '../language';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Screen } from '../v2/components/Screen';
 import { AppHeader } from '../components/AppHeader';
@@ -15,8 +14,31 @@ import { COMMUNITY_NAME } from './community';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../auth';
 import { C, RADII, SPACE, TYPE, liveStyleSheet } from '../theme';
+import { ResidentCommunityRequests } from '../v2/screens/ResidentCommunity';
+
+const RESIDENCY_DOCUMENTS = [
+  {
+    key: 'photo-id',
+    title: 'Photo ID',
+    hint: 'Attach a clear photo or scan of a valid ID.',
+    action: 'Upload photo ID',
+  },
+  {
+    key: 'residency-proof',
+    title: 'Proof of residency',
+    hint: 'Attach a lease, ownership document, or other HOA-approved proof showing your address.',
+    action: 'Upload proof of residency',
+  },
+];
 
 const STATUS_DETAILS = {
+  documentsNeeded: {
+    icon: 'document-attach-outline',
+    title: 'Complete your residency documents',
+    label: 'Documents needed',
+    body: 'Upload a photo ID and proof of residency for HOA review.',
+    hint: 'You can return later to upload a missing document.',
+  },
   pending: {
     icon: 'time-outline',
     title: 'Waiting for HOA verification',
@@ -52,14 +74,15 @@ const s = liveStyleSheet(() => StyleSheet.create({
   divider: { borderTopWidth: 1, borderTopColor: C.line, marginVertical: SPACE.lg },
   label: { fontSize: TYPE.sm, fontWeight: '700', color: C.ink, marginBottom: SPACE.xs },
   detail: { fontSize: TYPE.sm, color: C.muted, lineHeight: 20 },
+  document: { marginTop: SPACE.lg },
   proofRow: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACE.sm, paddingVertical: SPACE.xs },
   proofText: { color: C.ink, fontSize: TYPE.xs, flex: 1 },
   button: { minHeight: 48, borderRadius: RADII.md, justifyContent: 'center', alignItems: 'center',
     paddingVertical: SPACE.md, paddingHorizontal: SPACE.lg, marginTop: SPACE.md, flexDirection: 'row', gap: SPACE.sm },
   buttonPrimary: { backgroundColor: C.primary },
   buttonSecondary: { borderWidth: 1, borderColor: C.line, backgroundColor: C.card },
-  buttonLabelPrimary: { color: C.onPrimary, fontSize: TYPE.sm, fontWeight: '700' },
-  buttonLabelSecondary: { color: C.primary, fontSize: TYPE.sm, fontWeight: '700' },
+  buttonLabelPrimary: { color: C.onPrimary, fontSize: TYPE.sm, fontWeight: '700', flexShrink: 1, textAlign: 'center' },
+  buttonLabelSecondary: { color: C.primary, fontSize: TYPE.sm, fontWeight: '700', flexShrink: 1, textAlign: 'center' },
   disabled: { opacity: 0.5 },
 }));
 
@@ -79,6 +102,13 @@ function Action({ title, onPress, disabled, primary = false, loading = false, ic
   </Pressable>;
 }
 
+function UploadedFiles({ files }) {
+  return files.map(file => <View key={file.id} style={s.proofRow}>
+    <Ionicons name="checkmark-circle-outline" color={C.primary} size={17}/>
+    <Text style={s.proofText} numberOfLines={2}>{file.display_name || translate("Uploaded document")}</Text>
+  </View>);
+}
+
 export function ResidentApprovalStatusScreen({
   membership, attachments = [], working,
   onUploadEvidence, onCommunityUpload, onRefresh,
@@ -86,21 +116,39 @@ export function ResidentApprovalStatusScreen({
 }) {
   const signOut = useAuth(state => state.signOut);
   const [busy, setBusy] = useState('');
-  const status = STATUS_DETAILS[membership?.status] || STATUS_DETAILS.pending;
+  const actionInProgress = useRef(false);
   const isPending = membership?.status === 'pending';
+  const canUpload = isPending || membership?.status === 'rejected';
   const tint = isPending ? C.gold : C.danger;
   const tone = isPending ? C.goldDim : C.dangerDim;
   const disabled = !!busy || !!working;
-  const proofs = attachments.filter(item => item.kind === 'residency' && item.reference_id === membership?.id);
+  const proofs = attachments
+    .filter(item => item.kind === 'residency' && item.reference_id === membership?.id)
+    .map(file => {
+      const filename = file.object_path?.split('/').pop();
+      const type = RESIDENCY_DOCUMENTS.find(document => filename?.startsWith(`${document.key}-`));
+      return { file, type };
+    });
+  const documents = RESIDENCY_DOCUMENTS.map(document => ({
+    ...document,
+    files: proofs.filter(proof => proof.type === document).map(proof => proof.file),
+  }));
+  const previousFiles = proofs.filter(proof => !proof.type).map(proof => proof.file);
+  const needsDocuments = isPending && documents.some(document => !document.files.length);
+  const status = needsDocuments ? STATUS_DETAILS.documentsNeeded : STATUS_DETAILS[membership?.status] || STATUS_DETAILS.pending;
 
   async function handle(name, action) {
-    if (disabled) return;
+    if (disabled || actionInProgress.current) return;
+    actionInProgress.current = true;
     setBusy(name);
     try { await action(); }
     catch (error) {
       Alert.alert(translate("Action could not finish"), error?.message || translate("Check your connection and try again."));
     }
-    finally { setBusy(''); }
+    finally {
+      actionInProgress.current = false;
+      setBusy('');
+    }
   }
 
   async function returnToLogin() {
@@ -119,10 +167,10 @@ export function ResidentApprovalStatusScreen({
       <View style={[s.iconPanel, { backgroundColor: tone }]}>
         <Ionicons name={status.icon} size={34} color={tint} />
       </View>
-      <Text style={[s.status, { color: tint }]}>{status.label}</Text>
-      <Text style={s.title}>{status.title}</Text>
-      <Text style={s.description}>{status.body}</Text>
-      <Text style={s.hint}>{status.hint}</Text>
+      <Text style={[s.status, { color: tint }]}>{translate(status.label)}</Text>
+      <Text style={s.title}>{translate(status.title)}</Text>
+      <Text style={s.description}>{translate(status.body)}</Text>
+      <Text style={s.hint}>{translate(status.hint)}</Text>
       {membership?.full_name ? <>
         <View style={s.divider} />
         <Text style={s.label}>{translate("Application name")}</Text>
@@ -130,13 +178,20 @@ export function ResidentApprovalStatusScreen({
       </> : null}
       <View style={s.divider} />
       <Text style={s.label}>{translate("Residency documents")}</Text>
-      <Text style={s.detail}>{translate("Your HOA may request proof of ownership or tenancy. Avoid unnecessary personal ID numbers.")}</Text>
-      {proofs.map(file => <View key={file.id} style={s.proofRow}>
-        <Ionicons name="document-attach-outline" color={C.primary} size={17}/>
-        <Text style={s.proofText} numberOfLines={2}>{file.display_name || translate("Uploaded document")}</Text>
-      </View>)}
-      <Action title={translate("Upload residency evidence")} icon="cloud-upload-outline"
-        disabled={disabled} loading={busy === 'upload'} onPress={() => handle('upload', onUploadEvidence)} />
+      {canUpload ? <Text style={s.detail}>{translate("Use a JPG, PNG, or PDF file up to 10 MB for each document. Only you and authorized HOA reviewers can access your files.")}</Text> : null}
+      {documents.map(({ files, ...document }) => (
+        canUpload || files.length ? <View key={document.key} style={s.document}>
+          <Text style={s.label}>{translate(document.title)}</Text>
+          {files.length ? <UploadedFiles files={files} /> : <Text style={s.detail}>{translate(document.hint)}</Text>}
+          {canUpload ? <Action title={translate(document.action)} icon="cloud-upload-outline"
+            disabled={disabled} loading={busy === document.key}
+            onPress={() => handle(document.key, () => onUploadEvidence(document))} /> : null}
+        </View> : null
+      ))}
+      {previousFiles.length ? <View style={s.document}>
+        <Text style={s.label}>{translate("Previously uploaded files")}</Text>
+        <UploadedFiles files={previousFiles} />
+      </View> : null}
       <Action title={translate("Check verification status")} icon="refresh-outline"
         disabled={disabled} loading={busy === 'refresh'} onPress={() => handle('refresh', onRefresh)} />
       <Action title={translate("Return to Login")} icon="log-out-outline" primary

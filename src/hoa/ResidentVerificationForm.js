@@ -165,7 +165,9 @@ export function ResidentVerificationForm({
       placeholder="e.g. 09171234567" keyboardType="phone-pad" autoCapitalize="none"
       onChangeText={v=>{setPhone(v);setDetailsError('');}} maxLength={24}
       error={attempted&&detailsError&&!detailsError.includes('name')?detailsError:null}/>
-    <PrimaryAction title={working?translate("Submitting request…"):'Submit residency verification request'}
+    <Text style={[s.sectionLabel,{marginTop:SPACE.lg}]}>{translate("3. Residency documents")}</Text>
+    <Text style={s.help}>{translate("After submitting, upload a photo ID and supporting proof of residency.")}</Text>
+    <PrimaryAction title={working?translate("Submitting request…"):translate("Submit residency verification request")}
       disabled={working||!property} onPress={handleSubmit}/>
     {!property?<Text style={s.footerHint}>Verify your address first to enable submission.</Text>:null}
   </View>;

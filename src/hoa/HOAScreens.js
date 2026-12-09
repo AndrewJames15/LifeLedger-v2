@@ -93,7 +93,7 @@ async function callHoa(name,args){
  return data;
 }
 async function authenticatedUser(){const {data:{user},error}=await supabase.auth.getUser();if(error)throw error;if(!user)throw new Error('Sign in to your LifeLedger account first.');return user;}
-async function privateUpload(kind,subdivisionId,userId,referenceId){
+async function privateUpload(kind,subdivisionId,userId,referenceId,document){
  const picked=await DocumentPicker.getDocumentAsync({copyToCacheDirectory:true,type:['image/jpeg','image/png','application/pdf']});
  if(picked.canceled||!picked.assets?.length)return null;
  const asset=picked.assets[0];
@@ -101,18 +101,21 @@ async function privateUpload(kind,subdivisionId,userId,referenceId){
  if(!acceptable.includes(asset.mimeType)||(asset.size&&asset.size>10*1024*1024))throw new Error('Choose a JPG, PNG or PDF file under 10 MB.');
  // Filename is server-independent and has no path supplied by the uploader.
  const extension=asset.mimeType==='application/pdf'?'pdf':asset.mimeType==='image/png'?'png':'jpg';
- const filename=`${Date.now()}-${Math.random().toString(36).slice(2,12)}.${extension}`;
+ const prefix=document?`${document.key}-`:'';
+ const filename=`${prefix}${Date.now()}-${Math.random().toString(36).slice(2,12)}.${extension}`;
  const path=`${kind}/${subdivisionId}/${userId}/${referenceId}/${filename}`;
  const bytes=await new File(asset.uri).bytes();
  if(bytes.length>10*1024*1024)throw new Error('This file is larger than 10 MB.');
  const {error:uploadError}=await supabase.storage.from('hoa-private').upload(path,bytes,{contentType:asset.mimeType,upsert:false});
  if(uploadError)throw uploadError;
+ const originalName=asset.name?.trim()||translate("Uploaded document");
+ const displayName=document?`${document.title} - ${originalName}`:originalName;
  const {error:metaError}=await supabase.from('hoa_private_attachments').insert({
   subdivision_id:subdivisionId,uploader_id:userId,kind,reference_id:referenceId,
-  object_path:path,display_name:asset.name.slice(0,200)
+  object_path:path,display_name:displayName.slice(0,200)
  });
  if(metaError)throw new Error('File was uploaded but its record could not be saved. Contact HOA support. '+metaError.message);
- return asset.name;
+ return originalName;
 }
 
 // Delivery/construction gate passes extend the existing visitor/vehicle system;
@@ -568,7 +571,9 @@ export function HOAResidentScreen({
   setMembership(m);
   if(!m){clearProtectedResidentData();return;}
   if(m.status!=='active'){clearProtectedResidentData();
-   const ea=await supabase.from('hoa_private_attachments').select('id,display_name,kind,reference_id').eq('kind','residency').eq('reference_id',m.id);
+   const ea=await supabase.from('hoa_private_attachments').select('id,display_name,kind,reference_id,object_path')
+    .eq('kind','residency').eq('reference_id',m.id).eq('subdivision_id',m.subdivision_id)
+    .eq('uploader_id',user.id).order('uploaded_at',{ascending:false});
    if(ea.error)throw ea.error;setAttachments(ea.data||[]);return;
   }
   const [a,c,f,t,r,al,at,sch,vp,issued,vehicles,stickers,electionRows,candidateRows,officerRows,registeredProperty,subdivision,selectedAnnouncement]=await Promise.all([
@@ -660,10 +665,10 @@ export function HOAResidentScreen({
   if(!property||!matchedAddress)throw new Error('Verify your registered address first.');
   const detailsProblem=validateResidentDetails(name,phone);
   if(detailsProblem)throw new Error(detailsProblem);
-  await callHoa('hoa_apply_resident',{p_property:property,p_name:name.trim(),p_phone:phone.trim()});Alert.alert(translate("Application submitted"),translate("Upload residency evidence, then HOA staff must independently verify your address."));
+  await callHoa('hoa_apply_resident',{p_property:property,p_name:name.trim(),p_phone:phone.trim()});
  });}
- async function uploadEvidence(m){await run(async()=>{
-  const user=await authenticatedUser();const file=await privateUpload('residency',m.subdivision_id,user.id,m.id);
+ async function uploadEvidence(m,document){await run(async()=>{
+  const user=await authenticatedUser();const file=await privateUpload('residency',m.subdivision_id,user.id,m.id,document);
   if(file)Alert.alert(translate("Evidence uploaded"),`${file} was added for private HOA verification.`);
  });}
  async function requestDocument(){await run(async()=>{
@@ -793,7 +798,7 @@ export function HOAResidentScreen({
    membership={membership}
    attachments={attachments}
    working={working}
-   onUploadEvidence={() => uploadEvidence(membership)}
+   onUploadEvidence={document => uploadEvidence(membership,document)}
    onCommunityUpload={uploadCommunityEvidence}
    onRefresh={()=>load({background:true})}
   />;
@@ -806,7 +811,7 @@ export function HOAResidentScreen({
   title={membership?.status==='active'?translate("Make the most of HOA services"):translate("Apply for HOA access")}
   steps={membership?.status==='active'
    ? ['Review HOA announcements and collection schedules.', 'Check dues and payment instructions before paying.', 'Request documents, passes, or facilities as needed.']
-   : ['Find your registered phase, block, and lot.', 'Submit your residency application with accurate details.', 'Upload evidence if requested and wait for HOA approval.']} /> : null}
+   : ['Find your registered phase, block, and lot.', 'Submit your residency application with accurate details.', translate("Upload a photo ID and proof of residency for HOA review.")]} /> : null}
  {!signedIn?<Card title={translate("LifeLedger sign-in required")}><Muted>Sign in with a confirmed Supabase/LifeLedger account before applying for an HOA membership.</Muted></Card>:<>
  {!membership?<Card title={translate("Verify your residency")}
   help={`Use your registered address in ${COMMUNITY_NAME}. HOA staff review your application.`}>
@@ -816,12 +821,6 @@ export function HOAResidentScreen({
     name={name} setName={setName} phone={phone} setPhone={setPhone}
     submitApplication={apply}
   />
- </Card>:membership.status!=='active'?<Card title={translate("Verification pending")}>
-  <StatusText>Status: {membership.status}</StatusText>
-  <Muted>Upload proof of ownership/tenancy or another HOA-approved supporting document. Reviewers must confirm your residency against authorized records. Avoid uploading unnecessary ID numbers.</Muted>
-  {attachments.filter(a=>a.kind==='residency'&&a.reference_id===membership.id).map(a=><Text key={a.id} style={styles.line}>Uploaded: {a.display_name}</Text>)}
-  <Button title="Upload residency evidence (PDF / photo)" disabled={working} onPress={()=>uploadEvidence(membership)}/>
-  <Muted>An administrator or secretary must approve the application. Rejected applications require staff assistance to reapply.</Muted>
  </Card>:<>
   {sectionTabs&&onSelectSection?<SectionTabs choices={sectionTabs.map(([id,label])=>[id,translate(label)])} value={section} onChange={onSelectSection} style={{marginBottom:SPACE.lg}}/>:null}
   {(section==='all' || section==='home') && (<Card title={translate("HOA home")}><Muted>{translate("Welcome,")} {membership.full_name||'resident'} · Block {prop?.block||'—'}, Lot {prop?.lot||'—'}</Muted>
