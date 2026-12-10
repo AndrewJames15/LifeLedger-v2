@@ -24,6 +24,7 @@ Notifications.setNotificationHandler({handleNotification:async()=>({
  shouldShowBanner:true,shouldShowList:true,shouldPlaySound:false,shouldSetBadge:false
 })});
 import { supabase } from '../lib/supabase';
+import { callHoa } from './callHoa';
 import { ResidentVerificationForm, validateResidentAddress, validateResidentDetails } from './ResidentVerificationForm';
 import { usePortalMode } from './portalState';
 import { ResidentApprovalStatusScreen } from './ResidentApprovalStatusScreen';
@@ -86,12 +87,6 @@ function shortDate(value){return value?formatResidentDate(value):'—';}
 const todayLocal = manilaDateKey;
 const DAY_MS = 86400000;
 const ANNOUNCEMENT_FIELDS = 'id,title,body,phase_id,published_at,expires_at,pinned,priority,hoa_announcement_reads(read_at)';
-// Supabase performs authorization; this helper only propagates RPC errors.
-async function callHoa(name,args){
- const {data,error}=await supabase.rpc(name,args);
- if(error)throw error;
- return data;
-}
 async function authenticatedUser(){const {data:{user},error}=await supabase.auth.getUser();if(error)throw error;if(!user)throw new Error('Sign in to your LifeLedger account first.');return user;}
 async function privateUpload(kind,subdivisionId,userId,referenceId,document){
  const picked=await DocumentPicker.getDocumentAsync({copyToCacheDirectory:true,type:['image/jpeg','image/png','application/pdf']});
@@ -1101,21 +1096,19 @@ export function HOAResidentScreen({
  </Screen>;
 }
 
-const GUARD_TITLES={scan:'Scan passes',inside:'Inside the subdivision',passes:'Gate passes',incidents:'Incidents'};
-const GUARD_SCAN_TYPES=[['visitor','Visitor'],['sticker','Vehicle'],['truck','Collection truck'],['delivery','Delivery']];
+const GUARD_TITLES={inside:'Inside the subdivision',passes:'Gate passes',incidents:'Incidents'};
 
-export function HOAGuardScreen({section='all',onAccessRefresh,scanRequest}){
+export function HOAGuardScreen({section='all',onAccessRefresh,incidentRequest}){
  const [assignment,setAssignment]=useState(null);
  const member=assignment?.status==='active'?assignment:null;
  const focused=useIsFocused();
  const canUseCamera=focused&&!!member;
  const cameraAvailable=useRef(canUseCamera);
  cameraAvailable.current=canUseCamera;
- const cameraRequesting=useRef(false),lastScanRequest=useRef(null);
+ const cameraRequesting=useRef(false);
  const [loading,setLoading]=useState(true),[signedIn,setSignedIn]=useState(false),[working,setWorking]=useState(false);
  const [invite,setInvite]=useState(''),[token,setToken]=useState(''),[vehicle,setVehicle]=useState(null);
  const [scanner,setScanner]=useState(null);
- const [scanType,setScanType]=useState('visitor');
  const [permission,requestPermission]=useCameraPermissions();
  const [visits,setVisits]=useState([]),[trucks,setTrucks]=useState([]),[phases,setPhases]=useState([]),[visitId,setVisitId]=useState(''),[phaseId,setPhaseId]=useState('');
  const [visitorToken,setVisitorToken]=useState(''),[visitorDetails,setVisitorDetails]=useState(null),[openVisitors,setOpenVisitors]=useState([]);
@@ -1125,7 +1118,7 @@ export function HOAGuardScreen({section='all',onAccessRefresh,scanRequest}){
  const [dutyView,setDutyView]=useState('');
  const activeShift=guardShifts.find(shift=>!shift.ended_at);
  const showInside=section==='all'||section==='inside';
- const showScanner=type=>section==='all'||(section==='scan'&&scanType===type);
+ const showLegacyScanner=section==='all';
  async function load({background=false}={}){if(!background)setLoading(true);try{
   const user=await authenticatedUser();setSignedIn(true);
   const result=await supabase.from('hoa_memberships').select('id,subdivision_id,status,role')
@@ -1153,13 +1146,9 @@ export function HOAGuardScreen({section='all',onAccessRefresh,scanRequest}){
    setGuardShifts(shiftRows.data||[]);setGuardIncidents(incidentRows.data||[]);
   }
  }catch(e){setSignedIn(false);report(e,'Unable to verify security access');}finally{setLoading(false);}}
- useEffect(()=>{load()},[]);
+ useEffect(()=>{if(focused)void load();},[focused]);
  useEffect(()=>{if(!canUseCamera)setScanner(null);},[canUseCamera]);
- useEffect(()=>{
-  if(section!=='scan'||!canUseCamera||!scanRequest||working||scanRequest===lastScanRequest.current)return;
-  lastScanRequest.current=scanRequest;
-  void openScanner(scanType);
- },[section,canUseCamera,scanRequest,working,scanType]);
+ useEffect(()=>{if(incidentRequest)setDutyView('report');},[incidentRequest]);
  async function run(fn){if(working)return;setWorking(true);try{await fn();await load({background:true});}catch(e){report(e);}finally{setWorking(false);}}
  async function claim(){await run(async()=>{
   if(!invite.trim())throw new Error('Enter your one-time invitation code.');
@@ -1282,9 +1271,7 @@ export function HOAGuardScreen({section='all',onAccessRefresh,scanRequest}){
   </View>):<Muted>{translate("No incident reports yet.")}</Muted>):null}
  </Card>)}
  {(section==='all'||section==='incidents'||section==='passes')&&<GuardNotices key={member.subdivision_id} subdivision={member.subdivision_id}/>}
- {section==='scan'?<SectionTabs choices={GUARD_SCAN_TYPES.map(([id,label])=>[id,translate(label)])} value={scanType}
-  onChange={type=>{setScanner(null);setScanType(type);}} style={{marginBottom:SPACE.lg}}/>:null}
- {showScanner('truck')&&(<Card title={translate("Collection truck")}>
+ {showLegacyScanner&&(<Card title={translate("Collection truck")}>
   <CameraScanner isOpen={scanner==='truck'} onScan={data=>{setScanner(null);setToken(data);setVehicle(null);}}
    onClose={()=>setScanner(null)} onOpen={()=>openScanner('truck')} disabled={working}
    openLabel={translate("Scan truck QR")} cancelLabel={translate("Cancel scan")}/>
@@ -1297,7 +1284,7 @@ export function HOAGuardScreen({section='all',onAccessRefresh,scanRequest}){
    <Button title={translate("Record entry")} disabled={working} onPress={checkin}/>
   </View>:null}
  </Card>)}
- {showScanner('sticker')&&(<Card title={translate("Vehicle sticker")}>
+ {showLegacyScanner&&(<Card title={translate("Vehicle sticker")}>
   <CameraScanner isOpen={scanner==='sticker'} onScan={data=>{setScanner(null);setStickerToken(data);setStickerDetails(null);}}
    onClose={()=>setScanner(null)} onOpen={()=>openScanner('sticker')} disabled={working}
    openLabel={translate("Scan vehicle sticker QR")} cancelLabel={translate("Cancel scan")}/>
@@ -1324,11 +1311,11 @@ export function HOAGuardScreen({section='all',onAccessRefresh,scanRequest}){
    <Button title={translate("Record exit")} disabled={working} onPress={()=>Alert.alert(translate("Confirm vehicle exit"),translate("Is this vehicle physically leaving the gate?"), [{text:translate("Cancel"),style:'cancel'},{text:translate("Confirm exit"),onPress:()=>leaveVehicle(v)}])}/>
   </View>):<Muted>{translate("No vehicles inside.")}</Muted>}
  </Card>:null}
- {(section==='scan'||showInside||section==='passes')&&<HOADeliveryGuardPanel member={member}
-  showLookup={showScanner('delivery')||section==='passes'} showInside={showInside} scanning={scanner==='delivery'}
+ {(showInside||section==='passes')&&<HOADeliveryGuardPanel member={member}
+  showLookup={showLegacyScanner||section==='passes'} showInside={showInside} scanning={scanner==='delivery'}
   onOpenScanner={()=>openScanner('delivery')} onCloseScanner={()=>setScanner(null)}/>}
  {(section==='all'||section==='inside'||section==='passes') && <GuardShuttlePanel member={member}/>}
- {showScanner('visitor')&&(<Card title={translate("Visitor pass")}>
+ {showLegacyScanner&&(<Card title={translate("Visitor pass")}>
   <CameraScanner isOpen={scanner==='visitor'} onScan={data=>{setScanner(null);setVisitorToken(data);setVisitorDetails(null);}}
    onClose={()=>setScanner(null)} onOpen={()=>openScanner('visitor')} disabled={working}
    openLabel={translate("Scan visitor QR")} cancelLabel={translate("Cancel scan")}/>

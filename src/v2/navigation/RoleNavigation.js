@@ -19,6 +19,7 @@ import {HOAResidentScreen,HOAGuardScreen} from '../../hoa/HOAScreens';
 import {SettingsScreen} from '../../screens/MoreScreens';
 import {ContactsScreen} from '../screens/ContactsScreen';
 import {ResidentShuttleScreen} from '../screens/ShuttleScreen';
+import { GuardQuickScan } from '../screens/GuardQuickScan';
 import {HelpScreen} from '../../screens/HelpScreen';
 import {AccountSecurityScreen} from '../../screens/AccountSecurityScreen';
 import {ProfileScreen} from '../../screens/ProfileScreen';
@@ -42,7 +43,7 @@ const ThemedHOAModules = withAppearanceRefresh(HOAModules);
 const ThemedResidentServices = withAppearanceRefresh(ResidentServices);
 const ThemedContacts = withAppearanceRefresh(ContactsScreen);
 const ThemedShuttle = withAppearanceRefresh(ResidentShuttleScreen);
-const ThemedGuardScan = withAppearanceRefresh(GuardScan);
+const ThemedGuardScan = withAppearanceRefresh(GuardQuickScan);
 const ThemedGuardInside = withAppearanceRefresh(GuardInside);
 const ThemedGuardPasses = withAppearanceRefresh(GuardPasses);
 const ThemedGuardIncidents = withAppearanceRefresh(GuardIncidents);
@@ -61,10 +62,9 @@ function CommunitySettings({navigation}){
  </Screen>;
 }
 function GuardWorkTab({section}) {return <HOAGuardScreen section={section}/>;}
-function GuardScan({route}){return <HOAGuardScreen section="scan" scanRequest={route.params?.scanRequest}/>;}
 function GuardInside(){return <GuardWorkTab section="inside"/>;}
 function GuardPasses(){return <GuardWorkTab section="passes"/>;}
-function GuardIncidents(){return <GuardWorkTab section="incidents"/>;}
+function GuardIncidents({route}){return <HOAGuardScreen section="incidents" incidentRequest={route.params?.incidentRequest}/>;}
 function CommunityProfile({navigation,mode}) {
  const {membership,allowed,online,refresh}=useMembership();
  return <ProfileHub navigation={navigation} mode={mode} membership={membership}

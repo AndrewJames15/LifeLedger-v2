@@ -6,11 +6,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useV2Theme } from '../design/ThemeProvider';
 import { FormField } from './Forms';
 import { Button } from './Button';
-export function BottomSheet({visible,onClose,title,children}) {
+export function BottomSheet({visible,onClose,title,children,headerLeading,animationType='slide'}) {
   const {colors,spacing,radii,typography,sizing}=useV2Theme();
   const {width}=useWindowDimensions();
   const {bottom}=useSafeAreaInsets();
-  return <RNModal visible={!!visible} transparent onRequestClose={onClose||(()=>{})} animationType="slide" statusBarTranslucent>
+  return <RNModal visible={!!visible} transparent onRequestClose={onClose||(()=>{})} animationType={animationType} statusBarTranslucent>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={{flex:1}}>
       <Pressable onPress={onClose} focusable={false} accessible={false} importantForAccessibility="no"
         style={{flex:1,backgroundColor:'rgba(18,30,45,0.65)'}}/>
@@ -20,8 +20,10 @@ export function BottomSheet({visible,onClose,title,children}) {
         paddingHorizontal:width<480?sizing.mobileSideGutter:spacing.xl,paddingTop:spacing.md,paddingBottom:Math.max(bottom,spacing.lg),
       }}>
         <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:spacing.md}}>
+          {headerLeading}
           <Text accessibilityRole="header" style={[typography.sectionTitle,{flex:1,color:colors.text}]}>{title}</Text>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={translate("Close")}
+          <Pressable onPress={onClose} disabled={!onClose} accessibilityRole="button" accessibilityLabel={translate("Close")}
+            accessibilityState={{disabled:!onClose}}
             style={({pressed})=>({minWidth:sizing.mobileTouchTarget,minHeight:sizing.mobileTouchTarget,borderRadius:radii.md,
               alignItems:'center',justifyContent:'center',backgroundColor:pressed?colors.hover:colors.surfaceAlt})}>
             <Ionicons name="close" size={sizing.iconStandalone} color={colors.text}/>
