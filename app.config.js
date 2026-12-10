@@ -5,7 +5,7 @@ module.exports = ({ config }) => {
   if (variant !== 'defense' && variant !== 'production') return config;
   const defense = variant === 'defense';
 
-  const android = { ...config.android, ...(defense && { package: 'com.lifeledger.app.defense', versionCode: 6 }) };
+  const android = { ...config.android, ...(defense && { package: 'com.lifeledger.app.defense', versionCode: 8 }) };
   const mapsKey = process.env.LIFELEDGER_ANDROID_MAPS_API_KEY?.trim();
   if (mapsKey) {
     android.config = {
@@ -17,7 +17,7 @@ module.exports = ({ config }) => {
   const release = {
     ...config,
     name: 'LifeLedger HOA',
-    version: defense ? '1.0.5' : config.version,
+    version: defense ? '1.0.7' : config.version,
     scheme: defense ? 'lifeledger-defense' : config.scheme,
     android,
     extra: {

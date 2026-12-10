@@ -10,9 +10,9 @@ function ErrorFallback({ onRetry }) {
   const system = useColorScheme();
   const {colors,spacing,radii,typography} = getAdminMobileDesign(resolveAppearance(choice,system));
   return <View style={{flex:1,justifyContent:'center',padding:spacing.xl,backgroundColor:colors.background}}>
-    <Text style={[typography.pageTitle,{color:colors.text}]}>{translate("Something went wrong")}</Text>
+    <Text accessibilityRole="header" style={[typography.pageTitle,{color:colors.text}]}>{translate("Something went wrong")}</Text>
     <Text style={[typography.body,{color:colors.textSecondary,marginVertical:spacing.lg}]}>
-      Please retry. Your local financial records have not been cleared.
+      {translate("Try again to reload LifeLedger.")}
     </Text>
     <Pressable accessibilityRole="button" onPress={onRetry}
       style={{backgroundColor:colors.primaryButton,padding:spacing.lg,borderRadius:radii.md,minHeight:48,justifyContent:'center'}}>

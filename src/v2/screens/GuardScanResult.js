@@ -4,7 +4,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { guardActionBlock } from '../../hoa/guardCredentials';
 import { formatResidentDate } from '../../hoa/residentDates';
 import { translate } from '../../language';
-import { BottomSheet, Button, FormField } from '../components';
+import { BottomSheet, Button } from '../components';
+import { FormField } from '../components/Forms';
 import { useV2Theme } from '../design/ThemeProvider';
 
 const CREDENTIALS = {

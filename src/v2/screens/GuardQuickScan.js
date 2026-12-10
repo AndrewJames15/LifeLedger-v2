@@ -13,7 +13,8 @@ import {
   guardGateError, normalizePlate, recordGuardMovement, resolveGuardCredentials,
 } from '../../hoa/guardCredentials';
 import { translate } from '../../language';
-import { BottomSheet, Button, FormField } from '../components';
+import { BottomSheet, Button } from '../components';
+import { FormField } from '../components/Forms';
 import { useV2Theme } from '../design/ThemeProvider';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useMembership } from '../services/MembershipProvider';

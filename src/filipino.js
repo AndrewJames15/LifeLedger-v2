@@ -639,6 +639,7 @@ export const FILIPINO = Object.freeze({
   "Truck visit closed.": "Naisara ang pagbisita ng trak.",
   "Try again": "Subukan muli",
   "Try again.": "Subukan muli.",
+  "Try again to reload LifeLedger.": "Subukan muli para buksan ulit ang LifeLedger.",
   "Try another search term.": "Sumubok ng ibang salita sa paghahanap.",
   "Try opening the location again.": "Subukang buksan muli ang lokasyon.",
   "Tue": "Mar",
@@ -884,4 +885,6 @@ export const FILIPINO = Object.freeze({
   "View details": "Tingnan ang mga detalye",
   "Visitor already inside. Use Inside to record an exit.": "Nasa loob na ang bisita. Gamitin ang Nasa loob para itala ang paglabas.",
   "Waived": "Walang kailangang bayaran",
+  "Checking whether HOA services are available.": "Sinusuri kung magagamit ang mga serbisyo ng HOA.",
+  "Connect to the internet to use HOA services.": "Kumonekta sa internet para magamit ang mga serbisyo ng HOA.",
 });

@@ -275,9 +275,9 @@ export function HOAOnlineOnlyNotice({ online, onRetry }) {
   const { colors } = useAdminStyle();
   return <View style={{ flex:1, padding:adminSpacing.lg, backgroundColor:colors.background }}>
     <HOACard title={online === null ? translate("Checking connection") : translate("Needs an internet connection")} icon="bell">
-      <HOAMuted>{online === null
-        ? 'Checking whether HOA services are available.'
-        : 'HOA services are online only. Your personal Finance and Business data remain available offline.'}</HOAMuted>
+      <HOAMuted>{translate(online === null
+        ? "Checking whether HOA services are available."
+        : "Connect to the internet to use HOA services.")}</HOAMuted>
       {online === null ? <ActivityIndicator color={colors.brand}/> : null}
       <HOAButton title={translate("Retry connection")} onPress={onRetry} variant="secondary"/>
     </HOACard>
